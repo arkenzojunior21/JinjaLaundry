@@ -1,0 +1,4634 @@
+[
+  {
+    "name": "awal",
+    "state": {
+      "hash": "",
+      "price": [
+        "가격 · harga",
+        "Layanan dan harga",
+        "Pilih kota, kategori, lalu kecepatan. Belum termasuk antar jemput.",
+        "Bandung",
+        "Bekasi",
+        "Cimahi",
+        "Jakarta",
+        "Semarang",
+        "Daily Kiloan",
+        "Premium Satuan",
+        "Households",
+        "Shoes & Bags",
+        "KECEPATAN",
+        "Reguler",
+        "3 Hari",
+        "One Day",
+        "24 Jam",
+        "Express",
+        "6 Jam",
+        "Quick",
+        "3 Jam",
+        "Min. 3 kg · harga /kg",
+        "Cuci Kering Lipat",
+        "Rp5.000/kg",
+        "Cuci Kering Gosok",
+        "Rp8.000/kg",
+        "Setrika Kiloan",
+        "Rp5.000/kg",
+        "Untuk layanan selesai 3 jam, pilih paket Quick.",
+        "Pesan sekarang"
+      ],
+      "pressed": [
+        "Bandung",
+        "Daily Kiloan",
+        "Reguler\n3 Hari"
+      ],
+      "reserve": [
+        [
+          "fOutlet",
+          "SELECT",
+          "Pilih outlet",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih outlet",
+          ""
+        ],
+        [
+          "tabK",
+          "BUTTON",
+          "Kiloan",
+          ""
+        ],
+        [
+          "tabS",
+          "BUTTON",
+          "Satuan",
+          ""
+        ],
+        [
+          "fBerharga",
+          "SELECT",
+          "Pilih",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih",
+          ""
+        ],
+        [
+          "fLuntur",
+          "SELECT",
+          "Pilih",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih",
+          ""
+        ],
+        [
+          "fTas",
+          "SELECT",
+          "Pilih",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih",
+          ""
+        ],
+        [
+          "fSatuan",
+          "INPUT",
+          "",
+          ""
+        ],
+        [
+          "fKirim",
+          "SELECT",
+          "Pilih",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih",
+          ""
+        ],
+        [
+          "next",
+          "BUTTON",
+          "Lanjut: isi identitas",
+          ""
+        ]
+      ],
+      "invalid": [],
+      "feedback": [
+        [
+          "cartN",
+          "Kosong"
+        ],
+        [
+          "lokasi",
+          "Menampilkan 3 dari 27 outlet. Izinkan lokasi untuk melihat yang terdekat dari Anda."
+        ]
+      ],
+      "outlet": [
+        "Outlet Chingu 친구",
+        "Outlet Chingu 친구",
+        "Tiga outlet terdekat tampil lebih dulu, lengkap dengan jaraknya. Pilih kota untuk melihat yang lain. Klik alamat untuk membuka Google Maps.",
+        "Semua (27)",
+        "Bandung (13)",
+        "Bekasi (2)",
+        "Cimahi (1)",
+        "Jakarta (9)",
+        "Semarang (2)",
+        "Cari outlet",
+        "Menampilkan 3 dari 27 outlet. Izinkan lokasi untuk melihat yang terdekat dari Anda.",
+        "Gunakan lokasi saya",
+        "Bandung",
+        "Chingu Laundry Kosambi",
+        "Jl. Baranang Siang No. 59, Kota Bandung",
+        "Pesan di sini",
+        "Petunjuk arah",
+        "Bandung",
+        "Chingu Laundry Cihampelas",
+        "Jl. Boscha No. 12, Kota Bandung (Near Cihampelas / Cipaganti)",
+        "Pesan di sini",
+        "Petunjuk arah",
+        "Bandung",
+        "Chingu Laundry Cigadung",
+        "Jl. Cigadung Raya Tengah No 90, Kota Bandung",
+        "Pesan di sini",
+        "Petunjuk arah",
+        "Lihat outlet lainnya (24)"
+      ],
+      "menu": [
+        [
+          "menu-b",
+          "false"
+        ]
+      ]
+    }
+  },
+  {
+    "name": "kota-Bekasi",
+    "state": {
+      "hash": "",
+      "price": [
+        "가격 · harga",
+        "Layanan dan harga",
+        "Pilih kota, kategori, lalu kecepatan. Belum termasuk antar jemput.",
+        "Bandung",
+        "Bekasi",
+        "Cimahi",
+        "Jakarta",
+        "Semarang",
+        "Daily Kiloan",
+        "Premium Satuan",
+        "Households",
+        "Shoes & Bags",
+        "KECEPATAN",
+        "Reguler",
+        "3 Hari",
+        "One Day",
+        "24 Jam",
+        "Express",
+        "6 Jam",
+        "Quick",
+        "3 Jam",
+        "Min. 3 kg · harga /kg",
+        "Cuci Kering Lipat",
+        "Rp6.000/kg",
+        "Cuci Kering Gosok",
+        "Rp9.000/kg",
+        "Setrika Kiloan",
+        "Rp6.000/kg",
+        "Untuk layanan selesai 3 jam, pilih paket Quick.",
+        "Pesan sekarang"
+      ],
+      "pressed": [
+        "Bekasi",
+        "Daily Kiloan",
+        "Reguler\n3 Hari"
+      ],
+      "reserve": [
+        [
+          "fOutlet",
+          "SELECT",
+          "Pilih outlet",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih outlet",
+          ""
+        ],
+        [
+          "tabK",
+          "BUTTON",
+          "Kiloan",
+          ""
+        ],
+        [
+          "tabS",
+          "BUTTON",
+          "Satuan",
+          ""
+        ],
+        [
+          "fBerharga",
+          "SELECT",
+          "Pilih",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih",
+          ""
+        ],
+        [
+          "fLuntur",
+          "SELECT",
+          "Pilih",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih",
+          ""
+        ],
+        [
+          "fTas",
+          "SELECT",
+          "Pilih",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih",
+          ""
+        ],
+        [
+          "fSatuan",
+          "INPUT",
+          "",
+          ""
+        ],
+        [
+          "fKirim",
+          "SELECT",
+          "Pilih",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih",
+          ""
+        ],
+        [
+          "next",
+          "BUTTON",
+          "Lanjut: isi identitas",
+          ""
+        ]
+      ],
+      "invalid": [],
+      "feedback": [
+        [
+          "cartN",
+          "Kosong"
+        ],
+        [
+          "lokasi",
+          "Menampilkan 3 dari 27 outlet. Izinkan lokasi untuk melihat yang terdekat dari Anda."
+        ]
+      ],
+      "outlet": [
+        "Outlet Chingu 친구",
+        "Outlet Chingu 친구",
+        "Tiga outlet terdekat tampil lebih dulu, lengkap dengan jaraknya. Pilih kota untuk melihat yang lain. Klik alamat untuk membuka Google Maps.",
+        "Semua (27)",
+        "Bandung (13)",
+        "Bekasi (2)",
+        "Cimahi (1)",
+        "Jakarta (9)",
+        "Semarang (2)",
+        "Cari outlet",
+        "Menampilkan 3 dari 27 outlet. Izinkan lokasi untuk melihat yang terdekat dari Anda.",
+        "Gunakan lokasi saya",
+        "Bandung",
+        "Chingu Laundry Kosambi",
+        "Jl. Baranang Siang No. 59, Kota Bandung",
+        "Pesan di sini",
+        "Petunjuk arah",
+        "Bandung",
+        "Chingu Laundry Cihampelas",
+        "Jl. Boscha No. 12, Kota Bandung (Near Cihampelas / Cipaganti)",
+        "Pesan di sini",
+        "Petunjuk arah",
+        "Bandung",
+        "Chingu Laundry Cigadung",
+        "Jl. Cigadung Raya Tengah No 90, Kota Bandung",
+        "Pesan di sini",
+        "Petunjuk arah",
+        "Lihat outlet lainnya (24)"
+      ],
+      "menu": [
+        [
+          "menu-b",
+          "false"
+        ]
+      ]
+    }
+  },
+  {
+    "name": "kota-Cimahi",
+    "state": {
+      "hash": "",
+      "price": [
+        "가격 · harga",
+        "Layanan dan harga",
+        "Pilih kota, kategori, lalu kecepatan. Belum termasuk antar jemput.",
+        "Bandung",
+        "Bekasi",
+        "Cimahi",
+        "Jakarta",
+        "Semarang",
+        "Daily Kiloan",
+        "Premium Satuan",
+        "Households",
+        "Shoes & Bags",
+        "KECEPATAN",
+        "Reguler",
+        "3 Hari",
+        "One Day",
+        "24 Jam",
+        "Express",
+        "6 Jam",
+        "Quick",
+        "3 Jam",
+        "Min. 3 kg · harga /kg",
+        "Cuci Kering Lipat",
+        "Rp5.000/kg",
+        "Cuci Kering Gosok",
+        "Rp8.000/kg",
+        "Setrika Kiloan",
+        "Rp5.000/kg",
+        "Untuk layanan selesai 3 jam, pilih paket Quick.",
+        "Pesan sekarang"
+      ],
+      "pressed": [
+        "Cimahi",
+        "Daily Kiloan",
+        "Reguler\n3 Hari"
+      ],
+      "reserve": [
+        [
+          "fOutlet",
+          "SELECT",
+          "Pilih outlet",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih outlet",
+          ""
+        ],
+        [
+          "tabK",
+          "BUTTON",
+          "Kiloan",
+          ""
+        ],
+        [
+          "tabS",
+          "BUTTON",
+          "Satuan",
+          ""
+        ],
+        [
+          "fBerharga",
+          "SELECT",
+          "Pilih",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih",
+          ""
+        ],
+        [
+          "fLuntur",
+          "SELECT",
+          "Pilih",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih",
+          ""
+        ],
+        [
+          "fTas",
+          "SELECT",
+          "Pilih",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih",
+          ""
+        ],
+        [
+          "fSatuan",
+          "INPUT",
+          "",
+          ""
+        ],
+        [
+          "fKirim",
+          "SELECT",
+          "Pilih",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih",
+          ""
+        ],
+        [
+          "next",
+          "BUTTON",
+          "Lanjut: isi identitas",
+          ""
+        ]
+      ],
+      "invalid": [],
+      "feedback": [
+        [
+          "cartN",
+          "Kosong"
+        ],
+        [
+          "lokasi",
+          "Menampilkan 3 dari 27 outlet. Izinkan lokasi untuk melihat yang terdekat dari Anda."
+        ]
+      ],
+      "outlet": [
+        "Outlet Chingu 친구",
+        "Outlet Chingu 친구",
+        "Tiga outlet terdekat tampil lebih dulu, lengkap dengan jaraknya. Pilih kota untuk melihat yang lain. Klik alamat untuk membuka Google Maps.",
+        "Semua (27)",
+        "Bandung (13)",
+        "Bekasi (2)",
+        "Cimahi (1)",
+        "Jakarta (9)",
+        "Semarang (2)",
+        "Cari outlet",
+        "Menampilkan 3 dari 27 outlet. Izinkan lokasi untuk melihat yang terdekat dari Anda.",
+        "Gunakan lokasi saya",
+        "Bandung",
+        "Chingu Laundry Kosambi",
+        "Jl. Baranang Siang No. 59, Kota Bandung",
+        "Pesan di sini",
+        "Petunjuk arah",
+        "Bandung",
+        "Chingu Laundry Cihampelas",
+        "Jl. Boscha No. 12, Kota Bandung (Near Cihampelas / Cipaganti)",
+        "Pesan di sini",
+        "Petunjuk arah",
+        "Bandung",
+        "Chingu Laundry Cigadung",
+        "Jl. Cigadung Raya Tengah No 90, Kota Bandung",
+        "Pesan di sini",
+        "Petunjuk arah",
+        "Lihat outlet lainnya (24)"
+      ],
+      "menu": [
+        [
+          "menu-b",
+          "false"
+        ]
+      ]
+    }
+  },
+  {
+    "name": "kota-Jakarta",
+    "state": {
+      "hash": "",
+      "price": [
+        "가격 · harga",
+        "Layanan dan harga",
+        "Pilih kota, kategori, lalu kecepatan. Belum termasuk antar jemput.",
+        "Bandung",
+        "Bekasi",
+        "Cimahi",
+        "Jakarta",
+        "Semarang",
+        "Daily Kiloan",
+        "Premium Satuan",
+        "Households",
+        "Shoes & Bags",
+        "KECEPATAN",
+        "Reguler",
+        "3 Hari",
+        "One Day",
+        "24 Jam",
+        "Express",
+        "6 Jam",
+        "Quick",
+        "3 Jam",
+        "Min. 3 kg · harga /kg",
+        "Cuci Kering Lipat",
+        "Rp6.000/kg",
+        "Cuci Kering Gosok",
+        "Rp9.000/kg",
+        "Setrika Kiloan",
+        "Rp6.000/kg",
+        "Untuk layanan selesai 3 jam, pilih paket Quick.",
+        "Pesan sekarang"
+      ],
+      "pressed": [
+        "Jakarta",
+        "Daily Kiloan",
+        "Reguler\n3 Hari"
+      ],
+      "reserve": [
+        [
+          "fOutlet",
+          "SELECT",
+          "Pilih outlet",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih outlet",
+          ""
+        ],
+        [
+          "tabK",
+          "BUTTON",
+          "Kiloan",
+          ""
+        ],
+        [
+          "tabS",
+          "BUTTON",
+          "Satuan",
+          ""
+        ],
+        [
+          "fBerharga",
+          "SELECT",
+          "Pilih",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih",
+          ""
+        ],
+        [
+          "fLuntur",
+          "SELECT",
+          "Pilih",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih",
+          ""
+        ],
+        [
+          "fTas",
+          "SELECT",
+          "Pilih",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih",
+          ""
+        ],
+        [
+          "fSatuan",
+          "INPUT",
+          "",
+          ""
+        ],
+        [
+          "fKirim",
+          "SELECT",
+          "Pilih",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih",
+          ""
+        ],
+        [
+          "next",
+          "BUTTON",
+          "Lanjut: isi identitas",
+          ""
+        ]
+      ],
+      "invalid": [],
+      "feedback": [
+        [
+          "cartN",
+          "Kosong"
+        ],
+        [
+          "lokasi",
+          "Menampilkan 3 dari 27 outlet. Izinkan lokasi untuk melihat yang terdekat dari Anda."
+        ]
+      ],
+      "outlet": [
+        "Outlet Chingu 친구",
+        "Outlet Chingu 친구",
+        "Tiga outlet terdekat tampil lebih dulu, lengkap dengan jaraknya. Pilih kota untuk melihat yang lain. Klik alamat untuk membuka Google Maps.",
+        "Semua (27)",
+        "Bandung (13)",
+        "Bekasi (2)",
+        "Cimahi (1)",
+        "Jakarta (9)",
+        "Semarang (2)",
+        "Cari outlet",
+        "Menampilkan 3 dari 27 outlet. Izinkan lokasi untuk melihat yang terdekat dari Anda.",
+        "Gunakan lokasi saya",
+        "Bandung",
+        "Chingu Laundry Kosambi",
+        "Jl. Baranang Siang No. 59, Kota Bandung",
+        "Pesan di sini",
+        "Petunjuk arah",
+        "Bandung",
+        "Chingu Laundry Cihampelas",
+        "Jl. Boscha No. 12, Kota Bandung (Near Cihampelas / Cipaganti)",
+        "Pesan di sini",
+        "Petunjuk arah",
+        "Bandung",
+        "Chingu Laundry Cigadung",
+        "Jl. Cigadung Raya Tengah No 90, Kota Bandung",
+        "Pesan di sini",
+        "Petunjuk arah",
+        "Lihat outlet lainnya (24)"
+      ],
+      "menu": [
+        [
+          "menu-b",
+          "false"
+        ]
+      ]
+    }
+  },
+  {
+    "name": "kota-Semarang",
+    "state": {
+      "hash": "",
+      "price": [
+        "가격 · harga",
+        "Layanan dan harga",
+        "Pilih kota, kategori, lalu kecepatan. Belum termasuk antar jemput.",
+        "Bandung",
+        "Bekasi",
+        "Cimahi",
+        "Jakarta",
+        "Semarang",
+        "Daily Kiloan",
+        "Premium Satuan",
+        "Households",
+        "Shoes & Bags",
+        "KECEPATAN",
+        "Reguler",
+        "3 Hari",
+        "One Day",
+        "24 Jam",
+        "Express",
+        "6 Jam",
+        "Quick",
+        "3 Jam",
+        "Min. 3 kg · harga /kg",
+        "Cuci Kering Lipat",
+        "Rp5.000/kg",
+        "Cuci Kering Gosok",
+        "Rp8.000/kg",
+        "Setrika Kiloan",
+        "Rp5.000/kg",
+        "Untuk layanan selesai 3 jam, pilih paket Quick.",
+        "Pesan sekarang"
+      ],
+      "pressed": [
+        "Semarang",
+        "Daily Kiloan",
+        "Reguler\n3 Hari"
+      ],
+      "reserve": [
+        [
+          "fOutlet",
+          "SELECT",
+          "Pilih outlet",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih outlet",
+          ""
+        ],
+        [
+          "tabK",
+          "BUTTON",
+          "Kiloan",
+          ""
+        ],
+        [
+          "tabS",
+          "BUTTON",
+          "Satuan",
+          ""
+        ],
+        [
+          "fBerharga",
+          "SELECT",
+          "Pilih",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih",
+          ""
+        ],
+        [
+          "fLuntur",
+          "SELECT",
+          "Pilih",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih",
+          ""
+        ],
+        [
+          "fTas",
+          "SELECT",
+          "Pilih",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih",
+          ""
+        ],
+        [
+          "fSatuan",
+          "INPUT",
+          "",
+          ""
+        ],
+        [
+          "fKirim",
+          "SELECT",
+          "Pilih",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih",
+          ""
+        ],
+        [
+          "next",
+          "BUTTON",
+          "Lanjut: isi identitas",
+          ""
+        ]
+      ],
+      "invalid": [],
+      "feedback": [
+        [
+          "cartN",
+          "Kosong"
+        ],
+        [
+          "lokasi",
+          "Menampilkan 3 dari 27 outlet. Izinkan lokasi untuk melihat yang terdekat dari Anda."
+        ]
+      ],
+      "outlet": [
+        "Outlet Chingu 친구",
+        "Outlet Chingu 친구",
+        "Tiga outlet terdekat tampil lebih dulu, lengkap dengan jaraknya. Pilih kota untuk melihat yang lain. Klik alamat untuk membuka Google Maps.",
+        "Semua (27)",
+        "Bandung (13)",
+        "Bekasi (2)",
+        "Cimahi (1)",
+        "Jakarta (9)",
+        "Semarang (2)",
+        "Cari outlet",
+        "Menampilkan 3 dari 27 outlet. Izinkan lokasi untuk melihat yang terdekat dari Anda.",
+        "Gunakan lokasi saya",
+        "Bandung",
+        "Chingu Laundry Kosambi",
+        "Jl. Baranang Siang No. 59, Kota Bandung",
+        "Pesan di sini",
+        "Petunjuk arah",
+        "Bandung",
+        "Chingu Laundry Cihampelas",
+        "Jl. Boscha No. 12, Kota Bandung (Near Cihampelas / Cipaganti)",
+        "Pesan di sini",
+        "Petunjuk arah",
+        "Bandung",
+        "Chingu Laundry Cigadung",
+        "Jl. Cigadung Raya Tengah No 90, Kota Bandung",
+        "Pesan di sini",
+        "Petunjuk arah",
+        "Lihat outlet lainnya (24)"
+      ],
+      "menu": [
+        [
+          "menu-b",
+          "false"
+        ]
+      ]
+    }
+  },
+  {
+    "name": "kota-Bandung",
+    "state": {
+      "hash": "",
+      "price": [
+        "가격 · harga",
+        "Layanan dan harga",
+        "Pilih kota, kategori, lalu kecepatan. Belum termasuk antar jemput.",
+        "Bandung",
+        "Bekasi",
+        "Cimahi",
+        "Jakarta",
+        "Semarang",
+        "Daily Kiloan",
+        "Premium Satuan",
+        "Households",
+        "Shoes & Bags",
+        "KECEPATAN",
+        "Reguler",
+        "3 Hari",
+        "One Day",
+        "24 Jam",
+        "Express",
+        "6 Jam",
+        "Quick",
+        "3 Jam",
+        "Min. 3 kg · harga /kg",
+        "Cuci Kering Lipat",
+        "Rp5.000/kg",
+        "Cuci Kering Gosok",
+        "Rp8.000/kg",
+        "Setrika Kiloan",
+        "Rp5.000/kg",
+        "Untuk layanan selesai 3 jam, pilih paket Quick.",
+        "Pesan sekarang"
+      ],
+      "pressed": [
+        "Bandung",
+        "Daily Kiloan",
+        "Reguler\n3 Hari"
+      ],
+      "reserve": [
+        [
+          "fOutlet",
+          "SELECT",
+          "Pilih outlet",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih outlet",
+          ""
+        ],
+        [
+          "tabK",
+          "BUTTON",
+          "Kiloan",
+          ""
+        ],
+        [
+          "tabS",
+          "BUTTON",
+          "Satuan",
+          ""
+        ],
+        [
+          "fBerharga",
+          "SELECT",
+          "Pilih",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih",
+          ""
+        ],
+        [
+          "fLuntur",
+          "SELECT",
+          "Pilih",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih",
+          ""
+        ],
+        [
+          "fTas",
+          "SELECT",
+          "Pilih",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih",
+          ""
+        ],
+        [
+          "fSatuan",
+          "INPUT",
+          "",
+          ""
+        ],
+        [
+          "fKirim",
+          "SELECT",
+          "Pilih",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih",
+          ""
+        ],
+        [
+          "next",
+          "BUTTON",
+          "Lanjut: isi identitas",
+          ""
+        ]
+      ],
+      "invalid": [],
+      "feedback": [
+        [
+          "cartN",
+          "Kosong"
+        ],
+        [
+          "lokasi",
+          "Menampilkan 3 dari 27 outlet. Izinkan lokasi untuk melihat yang terdekat dari Anda."
+        ]
+      ],
+      "outlet": [
+        "Outlet Chingu 친구",
+        "Outlet Chingu 친구",
+        "Tiga outlet terdekat tampil lebih dulu, lengkap dengan jaraknya. Pilih kota untuk melihat yang lain. Klik alamat untuk membuka Google Maps.",
+        "Semua (27)",
+        "Bandung (13)",
+        "Bekasi (2)",
+        "Cimahi (1)",
+        "Jakarta (9)",
+        "Semarang (2)",
+        "Cari outlet",
+        "Menampilkan 3 dari 27 outlet. Izinkan lokasi untuk melihat yang terdekat dari Anda.",
+        "Gunakan lokasi saya",
+        "Bandung",
+        "Chingu Laundry Kosambi",
+        "Jl. Baranang Siang No. 59, Kota Bandung",
+        "Pesan di sini",
+        "Petunjuk arah",
+        "Bandung",
+        "Chingu Laundry Cihampelas",
+        "Jl. Boscha No. 12, Kota Bandung (Near Cihampelas / Cipaganti)",
+        "Pesan di sini",
+        "Petunjuk arah",
+        "Bandung",
+        "Chingu Laundry Cigadung",
+        "Jl. Cigadung Raya Tengah No 90, Kota Bandung",
+        "Pesan di sini",
+        "Petunjuk arah",
+        "Lihat outlet lainnya (24)"
+      ],
+      "menu": [
+        [
+          "menu-b",
+          "false"
+        ]
+      ]
+    }
+  },
+  {
+    "name": "kategori-Premium",
+    "state": {
+      "hash": "",
+      "price": [
+        "가격 · harga",
+        "Layanan dan harga",
+        "Pilih kota, kategori, lalu kecepatan. Belum termasuk antar jemput.",
+        "Bandung",
+        "Bekasi",
+        "Cimahi",
+        "Jakarta",
+        "Semarang",
+        "Daily Kiloan",
+        "Premium Satuan",
+        "Households",
+        "Shoes & Bags",
+        "KECEPATAN",
+        "Reguler",
+        "3 Hari",
+        "One Day",
+        "24 Jam",
+        "Express",
+        "6 Jam",
+        "Quick",
+        "3 Jam",
+        "Tops (Kemeja/Batik)",
+        "Rp15.000",
+        "Bottoms (Celana/Rok)",
+        "Rp20.000",
+        "Alat Ibadah (Mukena/Sarung/Sajadah)",
+        "Rp10.000",
+        "Suits (Jaket/Blazer/Jas)",
+        "Rp30.000",
+        "Jaket (Jeans/Hoodie/Sweater)",
+        "Rp30.000",
+        "2pcs Suit / Jumpsuit",
+        "Rp100.000",
+        "Dress (Baju Muslim/Long Dress)",
+        "Rp30.000",
+        "Gown (Gaun Pesta/Gaun Variasi)",
+        "Rp70.000",
+        "Coat (Mantel/Jaket Tebal)",
+        "Rp80.000",
+        "Untuk layanan selesai 3 jam, pilih paket Quick.",
+        "Pesan sekarang"
+      ],
+      "pressed": [
+        "Bandung",
+        "Premium Satuan",
+        "Reguler\n3 Hari"
+      ],
+      "reserve": [
+        [
+          "fOutlet",
+          "SELECT",
+          "Pilih outlet",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih outlet",
+          ""
+        ],
+        [
+          "tabK",
+          "BUTTON",
+          "Kiloan",
+          ""
+        ],
+        [
+          "tabS",
+          "BUTTON",
+          "Satuan",
+          ""
+        ],
+        [
+          "fBerharga",
+          "SELECT",
+          "Pilih",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih",
+          ""
+        ],
+        [
+          "fLuntur",
+          "SELECT",
+          "Pilih",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih",
+          ""
+        ],
+        [
+          "fTas",
+          "SELECT",
+          "Pilih",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih",
+          ""
+        ],
+        [
+          "fSatuan",
+          "INPUT",
+          "",
+          ""
+        ],
+        [
+          "fKirim",
+          "SELECT",
+          "Pilih",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih",
+          ""
+        ],
+        [
+          "next",
+          "BUTTON",
+          "Lanjut: isi identitas",
+          ""
+        ]
+      ],
+      "invalid": [],
+      "feedback": [
+        [
+          "cartN",
+          "Kosong"
+        ],
+        [
+          "lokasi",
+          "Menampilkan 3 dari 27 outlet. Izinkan lokasi untuk melihat yang terdekat dari Anda."
+        ]
+      ],
+      "outlet": [
+        "Outlet Chingu 친구",
+        "Outlet Chingu 친구",
+        "Tiga outlet terdekat tampil lebih dulu, lengkap dengan jaraknya. Pilih kota untuk melihat yang lain. Klik alamat untuk membuka Google Maps.",
+        "Semua (27)",
+        "Bandung (13)",
+        "Bekasi (2)",
+        "Cimahi (1)",
+        "Jakarta (9)",
+        "Semarang (2)",
+        "Cari outlet",
+        "Menampilkan 3 dari 27 outlet. Izinkan lokasi untuk melihat yang terdekat dari Anda.",
+        "Gunakan lokasi saya",
+        "Bandung",
+        "Chingu Laundry Kosambi",
+        "Jl. Baranang Siang No. 59, Kota Bandung",
+        "Pesan di sini",
+        "Petunjuk arah",
+        "Bandung",
+        "Chingu Laundry Cihampelas",
+        "Jl. Boscha No. 12, Kota Bandung (Near Cihampelas / Cipaganti)",
+        "Pesan di sini",
+        "Petunjuk arah",
+        "Bandung",
+        "Chingu Laundry Cigadung",
+        "Jl. Cigadung Raya Tengah No 90, Kota Bandung",
+        "Pesan di sini",
+        "Petunjuk arah",
+        "Lihat outlet lainnya (24)"
+      ],
+      "menu": [
+        [
+          "menu-b",
+          "false"
+        ]
+      ]
+    }
+  },
+  {
+    "name": "kecepatan-Quick",
+    "state": {
+      "hash": "",
+      "price": [
+        "가격 · harga",
+        "Layanan dan harga",
+        "Pilih kota, kategori, lalu kecepatan. Belum termasuk antar jemput.",
+        "Bandung",
+        "Bekasi",
+        "Cimahi",
+        "Jakarta",
+        "Semarang",
+        "Daily Kiloan",
+        "Premium Satuan",
+        "Households",
+        "Shoes & Bags",
+        "KECEPATAN",
+        "Reguler",
+        "3 Hari",
+        "One Day",
+        "24 Jam",
+        "Express",
+        "6 Jam",
+        "Quick",
+        "3 Jam",
+        "Tops (Kemeja/Batik)",
+        "Tidak tersedia",
+        "Bottoms (Celana/Rok)",
+        "Tidak tersedia",
+        "Alat Ibadah (Mukena/Sarung/Sajadah)",
+        "Tidak tersedia",
+        "Suits (Jaket/Blazer/Jas)",
+        "Tidak tersedia",
+        "Jaket (Jeans/Hoodie/Sweater)",
+        "Tidak tersedia",
+        "2pcs Suit / Jumpsuit",
+        "Tidak tersedia",
+        "Dress (Baju Muslim/Long Dress)",
+        "Tidak tersedia",
+        "Gown (Gaun Pesta/Gaun Variasi)",
+        "Tidak tersedia",
+        "Coat (Mantel/Jaket Tebal)",
+        "Tidak tersedia",
+        "Untuk layanan selesai 3 jam, pilih paket Quick.",
+        "Pesan sekarang"
+      ],
+      "pressed": [
+        "Bandung",
+        "Premium Satuan",
+        "Quick\n3 Jam"
+      ],
+      "reserve": [
+        [
+          "fOutlet",
+          "SELECT",
+          "Pilih outlet",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih outlet",
+          ""
+        ],
+        [
+          "tabK",
+          "BUTTON",
+          "Kiloan",
+          ""
+        ],
+        [
+          "tabS",
+          "BUTTON",
+          "Satuan",
+          ""
+        ],
+        [
+          "fBerharga",
+          "SELECT",
+          "Pilih",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih",
+          ""
+        ],
+        [
+          "fLuntur",
+          "SELECT",
+          "Pilih",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih",
+          ""
+        ],
+        [
+          "fTas",
+          "SELECT",
+          "Pilih",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih",
+          ""
+        ],
+        [
+          "fSatuan",
+          "INPUT",
+          "",
+          ""
+        ],
+        [
+          "fKirim",
+          "SELECT",
+          "Pilih",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih",
+          ""
+        ],
+        [
+          "next",
+          "BUTTON",
+          "Lanjut: isi identitas",
+          ""
+        ]
+      ],
+      "invalid": [],
+      "feedback": [
+        [
+          "cartN",
+          "Kosong"
+        ],
+        [
+          "lokasi",
+          "Menampilkan 3 dari 27 outlet. Izinkan lokasi untuk melihat yang terdekat dari Anda."
+        ]
+      ],
+      "outlet": [
+        "Outlet Chingu 친구",
+        "Outlet Chingu 친구",
+        "Tiga outlet terdekat tampil lebih dulu, lengkap dengan jaraknya. Pilih kota untuk melihat yang lain. Klik alamat untuk membuka Google Maps.",
+        "Semua (27)",
+        "Bandung (13)",
+        "Bekasi (2)",
+        "Cimahi (1)",
+        "Jakarta (9)",
+        "Semarang (2)",
+        "Cari outlet",
+        "Menampilkan 3 dari 27 outlet. Izinkan lokasi untuk melihat yang terdekat dari Anda.",
+        "Gunakan lokasi saya",
+        "Bandung",
+        "Chingu Laundry Kosambi",
+        "Jl. Baranang Siang No. 59, Kota Bandung",
+        "Pesan di sini",
+        "Petunjuk arah",
+        "Bandung",
+        "Chingu Laundry Cihampelas",
+        "Jl. Boscha No. 12, Kota Bandung (Near Cihampelas / Cipaganti)",
+        "Pesan di sini",
+        "Petunjuk arah",
+        "Bandung",
+        "Chingu Laundry Cigadung",
+        "Jl. Cigadung Raya Tengah No 90, Kota Bandung",
+        "Pesan di sini",
+        "Petunjuk arah",
+        "Lihat outlet lainnya (24)"
+      ],
+      "menu": [
+        [
+          "menu-b",
+          "false"
+        ]
+      ]
+    }
+  },
+  {
+    "name": "kategori-Households",
+    "state": {
+      "hash": "",
+      "price": [
+        "가격 · harga",
+        "Layanan dan harga",
+        "Pilih kota, kategori, lalu kecepatan. Belum termasuk antar jemput.",
+        "Bandung",
+        "Bekasi",
+        "Cimahi",
+        "Jakarta",
+        "Semarang",
+        "Daily Kiloan",
+        "Premium Satuan",
+        "Households",
+        "Shoes & Bags",
+        "KECEPATAN",
+        "Reguler",
+        "3 Hari",
+        "One Day",
+        "24 Jam",
+        "Express",
+        "6 Jam",
+        "Quick",
+        "3 Jam",
+        "Bed Cover Single",
+        "Tidak tersedia",
+        "Bed Cover Double",
+        "Tidak tersedia",
+        "Pillow Case (Sarung Bantal)",
+        "Tidak tersedia",
+        "Blanket (Selimut)",
+        "Tidak tersedia",
+        "Bed Sheet Single (Sprei)",
+        "Tidak tersedia",
+        "Bed Sheet Double (Sprei)",
+        "Tidak tersedia",
+        "Doormats (Keset)",
+        "Tidak tersedia",
+        "Tablecloth (Taplak Meja)",
+        "Tidak tersedia",
+        "Towel (Handuk)",
+        "Tidak tersedia",
+        "Untuk layanan selesai 3 jam, pilih paket Quick.",
+        "Pesan sekarang"
+      ],
+      "pressed": [
+        "Bandung",
+        "Households",
+        "Quick\n3 Jam"
+      ],
+      "reserve": [
+        [
+          "fOutlet",
+          "SELECT",
+          "Pilih outlet",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih outlet",
+          ""
+        ],
+        [
+          "tabK",
+          "BUTTON",
+          "Kiloan",
+          ""
+        ],
+        [
+          "tabS",
+          "BUTTON",
+          "Satuan",
+          ""
+        ],
+        [
+          "fBerharga",
+          "SELECT",
+          "Pilih",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih",
+          ""
+        ],
+        [
+          "fLuntur",
+          "SELECT",
+          "Pilih",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih",
+          ""
+        ],
+        [
+          "fTas",
+          "SELECT",
+          "Pilih",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih",
+          ""
+        ],
+        [
+          "fSatuan",
+          "INPUT",
+          "",
+          ""
+        ],
+        [
+          "fKirim",
+          "SELECT",
+          "Pilih",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih",
+          ""
+        ],
+        [
+          "next",
+          "BUTTON",
+          "Lanjut: isi identitas",
+          ""
+        ]
+      ],
+      "invalid": [],
+      "feedback": [
+        [
+          "cartN",
+          "Kosong"
+        ],
+        [
+          "lokasi",
+          "Menampilkan 3 dari 27 outlet. Izinkan lokasi untuk melihat yang terdekat dari Anda."
+        ]
+      ],
+      "outlet": [
+        "Outlet Chingu 친구",
+        "Outlet Chingu 친구",
+        "Tiga outlet terdekat tampil lebih dulu, lengkap dengan jaraknya. Pilih kota untuk melihat yang lain. Klik alamat untuk membuka Google Maps.",
+        "Semua (27)",
+        "Bandung (13)",
+        "Bekasi (2)",
+        "Cimahi (1)",
+        "Jakarta (9)",
+        "Semarang (2)",
+        "Cari outlet",
+        "Menampilkan 3 dari 27 outlet. Izinkan lokasi untuk melihat yang terdekat dari Anda.",
+        "Gunakan lokasi saya",
+        "Bandung",
+        "Chingu Laundry Kosambi",
+        "Jl. Baranang Siang No. 59, Kota Bandung",
+        "Pesan di sini",
+        "Petunjuk arah",
+        "Bandung",
+        "Chingu Laundry Cihampelas",
+        "Jl. Boscha No. 12, Kota Bandung (Near Cihampelas / Cipaganti)",
+        "Pesan di sini",
+        "Petunjuk arah",
+        "Bandung",
+        "Chingu Laundry Cigadung",
+        "Jl. Cigadung Raya Tengah No 90, Kota Bandung",
+        "Pesan di sini",
+        "Petunjuk arah",
+        "Lihat outlet lainnya (24)"
+      ],
+      "menu": [
+        [
+          "menu-b",
+          "false"
+        ]
+      ]
+    }
+  },
+  {
+    "name": "kategori-Sepatu",
+    "state": {
+      "hash": "",
+      "price": [
+        "가격 · harga",
+        "Layanan dan harga",
+        "Pilih kota, kategori, lalu kecepatan. Belum termasuk antar jemput.",
+        "Bandung",
+        "Bekasi",
+        "Cimahi",
+        "Jakarta",
+        "Semarang",
+        "Daily Kiloan",
+        "Premium Satuan",
+        "Households",
+        "Shoes & Bags",
+        "KECEPATAN",
+        "Reguler",
+        "3 Hari",
+        "One Day",
+        "24 Jam",
+        "Express",
+        "6 Jam",
+        "Quick",
+        "3 Jam",
+        "Estimasi 7-14 hari (sepatu, tas, karpet, baby stroller)",
+        "Nylon, Canvas, Rubber",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Leather & Suede",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Tas Non-Leather (Kecil)",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Tas Non-Leather (Besar)",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Tas Leather (Kecil)",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Tas Leather (Besar)",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Untuk layanan selesai 3 jam, pilih paket Quick.",
+        "Pesan sekarang"
+      ],
+      "pressed": [
+        "Bandung",
+        "Shoes & Bags",
+        "Quick\n3 Jam"
+      ],
+      "reserve": [
+        [
+          "fOutlet",
+          "SELECT",
+          "Pilih outlet",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih outlet",
+          ""
+        ],
+        [
+          "tabK",
+          "BUTTON",
+          "Kiloan",
+          ""
+        ],
+        [
+          "tabS",
+          "BUTTON",
+          "Satuan",
+          ""
+        ],
+        [
+          "fBerharga",
+          "SELECT",
+          "Pilih",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih",
+          ""
+        ],
+        [
+          "fLuntur",
+          "SELECT",
+          "Pilih",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih",
+          ""
+        ],
+        [
+          "fTas",
+          "SELECT",
+          "Pilih",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih",
+          ""
+        ],
+        [
+          "fSatuan",
+          "INPUT",
+          "",
+          ""
+        ],
+        [
+          "fKirim",
+          "SELECT",
+          "Pilih",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih",
+          ""
+        ],
+        [
+          "next",
+          "BUTTON",
+          "Lanjut: isi identitas",
+          ""
+        ]
+      ],
+      "invalid": [],
+      "feedback": [
+        [
+          "cartN",
+          "Kosong"
+        ],
+        [
+          "lokasi",
+          "Menampilkan 3 dari 27 outlet. Izinkan lokasi untuk melihat yang terdekat dari Anda."
+        ]
+      ],
+      "outlet": [
+        "Outlet Chingu 친구",
+        "Outlet Chingu 친구",
+        "Tiga outlet terdekat tampil lebih dulu, lengkap dengan jaraknya. Pilih kota untuk melihat yang lain. Klik alamat untuk membuka Google Maps.",
+        "Semua (27)",
+        "Bandung (13)",
+        "Bekasi (2)",
+        "Cimahi (1)",
+        "Jakarta (9)",
+        "Semarang (2)",
+        "Cari outlet",
+        "Menampilkan 3 dari 27 outlet. Izinkan lokasi untuk melihat yang terdekat dari Anda.",
+        "Gunakan lokasi saya",
+        "Bandung",
+        "Chingu Laundry Kosambi",
+        "Jl. Baranang Siang No. 59, Kota Bandung",
+        "Pesan di sini",
+        "Petunjuk arah",
+        "Bandung",
+        "Chingu Laundry Cihampelas",
+        "Jl. Boscha No. 12, Kota Bandung (Near Cihampelas / Cipaganti)",
+        "Pesan di sini",
+        "Petunjuk arah",
+        "Bandung",
+        "Chingu Laundry Cigadung",
+        "Jl. Cigadung Raya Tengah No 90, Kota Bandung",
+        "Pesan di sini",
+        "Petunjuk arah",
+        "Lihat outlet lainnya (24)"
+      ],
+      "menu": [
+        [
+          "menu-b",
+          "false"
+        ]
+      ]
+    }
+  },
+  {
+    "name": "reservasi-kosong",
+    "state": {
+      "hash": "",
+      "price": [
+        "가격 · harga",
+        "Layanan dan harga",
+        "Pilih kota, kategori, lalu kecepatan. Belum termasuk antar jemput.",
+        "Bandung",
+        "Bekasi",
+        "Cimahi",
+        "Jakarta",
+        "Semarang",
+        "Daily Kiloan",
+        "Premium Satuan",
+        "Households",
+        "Shoes & Bags",
+        "KECEPATAN",
+        "Reguler",
+        "3 Hari",
+        "One Day",
+        "24 Jam",
+        "Express",
+        "6 Jam",
+        "Quick",
+        "3 Jam",
+        "Estimasi 7-14 hari (sepatu, tas, karpet, baby stroller)",
+        "Nylon, Canvas, Rubber",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Leather & Suede",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Tas Non-Leather (Kecil)",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Tas Non-Leather (Besar)",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Tas Leather (Kecil)",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Tas Leather (Besar)",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Untuk layanan selesai 3 jam, pilih paket Quick.",
+        "Pesan sekarang"
+      ],
+      "pressed": [
+        "Bandung",
+        "Shoes & Bags",
+        "Quick\n3 Jam"
+      ],
+      "reserve": [
+        [
+          "fOutlet",
+          "SELECT",
+          "Pilih outlet",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih outlet",
+          ""
+        ],
+        [
+          "tabK",
+          "BUTTON",
+          "Kiloan",
+          ""
+        ],
+        [
+          "tabS",
+          "BUTTON",
+          "Satuan",
+          ""
+        ],
+        [
+          "fBerharga",
+          "SELECT",
+          "Pilih",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih",
+          ""
+        ],
+        [
+          "fLuntur",
+          "SELECT",
+          "Pilih",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih",
+          ""
+        ],
+        [
+          "fTas",
+          "SELECT",
+          "Pilih",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih",
+          ""
+        ],
+        [
+          "fSatuan",
+          "INPUT",
+          "",
+          ""
+        ],
+        [
+          "fKirim",
+          "SELECT",
+          "Pilih",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih",
+          ""
+        ],
+        [
+          "next",
+          "BUTTON",
+          "Lanjut: isi identitas",
+          ""
+        ]
+      ],
+      "invalid": [],
+      "feedback": [
+        [
+          "cartN",
+          "Kosong"
+        ],
+        [
+          "err",
+          "Pilih jenis layanan (Kiloan atau Satuan), isi, lalu masukkan ke keranjang."
+        ],
+        [
+          "lokasi",
+          "Menampilkan 3 dari 27 outlet. Izinkan lokasi untuk melihat yang terdekat dari Anda."
+        ]
+      ],
+      "outlet": [
+        "Outlet Chingu 친구",
+        "Outlet Chingu 친구",
+        "Tiga outlet terdekat tampil lebih dulu, lengkap dengan jaraknya. Pilih kota untuk melihat yang lain. Klik alamat untuk membuka Google Maps.",
+        "Semua (27)",
+        "Bandung (13)",
+        "Bekasi (2)",
+        "Cimahi (1)",
+        "Jakarta (9)",
+        "Semarang (2)",
+        "Cari outlet",
+        "Menampilkan 3 dari 27 outlet. Izinkan lokasi untuk melihat yang terdekat dari Anda.",
+        "Gunakan lokasi saya",
+        "Bandung",
+        "Chingu Laundry Kosambi",
+        "Jl. Baranang Siang No. 59, Kota Bandung",
+        "Pesan di sini",
+        "Petunjuk arah",
+        "Bandung",
+        "Chingu Laundry Cihampelas",
+        "Jl. Boscha No. 12, Kota Bandung (Near Cihampelas / Cipaganti)",
+        "Pesan di sini",
+        "Petunjuk arah",
+        "Bandung",
+        "Chingu Laundry Cigadung",
+        "Jl. Cigadung Raya Tengah No 90, Kota Bandung",
+        "Pesan di sini",
+        "Petunjuk arah",
+        "Lihat outlet lainnya (24)"
+      ],
+      "menu": [
+        [
+          "menu-b",
+          "false"
+        ]
+      ]
+    }
+  },
+  {
+    "name": "dropdown-outlet",
+    "state": {
+      "hash": "",
+      "price": [
+        "가격 · harga",
+        "Layanan dan harga",
+        "Pilih kota, kategori, lalu kecepatan. Belum termasuk antar jemput.",
+        "Bandung",
+        "Bekasi",
+        "Cimahi",
+        "Jakarta",
+        "Semarang",
+        "Daily Kiloan",
+        "Premium Satuan",
+        "Households",
+        "Shoes & Bags",
+        "KECEPATAN",
+        "Reguler",
+        "3 Hari",
+        "One Day",
+        "24 Jam",
+        "Express",
+        "6 Jam",
+        "Quick",
+        "3 Jam",
+        "Estimasi 7-14 hari (sepatu, tas, karpet, baby stroller)",
+        "Nylon, Canvas, Rubber",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Leather & Suede",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Tas Non-Leather (Kecil)",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Tas Non-Leather (Besar)",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Tas Leather (Kecil)",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Tas Leather (Besar)",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Untuk layanan selesai 3 jam, pilih paket Quick.",
+        "Pesan sekarang"
+      ],
+      "pressed": [
+        "Bandung",
+        "Shoes & Bags",
+        "Quick\n3 Jam"
+      ],
+      "reserve": [
+        [
+          "fOutlet",
+          "SELECT",
+          "Pilih outlet",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih outlet",
+          ""
+        ],
+        [
+          "tabK",
+          "BUTTON",
+          "Kiloan",
+          ""
+        ],
+        [
+          "tabS",
+          "BUTTON",
+          "Satuan",
+          ""
+        ],
+        [
+          "fBerharga",
+          "SELECT",
+          "Pilih",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih",
+          ""
+        ],
+        [
+          "fLuntur",
+          "SELECT",
+          "Pilih",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih",
+          ""
+        ],
+        [
+          "fTas",
+          "SELECT",
+          "Pilih",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih",
+          ""
+        ],
+        [
+          "fSatuan",
+          "INPUT",
+          "",
+          ""
+        ],
+        [
+          "fKirim",
+          "SELECT",
+          "Pilih",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih",
+          ""
+        ],
+        [
+          "next",
+          "BUTTON",
+          "Lanjut: isi identitas",
+          ""
+        ]
+      ],
+      "invalid": [],
+      "feedback": [
+        [
+          "cartN",
+          "Kosong"
+        ],
+        [
+          "err",
+          "Pilih jenis layanan (Kiloan atau Satuan), isi, lalu masukkan ke keranjang."
+        ],
+        [
+          "lokasi",
+          "Menampilkan 3 dari 27 outlet. Izinkan lokasi untuk melihat yang terdekat dari Anda."
+        ]
+      ],
+      "outlet": [
+        "Outlet Chingu 친구",
+        "Outlet Chingu 친구",
+        "Tiga outlet terdekat tampil lebih dulu, lengkap dengan jaraknya. Pilih kota untuk melihat yang lain. Klik alamat untuk membuka Google Maps.",
+        "Semua (27)",
+        "Bandung (13)",
+        "Bekasi (2)",
+        "Cimahi (1)",
+        "Jakarta (9)",
+        "Semarang (2)",
+        "Cari outlet",
+        "Menampilkan 3 dari 27 outlet. Izinkan lokasi untuk melihat yang terdekat dari Anda.",
+        "Gunakan lokasi saya",
+        "Bandung",
+        "Chingu Laundry Kosambi",
+        "Jl. Baranang Siang No. 59, Kota Bandung",
+        "Pesan di sini",
+        "Petunjuk arah",
+        "Bandung",
+        "Chingu Laundry Cihampelas",
+        "Jl. Boscha No. 12, Kota Bandung (Near Cihampelas / Cipaganti)",
+        "Pesan di sini",
+        "Petunjuk arah",
+        "Bandung",
+        "Chingu Laundry Cigadung",
+        "Jl. Cigadung Raya Tengah No 90, Kota Bandung",
+        "Pesan di sini",
+        "Petunjuk arah",
+        "Lihat outlet lainnya (24)"
+      ],
+      "menu": [
+        [
+          "menu-b",
+          "false"
+        ]
+      ]
+    }
+  },
+  {
+    "name": "outlet-Kosambi",
+    "state": {
+      "hash": "",
+      "price": [
+        "가격 · harga",
+        "Layanan dan harga",
+        "Pilih kota, kategori, lalu kecepatan. Belum termasuk antar jemput.",
+        "Bandung",
+        "Bekasi",
+        "Cimahi",
+        "Jakarta",
+        "Semarang",
+        "Daily Kiloan",
+        "Premium Satuan",
+        "Households",
+        "Shoes & Bags",
+        "KECEPATAN",
+        "Reguler",
+        "3 Hari",
+        "One Day",
+        "24 Jam",
+        "Express",
+        "6 Jam",
+        "Quick",
+        "3 Jam",
+        "Estimasi 7-14 hari (sepatu, tas, karpet, baby stroller)",
+        "Nylon, Canvas, Rubber",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Leather & Suede",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Tas Non-Leather (Kecil)",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Tas Non-Leather (Besar)",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Tas Leather (Kecil)",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Tas Leather (Besar)",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Untuk layanan selesai 3 jam, pilih paket Quick.",
+        "Pesan sekarang"
+      ],
+      "pressed": [
+        "Bandung",
+        "Shoes & Bags",
+        "Quick\n3 Jam"
+      ],
+      "reserve": [
+        [
+          "fOutlet",
+          "SELECT",
+          "Pilih outlet",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Kosambi (Bandung)",
+          ""
+        ],
+        [
+          "tabK",
+          "BUTTON",
+          "Kiloan",
+          ""
+        ],
+        [
+          "tabS",
+          "BUTTON",
+          "Satuan",
+          ""
+        ],
+        [
+          "fBerharga",
+          "SELECT",
+          "Pilih",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih",
+          ""
+        ],
+        [
+          "fLuntur",
+          "SELECT",
+          "Pilih",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih",
+          ""
+        ],
+        [
+          "fTas",
+          "SELECT",
+          "Pilih",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih",
+          ""
+        ],
+        [
+          "fSatuan",
+          "INPUT",
+          "",
+          ""
+        ],
+        [
+          "fKirim",
+          "SELECT",
+          "Pilih",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih",
+          ""
+        ],
+        [
+          "next",
+          "BUTTON",
+          "Lanjut: isi identitas",
+          ""
+        ]
+      ],
+      "invalid": [],
+      "feedback": [
+        [
+          "cartN",
+          "Kosong"
+        ],
+        [
+          "err",
+          "Pilih jenis layanan (Kiloan atau Satuan), isi, lalu masukkan ke keranjang."
+        ],
+        [
+          "lokasi",
+          "Menampilkan 3 dari 27 outlet. Izinkan lokasi untuk melihat yang terdekat dari Anda."
+        ]
+      ],
+      "outlet": [
+        "Outlet Chingu 친구",
+        "Outlet Chingu 친구",
+        "Tiga outlet terdekat tampil lebih dulu, lengkap dengan jaraknya. Pilih kota untuk melihat yang lain. Klik alamat untuk membuka Google Maps.",
+        "Semua (27)",
+        "Bandung (13)",
+        "Bekasi (2)",
+        "Cimahi (1)",
+        "Jakarta (9)",
+        "Semarang (2)",
+        "Cari outlet",
+        "Menampilkan 3 dari 27 outlet. Izinkan lokasi untuk melihat yang terdekat dari Anda.",
+        "Gunakan lokasi saya",
+        "Bandung",
+        "Chingu Laundry Kosambi",
+        "Jl. Baranang Siang No. 59, Kota Bandung",
+        "Pesan di sini",
+        "Petunjuk arah",
+        "Bandung",
+        "Chingu Laundry Cihampelas",
+        "Jl. Boscha No. 12, Kota Bandung (Near Cihampelas / Cipaganti)",
+        "Pesan di sini",
+        "Petunjuk arah",
+        "Bandung",
+        "Chingu Laundry Cigadung",
+        "Jl. Cigadung Raya Tengah No 90, Kota Bandung",
+        "Pesan di sini",
+        "Petunjuk arah",
+        "Lihat outlet lainnya (24)"
+      ],
+      "menu": [
+        [
+          "menu-b",
+          "false"
+        ]
+      ]
+    }
+  },
+  {
+    "name": "editor-kiloan",
+    "state": {
+      "hash": "",
+      "price": [
+        "가격 · harga",
+        "Layanan dan harga",
+        "Pilih kota, kategori, lalu kecepatan. Belum termasuk antar jemput.",
+        "Bandung",
+        "Bekasi",
+        "Cimahi",
+        "Jakarta",
+        "Semarang",
+        "Daily Kiloan",
+        "Premium Satuan",
+        "Households",
+        "Shoes & Bags",
+        "KECEPATAN",
+        "Reguler",
+        "3 Hari",
+        "One Day",
+        "24 Jam",
+        "Express",
+        "6 Jam",
+        "Quick",
+        "3 Jam",
+        "Estimasi 7-14 hari (sepatu, tas, karpet, baby stroller)",
+        "Nylon, Canvas, Rubber",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Leather & Suede",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Tas Non-Leather (Kecil)",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Tas Non-Leather (Besar)",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Tas Leather (Kecil)",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Tas Leather (Besar)",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Untuk layanan selesai 3 jam, pilih paket Quick.",
+        "Pesan sekarang"
+      ],
+      "pressed": [
+        "Bandung",
+        "Shoes & Bags",
+        "Quick\n3 Jam"
+      ],
+      "reserve": [
+        [
+          "fOutlet",
+          "SELECT",
+          "Pilih outlet",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Kosambi (Bandung)",
+          ""
+        ],
+        [
+          "tabK",
+          "BUTTON",
+          "Kiloan",
+          ""
+        ],
+        [
+          "tabS",
+          "BUTTON",
+          "Satuan",
+          ""
+        ],
+        [
+          "fLayanan",
+          "SELECT",
+          "- Pilih paket -",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "- Pilih paket -",
+          ""
+        ],
+        [
+          "fKec",
+          "SELECT",
+          "- Pilih layanan -",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "- Pilih layanan -",
+          ""
+        ],
+        [
+          "fKg",
+          "INPUT",
+          "",
+          ""
+        ],
+        [
+          "fJumlah",
+          "INPUT",
+          "",
+          ""
+        ],
+        [
+          "fProses",
+          "SELECT",
+          "- Pilih proses -",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "- Pilih proses -",
+          ""
+        ],
+        [
+          "tambah",
+          "BUTTON",
+          "Masukkan ke keranjang",
+          ""
+        ],
+        [
+          "fBerharga",
+          "SELECT",
+          "Pilih",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih",
+          ""
+        ],
+        [
+          "fLuntur",
+          "SELECT",
+          "Pilih",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih",
+          ""
+        ],
+        [
+          "fTas",
+          "SELECT",
+          "Pilih",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih",
+          ""
+        ],
+        [
+          "fSatuan",
+          "INPUT",
+          "",
+          ""
+        ],
+        [
+          "fKirim",
+          "SELECT",
+          "Pilih",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih",
+          ""
+        ],
+        [
+          "next",
+          "BUTTON",
+          "Lanjut: isi identitas",
+          ""
+        ]
+      ],
+      "invalid": [],
+      "feedback": [
+        [
+          "cartN",
+          "Kosong"
+        ],
+        [
+          "lokasi",
+          "Menampilkan 3 dari 27 outlet. Izinkan lokasi untuk melihat yang terdekat dari Anda."
+        ]
+      ],
+      "outlet": [
+        "Outlet Chingu 친구",
+        "Outlet Chingu 친구",
+        "Tiga outlet terdekat tampil lebih dulu, lengkap dengan jaraknya. Pilih kota untuk melihat yang lain. Klik alamat untuk membuka Google Maps.",
+        "Semua (27)",
+        "Bandung (13)",
+        "Bekasi (2)",
+        "Cimahi (1)",
+        "Jakarta (9)",
+        "Semarang (2)",
+        "Cari outlet",
+        "Menampilkan 3 dari 27 outlet. Izinkan lokasi untuk melihat yang terdekat dari Anda.",
+        "Gunakan lokasi saya",
+        "Bandung",
+        "Chingu Laundry Kosambi",
+        "Jl. Baranang Siang No. 59, Kota Bandung",
+        "Pesan di sini",
+        "Petunjuk arah",
+        "Bandung",
+        "Chingu Laundry Cihampelas",
+        "Jl. Boscha No. 12, Kota Bandung (Near Cihampelas / Cipaganti)",
+        "Pesan di sini",
+        "Petunjuk arah",
+        "Bandung",
+        "Chingu Laundry Cigadung",
+        "Jl. Cigadung Raya Tengah No 90, Kota Bandung",
+        "Pesan di sini",
+        "Petunjuk arah",
+        "Lihat outlet lainnya (24)"
+      ],
+      "menu": [
+        [
+          "menu-b",
+          "false"
+        ]
+      ]
+    }
+  },
+  {
+    "name": "editor-satuan",
+    "state": {
+      "hash": "",
+      "price": [
+        "가격 · harga",
+        "Layanan dan harga",
+        "Pilih kota, kategori, lalu kecepatan. Belum termasuk antar jemput.",
+        "Bandung",
+        "Bekasi",
+        "Cimahi",
+        "Jakarta",
+        "Semarang",
+        "Daily Kiloan",
+        "Premium Satuan",
+        "Households",
+        "Shoes & Bags",
+        "KECEPATAN",
+        "Reguler",
+        "3 Hari",
+        "One Day",
+        "24 Jam",
+        "Express",
+        "6 Jam",
+        "Quick",
+        "3 Jam",
+        "Estimasi 7-14 hari (sepatu, tas, karpet, baby stroller)",
+        "Nylon, Canvas, Rubber",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Leather & Suede",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Tas Non-Leather (Kecil)",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Tas Non-Leather (Besar)",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Tas Leather (Kecil)",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Tas Leather (Besar)",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Untuk layanan selesai 3 jam, pilih paket Quick.",
+        "Pesan sekarang"
+      ],
+      "pressed": [
+        "Bandung",
+        "Shoes & Bags",
+        "Quick\n3 Jam"
+      ],
+      "reserve": [
+        [
+          "fOutlet",
+          "SELECT",
+          "Pilih outlet",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Kosambi (Bandung)",
+          ""
+        ],
+        [
+          "tabK",
+          "BUTTON",
+          "Kiloan",
+          ""
+        ],
+        [
+          "tabS",
+          "BUTTON",
+          "Satuan",
+          ""
+        ],
+        [
+          "fItem",
+          "SELECT",
+          "- Pilih item -",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "- Pilih item -",
+          ""
+        ],
+        [
+          "fKecS",
+          "SELECT",
+          "- Pilih layanan -",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "- Pilih layanan -",
+          ""
+        ],
+        [
+          "fPcs",
+          "INPUT",
+          "",
+          ""
+        ],
+        [
+          "tambah",
+          "BUTTON",
+          "Masukkan ke keranjang",
+          ""
+        ],
+        [
+          "fBerharga",
+          "SELECT",
+          "Pilih",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih",
+          ""
+        ],
+        [
+          "fLuntur",
+          "SELECT",
+          "Pilih",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih",
+          ""
+        ],
+        [
+          "fTas",
+          "SELECT",
+          "Pilih",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih",
+          ""
+        ],
+        [
+          "fSatuan",
+          "INPUT",
+          "",
+          ""
+        ],
+        [
+          "fKirim",
+          "SELECT",
+          "Pilih",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih",
+          ""
+        ],
+        [
+          "next",
+          "BUTTON",
+          "Lanjut: isi identitas",
+          ""
+        ]
+      ],
+      "invalid": [],
+      "feedback": [
+        [
+          "cartN",
+          "Kosong"
+        ],
+        [
+          "lokasi",
+          "Menampilkan 3 dari 27 outlet. Izinkan lokasi untuk melihat yang terdekat dari Anda."
+        ]
+      ],
+      "outlet": [
+        "Outlet Chingu 친구",
+        "Outlet Chingu 친구",
+        "Tiga outlet terdekat tampil lebih dulu, lengkap dengan jaraknya. Pilih kota untuk melihat yang lain. Klik alamat untuk membuka Google Maps.",
+        "Semua (27)",
+        "Bandung (13)",
+        "Bekasi (2)",
+        "Cimahi (1)",
+        "Jakarta (9)",
+        "Semarang (2)",
+        "Cari outlet",
+        "Menampilkan 3 dari 27 outlet. Izinkan lokasi untuk melihat yang terdekat dari Anda.",
+        "Gunakan lokasi saya",
+        "Bandung",
+        "Chingu Laundry Kosambi",
+        "Jl. Baranang Siang No. 59, Kota Bandung",
+        "Pesan di sini",
+        "Petunjuk arah",
+        "Bandung",
+        "Chingu Laundry Cihampelas",
+        "Jl. Boscha No. 12, Kota Bandung (Near Cihampelas / Cipaganti)",
+        "Pesan di sini",
+        "Petunjuk arah",
+        "Bandung",
+        "Chingu Laundry Cigadung",
+        "Jl. Cigadung Raya Tengah No 90, Kota Bandung",
+        "Pesan di sini",
+        "Petunjuk arah",
+        "Lihat outlet lainnya (24)"
+      ],
+      "menu": [
+        [
+          "menu-b",
+          "false"
+        ]
+      ]
+    }
+  },
+  {
+    "name": "keranjang-isi",
+    "state": {
+      "hash": "",
+      "price": [
+        "가격 · harga",
+        "Layanan dan harga",
+        "Pilih kota, kategori, lalu kecepatan. Belum termasuk antar jemput.",
+        "Bandung",
+        "Bekasi",
+        "Cimahi",
+        "Jakarta",
+        "Semarang",
+        "Daily Kiloan",
+        "Premium Satuan",
+        "Households",
+        "Shoes & Bags",
+        "KECEPATAN",
+        "Reguler",
+        "3 Hari",
+        "One Day",
+        "24 Jam",
+        "Express",
+        "6 Jam",
+        "Quick",
+        "3 Jam",
+        "Estimasi 7-14 hari (sepatu, tas, karpet, baby stroller)",
+        "Nylon, Canvas, Rubber",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Leather & Suede",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Tas Non-Leather (Kecil)",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Tas Non-Leather (Besar)",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Tas Leather (Kecil)",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Tas Leather (Besar)",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Untuk layanan selesai 3 jam, pilih paket Quick.",
+        "Pesan sekarang"
+      ],
+      "pressed": [
+        "Bandung",
+        "Shoes & Bags",
+        "Quick\n3 Jam"
+      ],
+      "reserve": [
+        [
+          "fOutlet",
+          "SELECT",
+          "Pilih outlet",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Kosambi (Bandung)",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Ubah",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Hapus",
+          ""
+        ],
+        [
+          "bukaTambah",
+          "BUTTON",
+          "+ Tambah layanan lain",
+          ""
+        ],
+        [
+          "fBerharga",
+          "SELECT",
+          "Pilih",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih",
+          ""
+        ],
+        [
+          "fLuntur",
+          "SELECT",
+          "Pilih",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih",
+          ""
+        ],
+        [
+          "fTas",
+          "SELECT",
+          "Pilih",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih",
+          ""
+        ],
+        [
+          "fSatuan",
+          "INPUT",
+          "",
+          ""
+        ],
+        [
+          "fKirim",
+          "SELECT",
+          "Pilih",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih",
+          ""
+        ],
+        [
+          "next",
+          "BUTTON",
+          "Lanjut: isi identitas",
+          ""
+        ]
+      ],
+      "invalid": [],
+      "feedback": [
+        [
+          "cartN",
+          "1 layanan · 2 kantong"
+        ],
+        [
+          "lokasi",
+          "Menampilkan 3 dari 27 outlet. Izinkan lokasi untuk melihat yang terdekat dari Anda."
+        ]
+      ],
+      "outlet": [
+        "Outlet Chingu 친구",
+        "Outlet Chingu 친구",
+        "Tiga outlet terdekat tampil lebih dulu, lengkap dengan jaraknya. Pilih kota untuk melihat yang lain. Klik alamat untuk membuka Google Maps.",
+        "Semua (27)",
+        "Bandung (13)",
+        "Bekasi (2)",
+        "Cimahi (1)",
+        "Jakarta (9)",
+        "Semarang (2)",
+        "Cari outlet",
+        "Menampilkan 3 dari 27 outlet. Izinkan lokasi untuk melihat yang terdekat dari Anda.",
+        "Gunakan lokasi saya",
+        "Bandung",
+        "Chingu Laundry Kosambi",
+        "Jl. Baranang Siang No. 59, Kota Bandung",
+        "Pesan di sini",
+        "Petunjuk arah",
+        "Bandung",
+        "Chingu Laundry Cihampelas",
+        "Jl. Boscha No. 12, Kota Bandung (Near Cihampelas / Cipaganti)",
+        "Pesan di sini",
+        "Petunjuk arah",
+        "Bandung",
+        "Chingu Laundry Cigadung",
+        "Jl. Cigadung Raya Tengah No 90, Kota Bandung",
+        "Pesan di sini",
+        "Petunjuk arah",
+        "Lihat outlet lainnya (24)"
+      ],
+      "menu": [
+        [
+          "menu-b",
+          "false"
+        ]
+      ]
+    }
+  },
+  {
+    "name": "lanjut-identitas",
+    "state": {
+      "hash": "",
+      "price": [
+        "가격 · harga",
+        "Layanan dan harga",
+        "Pilih kota, kategori, lalu kecepatan. Belum termasuk antar jemput.",
+        "Bandung",
+        "Bekasi",
+        "Cimahi",
+        "Jakarta",
+        "Semarang",
+        "Daily Kiloan",
+        "Premium Satuan",
+        "Households",
+        "Shoes & Bags",
+        "KECEPATAN",
+        "Reguler",
+        "3 Hari",
+        "One Day",
+        "24 Jam",
+        "Express",
+        "6 Jam",
+        "Quick",
+        "3 Jam",
+        "Estimasi 7-14 hari (sepatu, tas, karpet, baby stroller)",
+        "Nylon, Canvas, Rubber",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Leather & Suede",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Tas Non-Leather (Kecil)",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Tas Non-Leather (Besar)",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Tas Leather (Kecil)",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Tas Leather (Besar)",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Untuk layanan selesai 3 jam, pilih paket Quick.",
+        "Pesan sekarang"
+      ],
+      "pressed": [
+        "Bandung",
+        "Shoes & Bags",
+        "Quick\n3 Jam"
+      ],
+      "reserve": [
+        [
+          "fNama",
+          "INPUT",
+          "",
+          ""
+        ],
+        [
+          "fNo",
+          "INPUT",
+          "",
+          ""
+        ],
+        [
+          "fTgl",
+          "INPUT",
+          "",
+          ""
+        ],
+        [
+          "fJam",
+          "INPUT",
+          "",
+          ""
+        ],
+        [
+          "back",
+          "BUTTON",
+          "Kembali",
+          ""
+        ],
+        [
+          "next",
+          "BUTTON",
+          "Lanjut: cek pesanan",
+          ""
+        ]
+      ],
+      "invalid": [],
+      "feedback": [
+        [
+          "lokasi",
+          "Menampilkan 3 dari 27 outlet. Izinkan lokasi untuk melihat yang terdekat dari Anda."
+        ]
+      ],
+      "outlet": [
+        "Outlet Chingu 친구",
+        "Outlet Chingu 친구",
+        "Tiga outlet terdekat tampil lebih dulu, lengkap dengan jaraknya. Pilih kota untuk melihat yang lain. Klik alamat untuk membuka Google Maps.",
+        "Semua (27)",
+        "Bandung (13)",
+        "Bekasi (2)",
+        "Cimahi (1)",
+        "Jakarta (9)",
+        "Semarang (2)",
+        "Cari outlet",
+        "Menampilkan 3 dari 27 outlet. Izinkan lokasi untuk melihat yang terdekat dari Anda.",
+        "Gunakan lokasi saya",
+        "Bandung",
+        "Chingu Laundry Kosambi",
+        "Jl. Baranang Siang No. 59, Kota Bandung",
+        "Pesan di sini",
+        "Petunjuk arah",
+        "Bandung",
+        "Chingu Laundry Cihampelas",
+        "Jl. Boscha No. 12, Kota Bandung (Near Cihampelas / Cipaganti)",
+        "Pesan di sini",
+        "Petunjuk arah",
+        "Bandung",
+        "Chingu Laundry Cigadung",
+        "Jl. Cigadung Raya Tengah No 90, Kota Bandung",
+        "Pesan di sini",
+        "Petunjuk arah",
+        "Lihat outlet lainnya (24)"
+      ],
+      "menu": [
+        [
+          "menu-b",
+          "false"
+        ]
+      ]
+    }
+  },
+  {
+    "name": "modal-syarat",
+    "state": {
+      "hash": "",
+      "price": [
+        "가격 · harga",
+        "Layanan dan harga",
+        "Pilih kota, kategori, lalu kecepatan. Belum termasuk antar jemput.",
+        "Bandung",
+        "Bekasi",
+        "Cimahi",
+        "Jakarta",
+        "Semarang",
+        "Daily Kiloan",
+        "Premium Satuan",
+        "Households",
+        "Shoes & Bags",
+        "KECEPATAN",
+        "Reguler",
+        "3 Hari",
+        "One Day",
+        "24 Jam",
+        "Express",
+        "6 Jam",
+        "Quick",
+        "3 Jam",
+        "Estimasi 7-14 hari (sepatu, tas, karpet, baby stroller)",
+        "Nylon, Canvas, Rubber",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Leather & Suede",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Tas Non-Leather (Kecil)",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Tas Non-Leather (Besar)",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Tas Leather (Kecil)",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Tas Leather (Besar)",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Untuk layanan selesai 3 jam, pilih paket Quick.",
+        "Pesan sekarang"
+      ],
+      "pressed": [
+        "Bandung",
+        "Shoes & Bags",
+        "Quick\n3 Jam"
+      ],
+      "reserve": [
+        [
+          "fNama",
+          "INPUT",
+          "",
+          ""
+        ],
+        [
+          "fNo",
+          "INPUT",
+          "",
+          ""
+        ],
+        [
+          "fTgl",
+          "INPUT",
+          "",
+          ""
+        ],
+        [
+          "fJam",
+          "INPUT",
+          "",
+          ""
+        ],
+        [
+          "back",
+          "BUTTON",
+          "Kembali",
+          ""
+        ],
+        [
+          "next",
+          "BUTTON",
+          "Lanjut: cek pesanan",
+          ""
+        ]
+      ],
+      "invalid": [],
+      "feedback": [
+        [
+          "lokasi",
+          "Menampilkan 3 dari 27 outlet. Izinkan lokasi untuk melihat yang terdekat dari Anda."
+        ]
+      ],
+      "outlet": [
+        "Outlet Chingu 친구",
+        "Outlet Chingu 친구",
+        "Tiga outlet terdekat tampil lebih dulu, lengkap dengan jaraknya. Pilih kota untuk melihat yang lain. Klik alamat untuk membuka Google Maps.",
+        "Semua (27)",
+        "Bandung (13)",
+        "Bekasi (2)",
+        "Cimahi (1)",
+        "Jakarta (9)",
+        "Semarang (2)",
+        "Cari outlet",
+        "Menampilkan 3 dari 27 outlet. Izinkan lokasi untuk melihat yang terdekat dari Anda.",
+        "Gunakan lokasi saya",
+        "Bandung",
+        "Chingu Laundry Kosambi",
+        "Jl. Baranang Siang No. 59, Kota Bandung",
+        "Pesan di sini",
+        "Petunjuk arah",
+        "Bandung",
+        "Chingu Laundry Cihampelas",
+        "Jl. Boscha No. 12, Kota Bandung (Near Cihampelas / Cipaganti)",
+        "Pesan di sini",
+        "Petunjuk arah",
+        "Bandung",
+        "Chingu Laundry Cigadung",
+        "Jl. Cigadung Raya Tengah No 90, Kota Bandung",
+        "Pesan di sini",
+        "Petunjuk arah",
+        "Lihat outlet lainnya (24)"
+      ],
+      "menu": [
+        [
+          "menu-b",
+          "false"
+        ]
+      ]
+    }
+  },
+  {
+    "name": "modal-tutup",
+    "state": {
+      "hash": "",
+      "price": [
+        "가격 · harga",
+        "Layanan dan harga",
+        "Pilih kota, kategori, lalu kecepatan. Belum termasuk antar jemput.",
+        "Bandung",
+        "Bekasi",
+        "Cimahi",
+        "Jakarta",
+        "Semarang",
+        "Daily Kiloan",
+        "Premium Satuan",
+        "Households",
+        "Shoes & Bags",
+        "KECEPATAN",
+        "Reguler",
+        "3 Hari",
+        "One Day",
+        "24 Jam",
+        "Express",
+        "6 Jam",
+        "Quick",
+        "3 Jam",
+        "Estimasi 7-14 hari (sepatu, tas, karpet, baby stroller)",
+        "Nylon, Canvas, Rubber",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Leather & Suede",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Tas Non-Leather (Kecil)",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Tas Non-Leather (Besar)",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Tas Leather (Kecil)",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Tas Leather (Besar)",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Untuk layanan selesai 3 jam, pilih paket Quick.",
+        "Pesan sekarang"
+      ],
+      "pressed": [
+        "Bandung",
+        "Shoes & Bags",
+        "Quick\n3 Jam"
+      ],
+      "reserve": [
+        [
+          "fNama",
+          "INPUT",
+          "",
+          ""
+        ],
+        [
+          "fNo",
+          "INPUT",
+          "",
+          ""
+        ],
+        [
+          "fTgl",
+          "INPUT",
+          "",
+          ""
+        ],
+        [
+          "fJam",
+          "INPUT",
+          "",
+          ""
+        ],
+        [
+          "back",
+          "BUTTON",
+          "Kembali",
+          ""
+        ],
+        [
+          "next",
+          "BUTTON",
+          "Lanjut: cek pesanan",
+          ""
+        ]
+      ],
+      "invalid": [],
+      "feedback": [
+        [
+          "lokasi",
+          "Menampilkan 3 dari 27 outlet. Izinkan lokasi untuk melihat yang terdekat dari Anda."
+        ]
+      ],
+      "outlet": [
+        "Outlet Chingu 친구",
+        "Outlet Chingu 친구",
+        "Tiga outlet terdekat tampil lebih dulu, lengkap dengan jaraknya. Pilih kota untuk melihat yang lain. Klik alamat untuk membuka Google Maps.",
+        "Semua (27)",
+        "Bandung (13)",
+        "Bekasi (2)",
+        "Cimahi (1)",
+        "Jakarta (9)",
+        "Semarang (2)",
+        "Cari outlet",
+        "Menampilkan 3 dari 27 outlet. Izinkan lokasi untuk melihat yang terdekat dari Anda.",
+        "Gunakan lokasi saya",
+        "Bandung",
+        "Chingu Laundry Kosambi",
+        "Jl. Baranang Siang No. 59, Kota Bandung",
+        "Pesan di sini",
+        "Petunjuk arah",
+        "Bandung",
+        "Chingu Laundry Cihampelas",
+        "Jl. Boscha No. 12, Kota Bandung (Near Cihampelas / Cipaganti)",
+        "Pesan di sini",
+        "Petunjuk arah",
+        "Bandung",
+        "Chingu Laundry Cigadung",
+        "Jl. Cigadung Raya Tengah No 90, Kota Bandung",
+        "Pesan di sini",
+        "Petunjuk arah",
+        "Lihat outlet lainnya (24)"
+      ],
+      "menu": [
+        [
+          "menu-b",
+          "false"
+        ]
+      ]
+    }
+  },
+  {
+    "name": "identitas-kosong",
+    "state": {
+      "hash": "",
+      "price": [
+        "가격 · harga",
+        "Layanan dan harga",
+        "Pilih kota, kategori, lalu kecepatan. Belum termasuk antar jemput.",
+        "Bandung",
+        "Bekasi",
+        "Cimahi",
+        "Jakarta",
+        "Semarang",
+        "Daily Kiloan",
+        "Premium Satuan",
+        "Households",
+        "Shoes & Bags",
+        "KECEPATAN",
+        "Reguler",
+        "3 Hari",
+        "One Day",
+        "24 Jam",
+        "Express",
+        "6 Jam",
+        "Quick",
+        "3 Jam",
+        "Estimasi 7-14 hari (sepatu, tas, karpet, baby stroller)",
+        "Nylon, Canvas, Rubber",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Leather & Suede",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Tas Non-Leather (Kecil)",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Tas Non-Leather (Besar)",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Tas Leather (Kecil)",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Tas Leather (Besar)",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Untuk layanan selesai 3 jam, pilih paket Quick.",
+        "Pesan sekarang"
+      ],
+      "pressed": [
+        "Bandung",
+        "Shoes & Bags",
+        "Quick\n3 Jam"
+      ],
+      "reserve": [
+        [
+          "fNama",
+          "INPUT",
+          "",
+          ""
+        ],
+        [
+          "fNo",
+          "INPUT",
+          "",
+          ""
+        ],
+        [
+          "fTgl",
+          "INPUT",
+          "",
+          ""
+        ],
+        [
+          "fJam",
+          "INPUT",
+          "",
+          ""
+        ],
+        [
+          "back",
+          "BUTTON",
+          "Kembali",
+          ""
+        ],
+        [
+          "next",
+          "BUTTON",
+          "Lanjut: cek pesanan",
+          ""
+        ]
+      ],
+      "invalid": [],
+      "feedback": [
+        [
+          "err",
+          "Lengkapi isian yang ditandai."
+        ],
+        [
+          "lokasi",
+          "Menampilkan 3 dari 27 outlet. Izinkan lokasi untuk melihat yang terdekat dari Anda."
+        ]
+      ],
+      "outlet": [
+        "Outlet Chingu 친구",
+        "Outlet Chingu 친구",
+        "Tiga outlet terdekat tampil lebih dulu, lengkap dengan jaraknya. Pilih kota untuk melihat yang lain. Klik alamat untuk membuka Google Maps.",
+        "Semua (27)",
+        "Bandung (13)",
+        "Bekasi (2)",
+        "Cimahi (1)",
+        "Jakarta (9)",
+        "Semarang (2)",
+        "Cari outlet",
+        "Menampilkan 3 dari 27 outlet. Izinkan lokasi untuk melihat yang terdekat dari Anda.",
+        "Gunakan lokasi saya",
+        "Bandung",
+        "Chingu Laundry Kosambi",
+        "Jl. Baranang Siang No. 59, Kota Bandung",
+        "Pesan di sini",
+        "Petunjuk arah",
+        "Bandung",
+        "Chingu Laundry Cihampelas",
+        "Jl. Boscha No. 12, Kota Bandung (Near Cihampelas / Cipaganti)",
+        "Pesan di sini",
+        "Petunjuk arah",
+        "Bandung",
+        "Chingu Laundry Cigadung",
+        "Jl. Cigadung Raya Tengah No 90, Kota Bandung",
+        "Pesan di sini",
+        "Petunjuk arah",
+        "Lihat outlet lainnya (24)"
+      ],
+      "menu": [
+        [
+          "menu-b",
+          "false"
+        ]
+      ]
+    }
+  },
+  {
+    "name": "pratinjau",
+    "state": {
+      "hash": "",
+      "price": [
+        "가격 · harga",
+        "Layanan dan harga",
+        "Pilih kota, kategori, lalu kecepatan. Belum termasuk antar jemput.",
+        "Bandung",
+        "Bekasi",
+        "Cimahi",
+        "Jakarta",
+        "Semarang",
+        "Daily Kiloan",
+        "Premium Satuan",
+        "Households",
+        "Shoes & Bags",
+        "KECEPATAN",
+        "Reguler",
+        "3 Hari",
+        "One Day",
+        "24 Jam",
+        "Express",
+        "6 Jam",
+        "Quick",
+        "3 Jam",
+        "Estimasi 7-14 hari (sepatu, tas, karpet, baby stroller)",
+        "Nylon, Canvas, Rubber",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Leather & Suede",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Tas Non-Leather (Kecil)",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Tas Non-Leather (Besar)",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Tas Leather (Kecil)",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Tas Leather (Besar)",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Untuk layanan selesai 3 jam, pilih paket Quick.",
+        "Pesan sekarang"
+      ],
+      "pressed": [
+        "Bandung",
+        "Shoes & Bags",
+        "Quick\n3 Jam"
+      ],
+      "reserve": [
+        [
+          "",
+          "A",
+          "Syarat & Ketentuan",
+          null
+        ],
+        [
+          "fSetuju",
+          "INPUT",
+          "",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Syarat & Ketentuan",
+          ""
+        ],
+        [
+          "back",
+          "BUTTON",
+          "Kembali",
+          ""
+        ],
+        [
+          "next",
+          "BUTTON",
+          "Kirim lewat WhatsApp",
+          ""
+        ]
+      ],
+      "invalid": [],
+      "feedback": [
+        [
+          "lokasi",
+          "Menampilkan 3 dari 27 outlet. Izinkan lokasi untuk melihat yang terdekat dari Anda."
+        ]
+      ],
+      "outlet": [
+        "Outlet Chingu 친구",
+        "Outlet Chingu 친구",
+        "Tiga outlet terdekat tampil lebih dulu, lengkap dengan jaraknya. Pilih kota untuk melihat yang lain. Klik alamat untuk membuka Google Maps.",
+        "Semua (27)",
+        "Bandung (13)",
+        "Bekasi (2)",
+        "Cimahi (1)",
+        "Jakarta (9)",
+        "Semarang (2)",
+        "Cari outlet",
+        "Menampilkan 3 dari 27 outlet. Izinkan lokasi untuk melihat yang terdekat dari Anda.",
+        "Gunakan lokasi saya",
+        "Bandung",
+        "Chingu Laundry Kosambi",
+        "Jl. Baranang Siang No. 59, Kota Bandung",
+        "Pesan di sini",
+        "Petunjuk arah",
+        "Bandung",
+        "Chingu Laundry Cihampelas",
+        "Jl. Boscha No. 12, Kota Bandung (Near Cihampelas / Cipaganti)",
+        "Pesan di sini",
+        "Petunjuk arah",
+        "Bandung",
+        "Chingu Laundry Cigadung",
+        "Jl. Cigadung Raya Tengah No 90, Kota Bandung",
+        "Pesan di sini",
+        "Petunjuk arah",
+        "Lihat outlet lainnya (24)"
+      ],
+      "menu": [
+        [
+          "menu-b",
+          "false"
+        ]
+      ]
+    }
+  },
+  {
+    "name": "modal-pratinjau",
+    "state": {
+      "hash": "",
+      "price": [
+        "가격 · harga",
+        "Layanan dan harga",
+        "Pilih kota, kategori, lalu kecepatan. Belum termasuk antar jemput.",
+        "Bandung",
+        "Bekasi",
+        "Cimahi",
+        "Jakarta",
+        "Semarang",
+        "Daily Kiloan",
+        "Premium Satuan",
+        "Households",
+        "Shoes & Bags",
+        "KECEPATAN",
+        "Reguler",
+        "3 Hari",
+        "One Day",
+        "24 Jam",
+        "Express",
+        "6 Jam",
+        "Quick",
+        "3 Jam",
+        "Estimasi 7-14 hari (sepatu, tas, karpet, baby stroller)",
+        "Nylon, Canvas, Rubber",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Leather & Suede",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Tas Non-Leather (Kecil)",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Tas Non-Leather (Besar)",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Tas Leather (Kecil)",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Tas Leather (Besar)",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Untuk layanan selesai 3 jam, pilih paket Quick.",
+        "Pesan sekarang"
+      ],
+      "pressed": [
+        "Bandung",
+        "Shoes & Bags",
+        "Quick\n3 Jam"
+      ],
+      "reserve": [
+        [
+          "",
+          "A",
+          "Syarat & Ketentuan",
+          null
+        ],
+        [
+          "fSetuju",
+          "INPUT",
+          "",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Syarat & Ketentuan",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "×",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Saya mengerti",
+          ""
+        ],
+        [
+          "back",
+          "BUTTON",
+          "Kembali",
+          ""
+        ],
+        [
+          "next",
+          "BUTTON",
+          "Kirim lewat WhatsApp",
+          ""
+        ]
+      ],
+      "invalid": [],
+      "feedback": [
+        [
+          "snkDlg",
+          "Syarat & Ketentuan\n×\nPelayanan dan transaksi dilakukan berdasarkan sistem antrian dan cucian akan diproses apabila sudah dilakukan pembayaran full payment.\nMinimal cuci adalah 3kg, karena di laundry kami cucian pelanggan TIDAK DICAMPUR alias 1 MESIN CUCI 1 CUSTOMER. Berat cucian akan dilakukan pembulatan kebawah jika kurang dari 0.4kg, dan akan dilakukan pembulatan ke atas jika diatas 0.5kg.\nLaundry akan dipickup oleh Mitra Kami (Lalamove/Paqetku), jadi tidak menyediakan wadah untuk cucian kotor"
+        ],
+        [
+          "lokasi",
+          "Menampilkan 3 dari 27 outlet. Izinkan lokasi untuk melihat yang terdekat dari Anda."
+        ]
+      ],
+      "outlet": [
+        "Outlet Chingu 친구",
+        "Outlet Chingu 친구",
+        "Tiga outlet terdekat tampil lebih dulu, lengkap dengan jaraknya. Pilih kota untuk melihat yang lain. Klik alamat untuk membuka Google Maps.",
+        "Semua (27)",
+        "Bandung (13)",
+        "Bekasi (2)",
+        "Cimahi (1)",
+        "Jakarta (9)",
+        "Semarang (2)",
+        "Cari outlet",
+        "Menampilkan 3 dari 27 outlet. Izinkan lokasi untuk melihat yang terdekat dari Anda.",
+        "Gunakan lokasi saya",
+        "Bandung",
+        "Chingu Laundry Kosambi",
+        "Jl. Baranang Siang No. 59, Kota Bandung",
+        "Pesan di sini",
+        "Petunjuk arah",
+        "Bandung",
+        "Chingu Laundry Cihampelas",
+        "Jl. Boscha No. 12, Kota Bandung (Near Cihampelas / Cipaganti)",
+        "Pesan di sini",
+        "Petunjuk arah",
+        "Bandung",
+        "Chingu Laundry Cigadung",
+        "Jl. Cigadung Raya Tengah No 90, Kota Bandung",
+        "Pesan di sini",
+        "Petunjuk arah",
+        "Lihat outlet lainnya (24)"
+      ],
+      "menu": [
+        [
+          "menu-b",
+          "false"
+        ]
+      ]
+    }
+  },
+  {
+    "name": "filter-outlet-Bekasi",
+    "state": {
+      "hash": "",
+      "price": [
+        "가격 · harga",
+        "Layanan dan harga",
+        "Pilih kota, kategori, lalu kecepatan. Belum termasuk antar jemput.",
+        "Bandung",
+        "Bekasi",
+        "Cimahi",
+        "Jakarta",
+        "Semarang",
+        "Daily Kiloan",
+        "Premium Satuan",
+        "Households",
+        "Shoes & Bags",
+        "KECEPATAN",
+        "Reguler",
+        "3 Hari",
+        "One Day",
+        "24 Jam",
+        "Express",
+        "6 Jam",
+        "Quick",
+        "3 Jam",
+        "Estimasi 7-14 hari (sepatu, tas, karpet, baby stroller)",
+        "Nylon, Canvas, Rubber",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Leather & Suede",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Tas Non-Leather (Kecil)",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Tas Non-Leather (Besar)",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Tas Leather (Kecil)",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Tas Leather (Besar)",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Untuk layanan selesai 3 jam, pilih paket Quick.",
+        "Pesan sekarang"
+      ],
+      "pressed": [
+        "Bandung",
+        "Shoes & Bags",
+        "Quick\n3 Jam"
+      ],
+      "reserve": [
+        [
+          "",
+          "A",
+          "Syarat & Ketentuan",
+          null
+        ],
+        [
+          "fSetuju",
+          "INPUT",
+          "",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Syarat & Ketentuan",
+          ""
+        ],
+        [
+          "back",
+          "BUTTON",
+          "Kembali",
+          ""
+        ],
+        [
+          "next",
+          "BUTTON",
+          "Kirim lewat WhatsApp",
+          ""
+        ]
+      ],
+      "invalid": [],
+      "feedback": [
+        [
+          "lokasi",
+          "Menampilkan 2 dari 2 outlet di Bekasi."
+        ]
+      ],
+      "outlet": [
+        "Outlet Chingu 친구",
+        "Outlet Chingu 친구",
+        "Tiga outlet terdekat tampil lebih dulu, lengkap dengan jaraknya. Pilih kota untuk melihat yang lain. Klik alamat untuk membuka Google Maps.",
+        "Semua (27)",
+        "Bandung (13)",
+        "Bekasi (2)",
+        "Cimahi (1)",
+        "Jakarta (9)",
+        "Semarang (2)",
+        "Cari outlet",
+        "Menampilkan 2 dari 2 outlet di Bekasi.",
+        "Gunakan lokasi saya",
+        "Bekasi",
+        "Chingu Laundry Jatibening",
+        "Jl. Kemang Sari I Ruko No.3, Jatibening Baru, Kec. Pd. Gede, Kota Bekasi, Jawa Barat 17412",
+        "Pesan di sini",
+        "Petunjuk arah",
+        "Bekasi",
+        "Chingu Laundry Pekayon",
+        "Jl. Raya Pekayon No.8, RT.001/RW.017, Jaka Setia, Kec. Bekasi Selatan, Kota Bekasi, Jawa Barat 17148",
+        "Pesan di sini",
+        "Petunjuk arah"
+      ],
+      "menu": [
+        [
+          "menu-b",
+          "false"
+        ]
+      ]
+    }
+  },
+  {
+    "name": "pencarian-outlet-kosong",
+    "state": {
+      "hash": "",
+      "price": [
+        "가격 · harga",
+        "Layanan dan harga",
+        "Pilih kota, kategori, lalu kecepatan. Belum termasuk antar jemput.",
+        "Bandung",
+        "Bekasi",
+        "Cimahi",
+        "Jakarta",
+        "Semarang",
+        "Daily Kiloan",
+        "Premium Satuan",
+        "Households",
+        "Shoes & Bags",
+        "KECEPATAN",
+        "Reguler",
+        "3 Hari",
+        "One Day",
+        "24 Jam",
+        "Express",
+        "6 Jam",
+        "Quick",
+        "3 Jam",
+        "Estimasi 7-14 hari (sepatu, tas, karpet, baby stroller)",
+        "Nylon, Canvas, Rubber",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Leather & Suede",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Tas Non-Leather (Kecil)",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Tas Non-Leather (Besar)",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Tas Leather (Kecil)",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Tas Leather (Besar)",
+        "7-14 Hari",
+        "Tidak tersedia",
+        "Untuk layanan selesai 3 jam, pilih paket Quick.",
+        "Pesan sekarang"
+      ],
+      "pressed": [
+        "Bandung",
+        "Shoes & Bags",
+        "Quick\n3 Jam"
+      ],
+      "reserve": [
+        [
+          "",
+          "A",
+          "Syarat & Ketentuan",
+          null
+        ],
+        [
+          "fSetuju",
+          "INPUT",
+          "",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Syarat & Ketentuan",
+          ""
+        ],
+        [
+          "back",
+          "BUTTON",
+          "Kembali",
+          ""
+        ],
+        [
+          "next",
+          "BUTTON",
+          "Kirim lewat WhatsApp",
+          ""
+        ]
+      ],
+      "invalid": [],
+      "feedback": [
+        [
+          "lokasi",
+          "Menampilkan 0 outlet yang cocok."
+        ]
+      ],
+      "outlet": [
+        "Outlet Chingu 친구",
+        "Outlet Chingu 친구",
+        "Tiga outlet terdekat tampil lebih dulu, lengkap dengan jaraknya. Pilih kota untuk melihat yang lain. Klik alamat untuk membuka Google Maps.",
+        "Semua (27)",
+        "Bandung (13)",
+        "Bekasi (2)",
+        "Cimahi (1)",
+        "Jakarta (9)",
+        "Semarang (2)",
+        "Cari outlet",
+        "Menampilkan 0 outlet yang cocok.",
+        "Gunakan lokasi saya",
+        "Tidak ada outlet yang cocok."
+      ],
+      "menu": [
+        [
+          "menu-b",
+          "false"
+        ]
+      ]
+    }
+  },
+  {
+    "name": "mobile-awal",
+    "state": {
+      "hash": "",
+      "price": [
+        "가격 · harga",
+        "Layanan dan harga",
+        "Pilih kota, kategori, lalu kecepatan. Belum termasuk antar jemput.",
+        "Bandung",
+        "Bekasi",
+        "Cimahi",
+        "Jakarta",
+        "Semarang",
+        "Daily Kiloan",
+        "Premium Satuan",
+        "Households",
+        "Shoes & Bags",
+        "KECEPATAN",
+        "Reguler",
+        "3 Hari",
+        "One Day",
+        "24 Jam",
+        "Express",
+        "6 Jam",
+        "Quick",
+        "3 Jam",
+        "Min. 3 kg · harga /kg",
+        "Cuci Kering Lipat",
+        "Rp5.000/kg",
+        "Cuci Kering Gosok",
+        "Rp8.000/kg",
+        "Setrika Kiloan",
+        "Rp5.000/kg",
+        "Untuk layanan selesai 3 jam, pilih paket Quick.",
+        "Pesan sekarang"
+      ],
+      "pressed": [
+        "Bandung",
+        "Daily Kiloan",
+        "Reguler\n3 Hari"
+      ],
+      "reserve": [
+        [
+          "fOutlet",
+          "SELECT",
+          "Pilih outlet",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih outlet",
+          ""
+        ],
+        [
+          "tabK",
+          "BUTTON",
+          "Kiloan",
+          ""
+        ],
+        [
+          "tabS",
+          "BUTTON",
+          "Satuan",
+          ""
+        ],
+        [
+          "fBerharga",
+          "SELECT",
+          "Pilih",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih",
+          ""
+        ],
+        [
+          "fLuntur",
+          "SELECT",
+          "Pilih",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih",
+          ""
+        ],
+        [
+          "fTas",
+          "SELECT",
+          "Pilih",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih",
+          ""
+        ],
+        [
+          "fSatuan",
+          "INPUT",
+          "",
+          ""
+        ],
+        [
+          "fKirim",
+          "SELECT",
+          "Pilih",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih",
+          ""
+        ],
+        [
+          "next",
+          "BUTTON",
+          "Lanjut: isi identitas",
+          ""
+        ]
+      ],
+      "invalid": [],
+      "feedback": [
+        [
+          "cartN",
+          "Kosong"
+        ],
+        [
+          "lokasi",
+          "Menampilkan 3 dari 27 outlet. Izinkan lokasi untuk melihat yang terdekat dari Anda."
+        ]
+      ],
+      "outlet": [
+        "Outlet Chingu 친구",
+        "Outlet Chingu 친구",
+        "Tiga outlet terdekat tampil lebih dulu, lengkap dengan jaraknya. Pilih kota untuk melihat yang lain. Klik alamat untuk membuka Google Maps.",
+        "Semua (27)",
+        "Bandung (13)",
+        "Bekasi (2)",
+        "Cimahi (1)",
+        "Jakarta (9)",
+        "Semarang (2)",
+        "Cari outlet",
+        "Menampilkan 3 dari 27 outlet. Izinkan lokasi untuk melihat yang terdekat dari Anda.",
+        "Gunakan lokasi saya",
+        "Bandung",
+        "Chingu Laundry Kosambi",
+        "Jl. Baranang Siang No. 59, Kota Bandung",
+        "Pesan di sini",
+        "Petunjuk arah",
+        "Bandung",
+        "Chingu Laundry Cihampelas",
+        "Jl. Boscha No. 12, Kota Bandung (Near Cihampelas / Cipaganti)",
+        "Pesan di sini",
+        "Petunjuk arah",
+        "Bandung",
+        "Chingu Laundry Cigadung",
+        "Jl. Cigadung Raya Tengah No 90, Kota Bandung",
+        "Pesan di sini",
+        "Petunjuk arah",
+        "Lihat outlet lainnya (24)"
+      ],
+      "menu": [
+        [
+          "menu-b",
+          "false"
+        ]
+      ]
+    }
+  },
+  {
+    "name": "mobile-menu",
+    "state": {
+      "hash": "",
+      "price": [
+        "가격 · harga",
+        "Layanan dan harga",
+        "Pilih kota, kategori, lalu kecepatan. Belum termasuk antar jemput.",
+        "Bandung",
+        "Bekasi",
+        "Cimahi",
+        "Jakarta",
+        "Semarang",
+        "Daily Kiloan",
+        "Premium Satuan",
+        "Households",
+        "Shoes & Bags",
+        "KECEPATAN",
+        "Reguler",
+        "3 Hari",
+        "One Day",
+        "24 Jam",
+        "Express",
+        "6 Jam",
+        "Quick",
+        "3 Jam",
+        "Min. 3 kg · harga /kg",
+        "Cuci Kering Lipat",
+        "Rp5.000/kg",
+        "Cuci Kering Gosok",
+        "Rp8.000/kg",
+        "Setrika Kiloan",
+        "Rp5.000/kg",
+        "Untuk layanan selesai 3 jam, pilih paket Quick.",
+        "Pesan sekarang"
+      ],
+      "pressed": [
+        "Bandung",
+        "Daily Kiloan",
+        "Reguler\n3 Hari"
+      ],
+      "reserve": [
+        [
+          "fOutlet",
+          "SELECT",
+          "Pilih outlet",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih outlet",
+          ""
+        ],
+        [
+          "tabK",
+          "BUTTON",
+          "Kiloan",
+          ""
+        ],
+        [
+          "tabS",
+          "BUTTON",
+          "Satuan",
+          ""
+        ],
+        [
+          "fBerharga",
+          "SELECT",
+          "Pilih",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih",
+          ""
+        ],
+        [
+          "fLuntur",
+          "SELECT",
+          "Pilih",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih",
+          ""
+        ],
+        [
+          "fTas",
+          "SELECT",
+          "Pilih",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih",
+          ""
+        ],
+        [
+          "fSatuan",
+          "INPUT",
+          "",
+          ""
+        ],
+        [
+          "fKirim",
+          "SELECT",
+          "Pilih",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih",
+          ""
+        ],
+        [
+          "next",
+          "BUTTON",
+          "Lanjut: isi identitas",
+          ""
+        ]
+      ],
+      "invalid": [],
+      "feedback": [
+        [
+          "cartN",
+          "Kosong"
+        ],
+        [
+          "lokasi",
+          "Menampilkan 3 dari 27 outlet. Izinkan lokasi untuk melihat yang terdekat dari Anda."
+        ]
+      ],
+      "outlet": [
+        "Outlet Chingu 친구",
+        "Outlet Chingu 친구",
+        "Tiga outlet terdekat tampil lebih dulu, lengkap dengan jaraknya. Pilih kota untuk melihat yang lain. Klik alamat untuk membuka Google Maps.",
+        "Semua (27)",
+        "Bandung (13)",
+        "Bekasi (2)",
+        "Cimahi (1)",
+        "Jakarta (9)",
+        "Semarang (2)",
+        "Cari outlet",
+        "Menampilkan 3 dari 27 outlet. Izinkan lokasi untuk melihat yang terdekat dari Anda.",
+        "Gunakan lokasi saya",
+        "Bandung",
+        "Chingu Laundry Kosambi",
+        "Jl. Baranang Siang No. 59, Kota Bandung",
+        "Pesan di sini",
+        "Petunjuk arah",
+        "Bandung",
+        "Chingu Laundry Cihampelas",
+        "Jl. Boscha No. 12, Kota Bandung (Near Cihampelas / Cipaganti)",
+        "Pesan di sini",
+        "Petunjuk arah",
+        "Bandung",
+        "Chingu Laundry Cigadung",
+        "Jl. Cigadung Raya Tengah No 90, Kota Bandung",
+        "Pesan di sini",
+        "Petunjuk arah",
+        "Lihat outlet lainnya (24)"
+      ],
+      "menu": [
+        [
+          "menu-b",
+          "true"
+        ]
+      ]
+    }
+  },
+  {
+    "name": "mobile-pilih-layanan",
+    "state": {
+      "hash": "#layanan",
+      "price": [
+        "가격 · harga",
+        "Layanan dan harga",
+        "Pilih kota, kategori, lalu kecepatan. Belum termasuk antar jemput.",
+        "Bandung",
+        "Bekasi",
+        "Cimahi",
+        "Jakarta",
+        "Semarang",
+        "Daily Kiloan",
+        "Premium Satuan",
+        "Households",
+        "Shoes & Bags",
+        "KECEPATAN",
+        "Reguler",
+        "3 Hari",
+        "One Day",
+        "24 Jam",
+        "Express",
+        "6 Jam",
+        "Quick",
+        "3 Jam",
+        "Min. 3 kg · harga /kg",
+        "Cuci Kering Lipat",
+        "Rp5.000/kg",
+        "Cuci Kering Gosok",
+        "Rp8.000/kg",
+        "Setrika Kiloan",
+        "Rp5.000/kg",
+        "Untuk layanan selesai 3 jam, pilih paket Quick.",
+        "Pesan sekarang"
+      ],
+      "pressed": [
+        "Bandung",
+        "Daily Kiloan",
+        "Reguler\n3 Hari"
+      ],
+      "reserve": [
+        [
+          "fOutlet",
+          "SELECT",
+          "Pilih outlet",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih outlet",
+          ""
+        ],
+        [
+          "tabK",
+          "BUTTON",
+          "Kiloan",
+          ""
+        ],
+        [
+          "tabS",
+          "BUTTON",
+          "Satuan",
+          ""
+        ],
+        [
+          "fBerharga",
+          "SELECT",
+          "Pilih",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih",
+          ""
+        ],
+        [
+          "fLuntur",
+          "SELECT",
+          "Pilih",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih",
+          ""
+        ],
+        [
+          "fTas",
+          "SELECT",
+          "Pilih",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih",
+          ""
+        ],
+        [
+          "fSatuan",
+          "INPUT",
+          "",
+          ""
+        ],
+        [
+          "fKirim",
+          "SELECT",
+          "Pilih",
+          ""
+        ],
+        [
+          "",
+          "BUTTON",
+          "Pilih",
+          ""
+        ],
+        [
+          "next",
+          "BUTTON",
+          "Lanjut: isi identitas",
+          ""
+        ]
+      ],
+      "invalid": [],
+      "feedback": [
+        [
+          "cartN",
+          "Kosong"
+        ],
+        [
+          "lokasi",
+          "Menampilkan 3 dari 27 outlet. Izinkan lokasi untuk melihat yang terdekat dari Anda."
+        ]
+      ],
+      "outlet": [
+        "Outlet Chingu 친구",
+        "Outlet Chingu 친구",
+        "Tiga outlet terdekat tampil lebih dulu, lengkap dengan jaraknya. Pilih kota untuk melihat yang lain. Klik alamat untuk membuka Google Maps.",
+        "Semua (27)",
+        "Bandung (13)",
+        "Bekasi (2)",
+        "Cimahi (1)",
+        "Jakarta (9)",
+        "Semarang (2)",
+        "Cari outlet",
+        "Menampilkan 3 dari 27 outlet. Izinkan lokasi untuk melihat yang terdekat dari Anda.",
+        "Gunakan lokasi saya",
+        "Bandung",
+        "Chingu Laundry Kosambi",
+        "Jl. Baranang Siang No. 59, Kota Bandung",
+        "Pesan di sini",
+        "Petunjuk arah",
+        "Bandung",
+        "Chingu Laundry Cihampelas",
+        "Jl. Boscha No. 12, Kota Bandung (Near Cihampelas / Cipaganti)",
+        "Pesan di sini",
+        "Petunjuk arah",
+        "Bandung",
+        "Chingu Laundry Cigadung",
+        "Jl. Cigadung Raya Tengah No 90, Kota Bandung",
+        "Pesan di sini",
+        "Petunjuk arah",
+        "Lihat outlet lainnya (24)"
+      ],
+      "menu": [
+        [
+          "menu-b",
+          "true"
+        ]
+      ]
+    }
+  }
+]

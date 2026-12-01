@@ -1,0 +1,331 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { ChangeEvent, FormEvent, ReactNode } from "react";
+import "./staff.css";
+
+type User = { role: string; shopId?: string | null; name?: string; id?: string };
+type Service = { id: string; name: string; unit: "kg" | "pcs"; price: number; eta: string; available: boolean };
+type Shop = {
+  id: string; name: string; area: string; address: string; hours: string; photo: string;
+  active: boolean; services: Service[];
+};
+type Line = { serviceId: string; name: string; unit: "kg" | "pcs"; price: number; quantity: number };
+type Order = {
+  id: string; shopId: string; shopName: string; customerName: string; status: string; createdAt: string;
+  items: Line[]; estimatedTotal: number; total: number; reason: string;
+  weightStatus: "none" | "pending" | "approved" | "declined"; actualQuantities: Record<string, number>;
+  proposedTotal: number | null;
+};
+type Mutation = (path: string, method: "POST" | "PATCH" | "PUT", data: object, message: string) => Promise<boolean>;
+const rupiah = (value: number) => new Intl.NumberFormat("id-ID", {
+  style: "currency", currency: "IDR", maximumFractionDigits: 0
+}).format(value);
+const unitLabel = (unit: string) => unit === "pcs" ? "buah" : "kg";
+const dateFormat = new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Jakarta" });
+const messageOf = (error: unknown) => error instanceof Error ? error.message : "Terjadi kesalahan. Silakan coba lagi.";
+
+async function request<T>(path: string, method = "GET", body?: object): Promise<T> {
+  const response = await fetch("/api" + path, {
+    method, credentials: "same-origin",
+    ...(body ? { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {})
+  });
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error || result.message || "Permintaan belum berhasil.");
+  return result as T;
+}
+
+function Field({ label, children }: { label: string; children: ReactNode }) {
+  return <label className="staff-field">{label}{children}</label>;
+}
+function Empty({ title, children }: { title: string; children: ReactNode }) {
+  return <div className="staff-empty"><h3>{title}</h3><p>{children}</p></div>;
+}
+function Badge({ value }: { value: string }) {
+  const tone = ["Nonaktif", "Ditolak"].includes(value) ? "off" : value === "Menunggu konfirmasi" ? "queue" : "on";
+  return <span className="staff-status" data-tone={tone}>{value}</span>;
+}
+
+function ShopProfile({ shop, save, busy }: { shop: Shop; save: Mutation; busy: boolean }) {
+  const [draft, setDraft] = useState({ name: shop.name, area: shop.area, address: shop.address, hours: shop.hours });
+  const [candidate, setCandidate] = useState("");
+  const [error, setError] = useState("");
+  const [loadingPhoto, setLoadingPhoto] = useState(false);
+  const file = useRef<HTMLInputElement>(null);
+  const generation = useRef(0);
+
+  async function choosePhoto(event: ChangeEvent<HTMLInputElement>) {
+    const selected = event.target.files?.[0];
+    const token = ++generation.current;
+    setCandidate(""); setError(""); setLoadingPhoto(false);
+    if (!selected) return;
+    if (!["image/jpeg", "image/png", "image/webp"].includes(selected.type) || selected.size > 2 * 1024 * 1024) {
+      setError("Pilih gambar JPG, PNG, atau WebP berukuran maksimal 2 MB.");
+      event.target.value = "";
+      return;
+    }
+    setLoadingPhoto(true);
+    try {
+      const url = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = () => reject(new Error("Gambar tidak dapat dibaca."));
+        reader.readAsDataURL(selected);
+      });
+      const img = new Image();
+      img.src = url;
+      await img.decode();
+      if (token === generation.current) setCandidate(url);
+    } catch {
+      if (token === generation.current) setError("Gambar tidak dapat dibaca. Pilih berkas lain.");
+    } finally {
+      if (token === generation.current) setLoadingPhoto(false);
+    }
+  }
+  async function submitPhoto(event: FormEvent) {
+    event.preventDefault();
+    if (!candidate) return;
+    if (await save("/shops/" + shop.id, "PATCH", { photo: candidate }, "Foto sampul toko sudah diperbarui.")) {
+      setCandidate("");
+      if (file.current) file.current.value = "";
+    }
+  }
+  return <div className="staff-column">
+    <div className="staff-heading"><h2>Toko saya</h2><Badge value={shop.active ? "Aktif" : "Nonaktif"} /></div>
+    <form className="staff-form staff-card" onSubmit={submitPhoto}>
+      <h3>Foto sampul</h3>
+      <div className="staff-pending-photo"><img className="staff-photo" src={candidate || shop.photo}
+        alt={candidate ? "Pratinjau foto baru" : "Foto sampul " + shop.name} />
+        {candidate && <span className="staff-status">Pratinjau</span>}</div>
+      <Field label="Pilih foto baru"><input type="file" ref={file} accept="image/jpeg,image/png,image/webp" onChange={choosePhoto} disabled={busy}/></Field>
+      <p className="staff-muted">JPG, PNG, atau WebP hingga 2 MB. Foto ini muncul di daftar, peta, dan halaman toko.</p>
+      {error && <p role="alert" className="staff-notice">{error}</p>}
+      <div className="staff-actions"><button className="staff-primary" disabled={busy || !candidate || loadingPhoto}>
+        {loadingPhoto ? "Membaca foto…" : "Simpan foto"}</button>
+        {candidate && <button type="button" className="staff-secondary" disabled={busy} onClick={() => {
+          setCandidate(""); if (file.current) file.current.value = "";
+        }}>Batalkan</button>}</div>
+    </form>
+    <form className="staff-card staff-form" onSubmit={event => {
+      event.preventDefault(); void save("/shops/" + shop.id, "PATCH", draft, "Profil toko sudah diperbarui.");
+    }}>
+      <h3>Informasi toko</h3>
+      <div className="staff-grid">
+        {([["name","Nama toko"],["area","Area"],["address","Alamat"],["hours","Jam operasional"]] as const).map(([key,label]) =>
+          <Field key={key} label={label}><input required value={draft[key]} onChange={event => setDraft({ ...draft, [key]: event.target.value })}/></Field>)}
+      </div><button className="staff-primary" disabled={busy}>Simpan profil</button>
+    </form>
+  </div>;
+}
+
+function ServiceForm({ shopId, service, save, busy, close }: { shopId: string; service?: Service; save: Mutation; busy: boolean; close: () => void }) {
+  const [draft, setDraft] = useState(service || { name: "", price: 6000, unit: "kg" as Service["unit"], eta: "", available: true });
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    const path = "/shops/" + shopId + "/services" + (service ? "/" + service.id : "");
+    const { name, price, unit, eta, available } = draft;
+    if (await save(path, service ? "PUT" : "POST", { name, price, unit, eta, available }, "Layanan sudah disimpan.")) close();
+  }
+  return <form className="staff-form staff-card" onSubmit={submit}><h3>{service ? "Ubah layanan" : "Layanan baru"}</h3>
+    <Field label="Nama layanan"><input autoFocus required value={draft.name} onChange={event => setDraft({ ...draft, name: event.target.value })}/></Field>
+    <div className="staff-grid">
+      <Field label="Tarif (Rp)"><input type="number" min="1" step="1" required value={draft.price || ""} onChange={event => setDraft({ ...draft, price: Number(event.target.value) })}/></Field>
+      <Field label="Satuan"><select value={draft.unit} onChange={event => setDraft({ ...draft, unit: event.target.value as Service["unit"] })}>
+        <option value="kg">Per kilogram</option><option value="pcs">Per buah</option></select></Field>
+    </div>
+    <Field label="Estimasi pengerjaan"><input required placeholder="Misalnya 2 hari" value={draft.eta} onChange={event => setDraft({ ...draft, eta: event.target.value })}/></Field>
+    <label className="staff-check"><input type="checkbox" checked={draft.available} onChange={event => setDraft({ ...draft, available: event.target.checked })}/>Tersedia untuk dipesan</label>
+    <div className="staff-actions"><button className="staff-primary" disabled={busy}>Simpan layanan</button>
+      <button type="button" className="staff-secondary" onClick={close} disabled={busy}>Batal</button></div>
+  </form>;
+}
+
+function Catalog({ shop, busy, save }: { shop: Shop; busy: boolean; save: Mutation }) {
+  const [editor, setEditor] = useState<string | null>(null);
+  return <div className="staff-column"><div className="staff-heading"><h2>Layanan dan harga</h2>
+    <button className="staff-secondary" onClick={() => setEditor("new")} disabled={busy}>Tambah layanan</button></div>
+    {editor && <ServiceForm key={editor} shopId={shop.id} service={shop.services.find(s => s.id === editor)} close={() => setEditor(null)} save={save} busy={busy}/>}
+    {shop.services.map(service => <article key={service.id} className="staff-row staff-card">
+      <div className="staff-column"><div className="staff-actions"><h3>{service.name}</h3><Badge value={service.available ? "Tersedia" : "Nonaktif"}/></div>
+        <p>{rupiah(service.price)}/{unitLabel(service.unit)} · {service.eta}</p></div>
+      <button className="staff-secondary" disabled={busy} onClick={() => setEditor(service.id)} aria-label={"Ubah layanan " + service.name}>Ubah</button>
+    </article>)}
+    {!shop.services.length && !editor && <Empty title="Belum ada layanan">Tambahkan layanan pertama untuk toko Anda.</Empty>}
+  </div>;
+}
+
+function OrderCard({ order, admin, busy, save }: { order: Order; admin: boolean; busy: boolean; save: Mutation }) {
+  const [rejecting, setRejecting] = useState(false);
+  const [reason, setReason] = useState("");
+  const weighted = order.items.filter(item => item.unit === "kg");
+  const [weights, setWeights] = useState<Record<string, string>>(() => Object.fromEntries(
+    weighted.map(item => [item.serviceId, String(order.actualQuantities?.[item.serviceId] ?? item.quantity)])
+  ));
+  const action = (value: string, feedback: string, extra: object = {}) =>
+    save("/orders/" + order.id + "/action", "POST", { action: value, ...extra }, feedback);
+  const needsWeighing = weighted.length > 0 && order.weightStatus !== "approved";
+  const date = new Date(order.createdAt);
+  return <article className="staff-card staff-order">
+    <div className="staff-row"><h3>{order.id}</h3><Badge value={order.status}/></div>
+    <p><strong>{order.customerName}</strong>{admin && <> · {order.shopName}</>}</p>
+    {!Number.isNaN(date.getTime()) && <small className="staff-muted">{dateFormat.format(date)} WIB</small>}
+    <ul className="staff-order-items">
+      {order.items.map(item => <li key={item.serviceId}>
+        <div><strong>{item.name}</strong><small>{item.quantity} {unitLabel(item.unit)} × {rupiah(item.price)}</small>
+          {order.actualQuantities?.[item.serviceId] != null && <small>Berat aktual {order.actualQuantities[item.serviceId]} kg</small>}</div>
+        <span>{rupiah(Math.round(item.price * item.quantity))}</span>
+      </li>)}
+    </ul>
+    <div className="staff-row"><span>{weighted.length ? "Total estimasi" : "Total pesanan"}</span><strong>{rupiah(order.estimatedTotal)}</strong></div>
+    {weighted.length > 0 && order.weightStatus !== "none" && order.proposedTotal != null &&
+      <div className="staff-row"><span>Total sesuai timbangan</span><strong>{rupiah(order.proposedTotal)}</strong></div>}
+    {order.reason && <p className="staff-callout">Alasan penolakan: {order.reason}</p>}
+    {order.weightStatus === "pending" && <p className="staff-callout">Menunggu persetujuan pelanggan atas perubahan total.</p>}
+    {order.weightStatus === "declined" && <p className="staff-callout">Pelanggan menolak perubahan total. Periksa kembali berat aktual.</p>}
+
+    {!admin && order.status === "Menunggu konfirmasi" && <>
+      <div className="staff-actions"><button className="staff-primary" disabled={busy}
+        onClick={() => void action("accept", "Pesanan diterima.")}>Terima pesanan</button>
+        <button className="staff-danger" disabled={busy} onClick={() => setRejecting(!rejecting)}>Tolak pesanan</button></div>
+      {rejecting && <form className="staff-form" onSubmit={event => {
+        event.preventDefault(); if (reason.trim()) void action("reject", "Alasan penolakan sudah disimpan.", { reason: reason.trim() });
+      }}><Field label="Alasan penolakan"><input required value={reason} onChange={event => setReason(event.target.value)} autoFocus/></Field>
+        <div className="staff-actions"><button className="staff-danger" disabled={busy || !reason.trim()}>Konfirmasi penolakan</button>
+          <button type="button" className="staff-secondary" disabled={busy} onClick={() => setRejecting(false)}>Batal</button></div></form>}
+    </>}
+    {!admin && order.status === "Diterima" && <>
+      {weighted.length > 0 && order.weightStatus !== "pending" && <form className="staff-form" onSubmit={event => {
+        event.preventDefault();
+        void action("weigh", "Berat aktual sudah disimpan.", {
+          actualQuantities: Object.fromEntries(weighted.map(item => [item.serviceId, Number(weights[item.serviceId])]))
+        });
+      }}><div className="staff-grid">{weighted.map(item =>
+        <Field key={item.serviceId} label={"Berat aktual " + item.name + " (kg)"}>
+          <input type="number" min="0.01" step="0.01" required value={weights[item.serviceId] ?? ""}
+            onChange={event => setWeights({ ...weights, [item.serviceId]: event.target.value })}/>
+        </Field>)}</div><button className="staff-secondary" disabled={busy}>Simpan timbangan</button></form>}
+      <button className="staff-primary" disabled={busy || needsWeighing}
+        onClick={() => void action("process", "Pesanan mulai diproses.")}>Mulai proses</button>
+    </>}
+    {!admin && order.status === "Diproses" && <button className="staff-primary" disabled={busy}
+      onClick={() => void action("finish", "Pesanan sudah selesai.")}>Tandai selesai</button>}
+  </article>;
+}
+
+function OrderList({ orders, admin, busy, save }: { orders: Order[]; admin: boolean; busy: boolean; save: Mutation }) {
+  const [filter, setFilter] = useState("Semua");
+  const [query, setQuery] = useState("");
+  const results = orders.filter(o => (filter === "Semua" || o.status === filter) &&
+    [o.id, o.customerName, o.shopName].join(" ").toLocaleLowerCase("id").includes(query.trim().toLocaleLowerCase("id")));
+  return <section className="staff-column"><div className="staff-heading"><h2>{admin ? "Pesanan platform" : "Pesanan toko"}</h2></div>
+    <div className="staff-grid"><Field label="Cari pesanan"><input type="search" value={query} placeholder={admin ? "Nomor pesanan atau toko" : "Nomor pesanan atau pelanggan"}
+      onChange={event => setQuery(event.target.value)}/></Field>
+      <Field label="Status pesanan"><select value={filter} onChange={event => setFilter(event.target.value)}>
+        {["Semua", "Menunggu konfirmasi","Diterima","Diproses","Selesai","Ditolak"].map(s => <option key={s}>{s}</option>)}
+      </select></Field></div>
+    {results.map(order => <OrderCard key={order.id} order={order} admin={admin} busy={busy} save={save}/>)}
+    {!results.length && <Empty title={orders.length ? "Pesanan tidak ditemukan" : "Belum ada pesanan"}>
+      {orders.length ? "Coba ganti kata pencarian atau pilihan status." : admin ? "Pesanan yang dibuat pelanggan akan tampil di sini." : "Pesanan pelanggan untuk toko Anda akan tampil di sini."}
+    </Empty>}
+  </section>;
+}
+
+function Partners({ shops, busy, save }: { shops: Shop[]; busy: boolean; save: Mutation }) {
+  const [query, setQuery] = useState("");
+  const [selected, setSelected] = useState<string | null>(null);
+  const shown = shops.filter(shop => (shop.name + " " + shop.area).toLocaleLowerCase("id").includes(query.trim().toLocaleLowerCase("id")));
+  return <section className="staff-column"><div className="staff-heading"><h2>Mitra laundry</h2></div>
+    <Field label="Cari mitra"><input type="search" placeholder="Nama toko atau area" value={query} onChange={event => setQuery(event.target.value)}/></Field>
+    {shown.map(shop => <article className="staff-card staff-column" key={shop.id}>
+      <div className="staff-row">
+        <div className="staff-shop-ident"><img className="staff-thumb" alt="" src={shop.photo} loading="lazy"/>
+          <div><h3>{shop.name}</h3><p className="staff-muted">{shop.area} · Surabaya</p></div></div>
+        <Badge value={shop.active ? "Aktif" : "Nonaktif"}/>
+      </div>
+      <div className="staff-row"><p className="staff-muted">{shop.address}</p>
+        <button className="staff-secondary" disabled={busy} onClick={() => setSelected(shop.id)}>{shop.active ? "Nonaktifkan" : "Aktifkan"} toko</button></div>
+      {selected === shop.id && <div className="staff-callout staff-column">
+        <p>{shop.active ? "Nonaktifkan " + shop.name + "? Pesanan baru akan dihentikan. Riwayat tetap tersedia." : "Aktifkan " + shop.name + " agar pelanggan dapat memesan kembali?"}</p>
+        <div className="staff-actions"><button className="staff-primary" disabled={busy} onClick={async () => {
+          if (await save("/shops/" + shop.id + "/active", "PATCH", { active: !shop.active }, "Status mitra sudah diperbarui.")) setSelected(null);
+        }}>Ya, {shop.active ? "nonaktifkan" : "aktifkan"}</button>
+          <button className="staff-secondary" disabled={busy} onClick={() => setSelected(null)}>Batal</button></div></div>}
+    </article>)}
+    {!shown.length && <Empty title="Mitra tidak ditemukan">Coba cari dengan nama toko atau area lain.</Empty>}
+  </section>;
+}
+
+export default function Staff({ user, onChange }: { user: User; onChange?: () => void }) {
+  return <Workspace key={user.id || user.role + (user.shopId || "")} user={user} onChange={onChange}/>;
+}
+
+function Workspace({ user, onChange }: { user: User; onChange?: () => void }) {
+  const admin = user.role === "admin";
+  const [tab, setTab] = useState(admin ? "Mitra laundry" : "Pesanan");
+  const [data, setData] = useState<{ shops: Shop[]; orders: Order[] } | null>(null);
+  const [notice, setNotice] = useState<{ error: boolean; text: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const running = useRef(false);
+  const sequence = useRef(0);
+  const refresh = useCallback(async () => {
+    const id = ++sequence.current;
+    const [shops, orders] = await Promise.all([request<Shop[]>("/shops"), request<Order[]>("/orders")]);
+    if (sequence.current === id) setData({ shops, orders });
+  }, []);
+  useEffect(() => {
+    let active = true;
+    const update = () => {
+      if (!document.hidden && !running.current) void refresh().catch(error => {
+        if (active) setNotice({ error: true, text: messageOf(error) });
+      });
+    };
+    update();
+    const timer = window.setInterval(update, 20000);
+    window.addEventListener("focus", update);
+    return () => { active = false; sequence.current++; window.clearInterval(timer); window.removeEventListener("focus", update); };
+  }, [refresh]);
+  const save: Mutation = async (path, method, body, text) => {
+    if (running.current) return false;
+    running.current = true; setBusy(true); setNotice(null);
+    try {
+      await request(path, method, body);
+    } catch (error) {
+      setNotice({ error: true, text: messageOf(error) }); return false;
+    } finally {
+      // Keep the form locked through refresh after a successful mutation.
+    }
+    try {
+      await refresh(); onChange?.(); setNotice({ error: false, text });
+    } catch {
+      setNotice({ error: true, text: text + " Muat ulang halaman untuk melihat data terbaru." });
+    }
+    return true;
+  };
+  const guardedSave: Mutation = async (...args) => {
+    if (running.current) return false;
+    try { return await save(...args); }
+    finally { running.current = false; setBusy(false); }
+  };
+  const shop = data?.shops.find(s => s.id === user.shopId);
+  const pending = data?.orders.filter(o => o.status === "Menunggu konfirmasi").length ?? 0;
+  return <main className="staff">
+    <header className="staff-hero"><div>
+      <span className="staff-role">{admin ? "Super Admin" : "Ruang Mitra"}</span>
+      <h1>{admin ? "Kelola platform" : shop?.name || "Toko saya"}</h1>
+      {data && <div className="staff-stats">{admin ? <>
+        <span>{data.shops.filter(s => s.active).length} mitra aktif</span><span>{data.orders.length} pesanan</span></> :
+        <><span>{shop?.area || "Surabaya"}</span><span>{pending} menunggu konfirmasi</span></>}</div>}
+    </div>{shop && <img src={shop.photo} className="staff-avatar" alt=""/>}</header>
+    <div className="staff-layout"><nav className="staff-nav" aria-label={admin ? "Navigasi admin" : "Navigasi mitra"}>
+      {(admin ? ["Mitra laundry","Pesanan"] : ["Pesanan","Toko saya","Layanan dan harga"]).map(name =>
+        <button key={name} aria-current={tab === name ? "page" : undefined} onClick={() => { setTab(name); setNotice(null); }}>{name}</button>)}
+    </nav><div className="staff-column">
+      {notice && <p className="staff-notice" role={notice.error ? "alert" : "status"}>{notice.text}</p>}
+      {!data && (!notice ? <p role="status">Memuat ruang kerja…</p> : <button className="staff-secondary" onClick={() => {
+        setNotice(null); void refresh().catch(error => setNotice({ error: true, text: messageOf(error) }));
+      }}>Coba lagi</button>)}
+      {data && tab === "Pesanan" && <OrderList orders={data.orders} admin={admin} busy={busy} save={guardedSave}/>}
+      {admin && data && tab === "Mitra laundry" && <Partners shops={data.shops} busy={busy} save={guardedSave}/>}
+      {shop && tab === "Toko saya" && <ShopProfile key={shop.id} shop={shop} busy={busy} save={guardedSave}/>}
+      {shop && tab === "Layanan dan harga" && <Catalog shop={shop} busy={busy} save={guardedSave}/>}
+    </div></div>
+  </main>;
+}

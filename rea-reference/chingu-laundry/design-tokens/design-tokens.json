@@ -1,0 +1,121 @@
+{
+  "colors": {
+    "source": "evidence/browser.json",
+    "heroTeal": "#14939E",
+    "ctaYellow": "#FFD84D",
+    "ink": "#10343A",
+    "background": "#F4FCFC",
+    "lightAqua": "#DFF8FA",
+    "white": "#FFFFFF",
+    "iconAqua": "#7FE0EA",
+    "inputBorder": "#CDEBEE",
+    "footerText": "#E6FBFD"
+  },
+  "typography": {
+    "source": "evidence/browser.json",
+    "body": {
+      "fontFamily": "\"Baloo 2\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+      "fontSize": "16.5px",
+      "fontWeight": "500",
+      "lineHeight": "27.225px",
+      "letterSpacing": "normal"
+    },
+    ".hero h1": {
+      "fontFamily": "\"Baloo 2\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+      "fontSize": "72px",
+      "fontWeight": "800",
+      "lineHeight": "79.2px",
+      "letterSpacing": "normal"
+    },
+    "#layanan h2": {
+      "fontFamily": "\"Baloo 2\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+      "fontSize": "50px",
+      "fontWeight": "800",
+      "lineHeight": "55px",
+      "letterSpacing": "normal"
+    },
+    ".hero a": {
+      "fontFamily": "\"Baloo 2\", sans-serif",
+      "fontSize": "19px",
+      "fontWeight": "800",
+      "lineHeight": "normal",
+      "letterSpacing": "normal"
+    },
+    "#harga button": {
+      "fontFamily": "\"Baloo 2\", sans-serif",
+      "fontSize": "14px",
+      "fontWeight": "800",
+      "lineHeight": "normal",
+      "letterSpacing": "normal"
+    },
+    "#outlet input": {
+      "fontFamily": "\"Baloo 2\", sans-serif",
+      "fontSize": "16px",
+      "fontWeight": "500",
+      "lineHeight": "normal",
+      "letterSpacing": "normal"
+    }
+  },
+  "spacing": {
+    "source": "evidence/browser.json",
+    "sectionBlockDesktop": "84px",
+    "servicesContentWidthDesktop": "1180px",
+    "#layanan ul": {
+      "padding": "0px",
+      "gap": "22px 14px",
+      "margin": "0px"
+    },
+    "#layanan li": {
+      "padding": "0px",
+      "gap": "6px",
+      "margin": "0px"
+    },
+    ".hero a": {
+      "padding": "13px 32px",
+      "gap": "8px",
+      "margin": "0px"
+    },
+    "#pickup": {
+      "padding": "28px",
+      "gap": "normal",
+      "margin": "0px"
+    },
+    "#outlet input": {
+      "padding": "9px 14px",
+      "gap": "normal",
+      "margin": "0px"
+    }
+  },
+  "shape": {
+    "#layanan img": {
+      "borderRadius": "50%",
+      "boxShadow": "rgb(16, 52, 58) 4px 4px 0px 0px",
+      "borderWidth": "3px"
+    },
+    "#layanan li": {
+      "borderRadius": "24px",
+      "boxShadow": "none",
+      "borderWidth": "0px"
+    },
+    ".hero a": {
+      "borderRadius": "999px",
+      "boxShadow": "rgb(16, 52, 58) 0px 4px 0px 0px",
+      "borderWidth": "3px"
+    },
+    "#harga button": {
+      "borderRadius": "999px",
+      "boxShadow": "rgb(16, 52, 58) 0px 3px 0px 0px",
+      "borderWidth": "2px"
+    },
+    "#pickup": {
+      "borderRadius": "30px",
+      "boxShadow": "rgb(255, 216, 77) 8px 8px 0px 0px",
+      "borderWidth": "3px"
+    },
+    "#outlet input": {
+      "borderRadius": "999px",
+      "boxShadow": "none",
+      "borderWidth": "2px"
+    }
+  }
+}

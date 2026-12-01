@@ -1,0 +1,12 @@
+{
+  "source": "evidence/browser.json",
+  "heroTeal": "#14939E",
+  "ctaYellow": "#FFD84D",
+  "ink": "#10343A",
+  "background": "#F4FCFC",
+  "lightAqua": "#DFF8FA",
+  "white": "#FFFFFF",
+  "iconAqua": "#7FE0EA",
+  "inputBorder": "#CDEBEE",
+  "footerText": "#E6FBFD"
+}

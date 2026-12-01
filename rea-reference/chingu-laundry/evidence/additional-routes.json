@@ -1,0 +1,100 @@
+[
+  {
+    "url": "https://chingu-laundry.com/outlet/",
+    "title": "Outlet - No. 1 Laundry Express di Indonesia",
+    "headings": [
+      "Outlet Chingu 친구",
+      "Reservasi laundry"
+    ],
+    "controls": [
+      [
+        "BUTTON",
+        "",
+        "Semua (27)"
+      ],
+      [
+        "BUTTON",
+        "",
+        "Bandung (13)"
+      ],
+      [
+        "BUTTON",
+        "",
+        "Bekasi (2)"
+      ],
+      [
+        "BUTTON",
+        "",
+        "Cimahi (1)"
+      ],
+      [
+        "BUTTON",
+        "",
+        "Jakarta (9)"
+      ],
+      [
+        "BUTTON",
+        "",
+        "Semarang (2)"
+      ],
+      [
+        "INPUT",
+        "cari",
+        "Cari nama jalan atau daerah"
+      ],
+      [
+        "BUTTON",
+        "pakaiLokasi",
+        "Gunakan lokasi saya"
+      ],
+      [
+        "BUTTON",
+        "lainnya",
+        "Lihat outlet lainnya (24)"
+      ],
+      [
+        "SELECT",
+        "fOutlet",
+        "Pilih outlet\nKosambi (Bandung)\nCihampelas (Bandung)\nCigadung (Bandung)\nKebon Jeruk (Jakarta)\nSukajadi (Bandung)\nCikutra (Bandung)\nPondok Kopi (Jakarta)\nPondok Kelapa (Jakarta)\nLebak Bulus (Jakarta)\nCiumbuleuit (Bandung)\nPancoran (Jakarta)\nArcamanik (Bandung)\nJatibening (Bekasi)\nDago (Bandung)\nAntapani (Bandung)\nAsia Afrika (Bandung)\nPondok Bambu (Jakarta)\nPekayon (Bekasi)\nPesantren (Cimahi)\nReog Buahbatu (Bandung)\nPuri Anjasmoro (Semarang)\nJagakarsa-Moh Kahfi (Jakarta)\nMajapahit (Semarang)\nPondok Hijau (Bandung)\nLengkong (Bandung)\nMoch Kahfi II (Jakarta)\nTebet (Jakarta)"
+      ],
+      [
+        "BUTTON",
+        "",
+        "Pilih outlet"
+      ],
+      [
+        "BUTTON",
+        "tabK",
+        "Kiloan"
+      ],
+      [
+        "BUTTON",
+        "tabS",
+        "Satuan"
+      ],
+      [
+        "SELECT",
+        "fBerharga",
+        "Pilih\nTidak\nYa"
+      ],
+      [
+        "BUTTON",
+        "",
+        "Pilih"
+      ],
+      [
+        "SELECT",
+        "fLuntur",
+        "Pilih\nTidak\nYa"
+      ]
+    ]
+  },
+  {
+    "url": "https://chingu-laundry.com/syarat-ketentuan/",
+    "title": "Syarat & Ketentuan - No. 1 Laundry Express di Indonesia",
+    "headings": [
+      "Syarat dan ketentuan laundry kiloan"
+    ],
+    "controls": []
+  }
+]
