@@ -62,6 +62,27 @@ export function createApi({ dataDir = '.local' } = {}) {
     const updateCookie = (value, seconds) => res.setHeader('Set-Cookie',
       sessionName + '=' + value + '; HttpOnly; SameSite=Strict; Path=/; Max-Age=' + seconds);
 
+    if (collection === 'articles' && !resource) {
+      if (method === 'GET' && (!id || id === 'manage')) {
+        if (id) ensureRole(user, 'admin');
+        return db.prepare('SELECT * FROM articles ' + (id ? '' : 'WHERE published=1 ') + 'ORDER BY id DESC').all();
+      }
+      ensureRole(user, 'admin');
+      if (id && !db.prepare('SELECT id FROM articles WHERE id=?').get(id)) fail(404, 'Artikel tidak ditemukan.');
+      if (method === 'DELETE' && id) {
+        db.prepare('DELETE FROM articles WHERE id=?').run(id);
+        return {ok:true};
+      }
+      if ((!id && method === 'POST') || (id && method === 'PUT')) {
+        const title = cleanText(body.title,'judul',150);
+        const content = cleanText(body.body,'isi artikel',12000);
+        if (typeof body.published !== 'boolean') fail(422,'Pilih status artikel.');
+        const fields = [title,content,Number(body.published)];
+        if (id) db.prepare('UPDATE articles SET title=?,body=?,published=? WHERE id=?').run(...fields,id);
+        else db.prepare('INSERT INTO articles(title,body,published) VALUES (?,?,?)').run(...fields);
+        return {ok:true};
+      }
+    }
     if (segments.length === 1 && collection === 'me' && method === 'GET') return { user: user || null };
     if (segments.length === 1 && collection === 'accounts' && method === 'GET') {
       return db.prepare('SELECT id,name,role,shop_id,username FROM accounts WHERE id=username ORDER BY rowid').all().map(userView);

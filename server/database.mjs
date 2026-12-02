@@ -57,6 +57,12 @@ export function openDatabase(dataDir) {
     );
   `);
   transaction(db, () => {
+    if (!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='articles'").get()) {
+      db.exec('CREATE TABLE articles (id INTEGER PRIMARY KEY, title TEXT NOT NULL, body TEXT NOT NULL, published INTEGER NOT NULL)');
+      const insert = db.prepare('INSERT INTO articles(title,body,published) VALUES (?,?,1)');
+      insert.run("Memilih layanan kiloan atau satuan", "Untuk cucian harian, bandingkan tarif per kilogram. Untuk selimut atau barang tertentu, periksa tarif per item di katalog toko. Lihat juga estimasi pengerjaannya sebelum memesan.");
+      insert.run("Membaca estimasi setelah cucian ditimbang", "Berat saat memesan adalah perkiraan. Setelah mitra menimbang cucian, buka Pesanan saya untuk melihat berat aktual dan meninjau perubahan total.");
+    }
     if (db.prepare('SELECT COUNT(*) AS n FROM shops').get().n) return;
     const addAccount = (username, name, role, shopId = null) => {
       const salt = randomBytes(16).toString('hex');

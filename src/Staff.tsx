@@ -1,6 +1,7 @@
+import {ArticleEditor} from './Articles';
 import {SalesReport} from './SalesReport';
 import {banks,TransferDetails,type Payment,type Destination} from './Banks';
-import {Store, ReceiptText, ClipboardList, Scale, Tags, History, ChartNoAxesColumn, MapPinned, WashingMachine} from "lucide-react";
+import {Newspaper, Store, ReceiptText, ClipboardList, Scale, Tags, History, ChartNoAxesColumn, MapPinned, WashingMachine} from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ChangeEvent, FormEvent, ReactNode } from "react";
 import "./staff.css";
@@ -326,7 +327,7 @@ function Workspace({ user, onChange }: { user: User; onChange?: () => void }) {
   const shop = data?.shops.find(s => s.id === user.shopId);
   const pending = data?.orders.filter(o => o.status === "Menunggu konfirmasi").length ?? 0;
   const sections = admin
-    ? [["Mitra laundry", Store], ["Pesanan", ClipboardList], ["Rekap toko", ChartNoAxesColumn], ["Pembayaran", ReceiptText], ["Laporan penjualan", ChartNoAxesColumn], ["Riwayat", History]] as const
+    ? [["Mitra laundry", Store], ["Artikel", Newspaper], ["Pesanan", ClipboardList], ["Rekap toko", ChartNoAxesColumn], ["Pembayaran", ReceiptText], ["Laporan penjualan", ChartNoAxesColumn], ["Riwayat", History]] as const
     : [["Pesanan", ClipboardList], ["Meja timbang", Scale], ["Layanan dan harga", Tags], ["Toko saya", Store], ["Pembayaran", ReceiptText], ["Laporan penjualan", ChartNoAxesColumn], ["Riwayat", History]] as const;
   const weighing = data?.orders.filter(order => order.status === "Diterima" && order.items.some(item => item.unit === "kg")) ?? [];
   const history = data?.orders.filter(order => ["Selesai", "Ditolak"].includes(order.status)) ?? [];
@@ -349,6 +350,7 @@ function Workspace({ user, onChange }: { user: User; onChange?: () => void }) {
       {!data && (!notice ? <p role="status">Memuat ruang kerja…</p> : <button className="staff-secondary" onClick={() => {
         setNotice(null); void refresh().catch(error => setNotice({ error: true, text: messageOf(error) }));
       }}>Coba lagi</button>)}
+      {admin && tab === "Artikel" && <ArticleEditor/>}
       {data && tab === "Laporan penjualan" && <SalesReport orders={data.orders} shops={admin?data.shops:undefined}/>}
       {data && tab === "Pembayaran" && <section className="staff-column"><h2>Pembayaran</h2>
         {data.orders.filter(order=>order.payment).map(order=><OrderCard key={order.id} order={order} admin={admin} busy={busy} save={guardedSave}/>)}

@@ -67,8 +67,3 @@ export function useExploreReveal(active:boolean, ready:boolean){
  },[active,ready]);
 }
 
-export function LaundryArticles(){
- return <section className="explore-info" id="artikel"><h2>Artikel cucian</h2>
- <details><summary>Memilih layanan kiloan atau satuan</summary><p>Untuk cucian harian, bandingkan tarif per kilogram. Untuk selimut atau barang tertentu, periksa tarif per item di katalog toko. Lihat juga estimasi pengerjaannya sebelum memesan.</p></details>
- <details><summary>Membaca estimasi setelah cucian ditimbang</summary><p>Berat saat memesan adalah perkiraan. Setelah mitra menimbang cucian, buka Pesanan saya untuk melihat berat aktual dan meninjau perubahan total.</p></details></section>
-}

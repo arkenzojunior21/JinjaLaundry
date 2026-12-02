@@ -1,3 +1,4 @@
+import {LaundryArticles} from './Articles';
 import {Receipt} from './Receipt';
 import {Reservation,emptyReservation} from './Reservation';
 import {AuthPage} from './AuthPage';
@@ -9,7 +10,7 @@ import {PublicPage,publicLinks} from './PublicPages';
 import {PaymentAndReviews,FAQ,extraLinks} from './ExploreExtras';
 import './explore-sections.css';
 import Directory from './Directory';
-import {ExploreNav,useExploreReveal,LaundryArticles} from './ExploreNav';
+import {ExploreNav,useExploreReveal} from './ExploreNav';
 import Staff from './Staff';
 import {CustomerOrders} from './Customer';
 import {api,errorText,type User,type Shop} from './api';
