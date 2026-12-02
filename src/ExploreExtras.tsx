@@ -1,3 +1,4 @@
+import {BankLogos} from './Banks';
 import {Banknote,MapPin,Scale,ShoppingBag,Quote} from 'lucide-react';
 export const extraLinks=[['keunggulan','Kenapa Jinja?'],['pembayaran','Pembayaran'],['ulasan','Testimoni'],['faq','Pertanyaan umum']] as const;
 
@@ -10,7 +11,7 @@ export function Benefits(){
  return <section id="keunggulan" className="explore-info why"><h2>Kenapa pilih Jinja?</h2><div>{items.map(({Icon,q,a,to})=><a href={'#'+to} key={q}><Icon/><span><strong>{q}</strong><small>{a}</small></span></a>)}</div></section>
 }
 export function PaymentAndReviews(){
- return <><section id="pembayaran" className="explore-info payment"><Banknote aria-hidden="true"/><div><h2>Pembayaran cucian</h2><p>Cek estimasi biaya saat memesan. Untuk cucian kiloan, tinjau total setelah ditimbang. Tanyakan metode pembayaran kepada mitra saat datang ke toko.</p><small>Pembayaran daring dan QRIS belum tersedia di demo Jinja.</small></div></section>
+ return <><section id="pembayaran" className="explore-info payment"><Banknote aria-hidden="true"/><div><h2>Pembayaran cucian</h2><p>Cek estimasi biaya saat memesan. Untuk cucian kiloan, tinjau total setelah ditimbang. Tagihan transfer tersedia saat cucian mulai diproses.</p><BankLogos/><small>Pilih rekening yang disediakan mitra di Pesanan saya. Mitra memverifikasi dana masuk sebelum pembayaran tercatat lunas.</small></div></section>
  <section id="ulasan" className="explore-info reviews"><h2>Cerita pelanggan JINJA</h2><p>Contoh ulasan untuk demo marketplace.</p><div>
  {[
    ['Ayu','Gubeng','Dari peta, aku bisa memilih toko yang searah perjalanan pulang.'],

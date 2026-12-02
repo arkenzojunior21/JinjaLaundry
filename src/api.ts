@@ -1,8 +1,9 @@
+import type {Destination,Payment} from './Banks';
 export type User = { id:string; name:string; role:'customer'|'partner'|'admin'; shopId:string|null; username:string };
 export type Service = {id:string;name:string;unit:'kg'|'pcs';price:number;eta:string;available:boolean};
-export type Shop = {id:string;name:string;area:string;address:string;lat:number;lng:number;photo:string;active:boolean;hours:string;services:Service[]};
+export type Shop = {accounts?:Destination[];id:string;name:string;area:string;address:string;lat:number;lng:number;photo:string;active:boolean;hours:string;services:Service[]};
 export type Item = {serviceId:string;name:string;unit:string;price:number;quantity:number};
-export type Order = {id:string;shopId:string;shopName:string;status:string;createdAt:string;items:Item[];estimatedTotal:number;total:number;reason:string;weightStatus:string;actualQuantities:Record<string,number>;proposedTotal:number};
+export type Order = {payment?:Payment;id:string;shopId:string;shopName:string;status:string;createdAt:string;items:Item[];estimatedTotal:number;total:number;reason:string;weightStatus:string;actualQuantities:Record<string,number>;proposedTotal:number};
 export async function api<T>(path:string, method='GET', body?:unknown):Promise<T>{
  const response=await fetch(path,{method,credentials:'same-origin',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined});
  const data=await response.json();

@@ -59,8 +59,10 @@ export function makeOrder(user, shop, body) {
     return { serviceId: service.id, name: service.name, unit: service.unit, price: service.price,
       quantity: quantity(item.quantity, service.unit) };
   });
+  if (body.reservation && !/^[+]?\d{8,18}$/.test(body.reservation.phone || '')) fail(422,'Nomor telepon tidak valid.');
   const estimatedTotal = items.reduce((n, i) => n + Math.round(i.price * i.quantity), 0);
   return { id: 'JL-' + randomUUID().slice(0, 13).toUpperCase(), shopId: shop.id, shopName: shop.name,
+    reservation: body.reservation ? { contact: cleanText(body.reservation.contact,'nama pemesan',80), phone: cleanText(body.reservation.phone,'telepon',24), note: String(body.reservation.note || '').slice(0,500) } : undefined,
     customerName: user.name, customerId: user.id, createdAt: new Date().toISOString(), items, estimatedTotal,
     total: estimatedTotal, status: 'Menunggu konfirmasi', reason: '', actualQuantities: {},
     weightStatus: 'none', proposedTotal: null };

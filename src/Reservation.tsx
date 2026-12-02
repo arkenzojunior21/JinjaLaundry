@@ -1,0 +1,51 @@
+import {useEffect,useRef,useState} from 'react';
+import {api,errorText,rupiah,type Shop,type User} from './api';
+
+export const emptyReservation=()=>({store:'',amounts:{} as Record<string,number>,contact:'',phone:'',note:'',valuable:'',bleeds:'',bag:'',other:'',step:1,requestId:crypto.randomUUID()});
+type Draft=ReturnType<typeof emptyReservation>;
+type Props={shops:Shop[];user:User|null;login:()=>void;draft:Draft;update:(draft:Draft)=>void};
+export function Reservation({shops,user,login,draft,update}:Props){
+ const [expanded,expand]=useState(false),[category,setCategory]=useState('kg'),[error,setError]=useState(''),[busy,setBusy]=useState(false);
+ const dialog=useRef<HTMLDialogElement>(null);
+ useEffect(()=>{if(expanded)dialog.current?.showModal()},[expanded]);
+ const stores=shops.filter(s=>s.active);
+ const shop=stores.find(s=>s.id===draft.store)||stores[0];
+ const services=shop?.services.filter(s=>s.available)||[];
+ const cart=services.filter(s=>draft.amounts[s.id]>0);
+ const total=cart.reduce((sum,s)=>sum+s.price*draft.amounts[s.id],0);
+ function edit(patch:Partial<Draft>){update({...draft,...patch,requestId:crypto.randomUUID()});setError('')}
+ async function advance(){
+   if(!shop||!cart.length){setError('Tambahkan layanan ke keranjang.');return}
+   if(!user){login();return}
+   if(user.role!=='customer'){setError('Gunakan akun pelanggan untuk memesan.');return}
+   if(draft.step<3){edit({step:draft.step+1,contact:draft.contact||user.name});return}
+   setBusy(true);
+   const instructions=[draft.valuable&&'Barang berharga: '+draft.valuable,draft.bleeds&&'Luntur: '+draft.bleeds,draft.bag&&'Tas kembali: '+draft.bag,draft.other,draft.note].filter(Boolean).join(' · ');
+   try{
+     await api('/api/orders','POST',{shopId:shop.id,items:cart.map(s=>({serviceId:s.id,quantity:draft.amounts[s.id]})),requestId:draft.requestId,reservation:{contact:draft.contact,phone:draft.phone,note:instructions}});
+     update(emptyReservation());location.hash='pesanan';
+   }catch(e){setError(errorText(e))}finally{setBusy(false)}
+ }
+ const form=<form className="booking-form" onSubmit={e=>{e.preventDefault();void advance()}}>
+   <p className="booking-notice">Serahkan cucian langsung di toko. Tarif kiloan mengikuti berat aktual.</p>
+   <ol className="booking-steps">{['Detail cucian','Identitas','Cek dan kirim'].map((s,i)=><li key={s} aria-current={draft.step===i+1?'step':undefined}>{i+1} · {s}</li>)}</ol>
+   <progress value={draft.step} max={3} aria-label="Langkah reservasi"/>
+   {draft.step===1&&<>
+     <label>Toko mitra<select value={shop?.id||''} required onChange={e=>edit({store:e.target.value,amounts:{}})}>{stores.map(s=><option key={s.id} value={s.id}>{s.name} · {s.area}</option>)}</select></label>
+     <section className="booking-cart"><strong>Keranjang cucian</strong>{cart.length?cart.map(s=><p key={s.id}>{s.name} · {draft.amounts[s.id]} {s.unit}</p>):<p>Keranjang kosong. Pilih layanan dan isi jumlahnya.</p>}</section>
+     <fieldset><legend>Pilih jenis layanan</legend>{[['kg','Kiloan'],['pcs','Satuan']].map(([v,label])=><button key={v} type="button" aria-pressed={category===v} onClick={()=>setCategory(v)}>{label}</button>)}
+       {services.filter(s=>s.unit===category).map(s=><label key={s.id}>{s.name} · {rupiah(s.price)}/{s.unit}<input aria-label={'Jumlah '+s.name} type="number" min="0" max="999" step={s.unit==='kg'?'0.01':'1'} value={draft.amounts[s.id]||''} placeholder="0" onChange={e=>edit({store:shop.id,amounts:{...draft.amounts,[s.id]:Number(e.target.value)}})}/></label>)}
+     </fieldset>
+     <div className="booking-fields">{([['valuable','Ada barang berharga?'],['bleeds','Ada yang luntur?'],['bag','Tas cucian kembali?']] as const).map(([k,label])=><label key={k}>{label}<select value={draft[k]} onChange={e=>edit({[k]:e.target.value})}><option value="">Pilih</option><option>Ya</option><option>Tidak</option></select></label>)}
+     <label>Item lain<input value={draft.other} maxLength={80} onChange={e=>edit({other:e.target.value})}/></label></div>
+     <label>Catatan (opsional)<textarea maxLength={300} placeholder="Misalnya, tanpa parfum" value={draft.note} onChange={e=>edit({note:e.target.value})}/></label>
+   </>}
+   {draft.step===2&&<><label>Nama pemesan<input required maxLength={80} value={draft.contact} onChange={e=>edit({contact:e.target.value})}/></label><label>Nomor telepon<input required type="tel" pattern="[+]?[0-9]{8,18}" placeholder="08…" maxLength={24} value={draft.phone} onChange={e=>edit({phone:e.target.value})}/></label></>}
+   {draft.step===3&&<section className="booking-cart"><h3>{shop?.name}</h3><p>{draft.contact} · {draft.phone}</p>{cart.map(s=><p key={s.id}>{s.name} · {draft.amounts[s.id]} {s.unit}</p>)}<strong>Estimasi {rupiah(total)}</strong><p>{[draft.other,draft.note].filter(Boolean).join(' · ')}</p></section>}
+   {error&&<p role="alert">{error}</p>}
+   <div className="booking-actions">{draft.step>1&&<button type="button" disabled={busy} onClick={()=>edit({step:draft.step-1})}>Kembali</button>}<button disabled={busy||!shop} className="jp-button">{['Lanjut ke identitas','Periksa pesanan','Konfirmasi reservasi'][draft.step-1]}</button></div>
+ </form>;
+ return <section className="booking-section"><div><h2>Reservasi laundry</h2><p>Pilih mitra, isi detail cucian, lalu periksa pesananmu.</p>{shop&&<img className="booking-photo" src={shop.photo} alt={shop.name}/>}</div>
+ <div className="booking-sheet"><button type="button" className="booking-expand" onClick={()=>expand(true)}>Perbesar formulir ↗</button>{!expanded&&form}</div>
+ {expanded&&<dialog ref={dialog} className="booking-dialog" aria-label="Form reservasi" onClose={()=>expand(false)}><header><strong>Form reservasi</strong><button type="button" aria-label="Tutup formulir" onClick={()=>dialog.current?.close()}>×</button></header>{form}</dialog>}</section>
+}

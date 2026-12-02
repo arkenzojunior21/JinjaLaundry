@@ -1,3 +1,4 @@
+import {banks,TransferDetails,type Payment,type Destination} from './Banks';
 import {Store, ReceiptText, ClipboardList, Scale, Tags, History, ChartNoAxesColumn, MapPinned, WashingMachine} from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ChangeEvent, FormEvent, ReactNode } from "react";
@@ -5,12 +6,12 @@ import "./staff.css";
 
 type User = { role: string; shopId?: string | null; name?: string; id?: string };
 type Service = { id: string; name: string; unit: "kg" | "pcs"; price: number; eta: string; available: boolean };
-type Shop = {
+type Shop = { accounts?:Destination[];
   id: string; name: string; area: string; address: string; hours: string; photo: string;
   active: boolean; services: Service[];
 };
 type Line = { serviceId: string; name: string; unit: "kg" | "pcs"; price: number; quantity: number };
-type Order = {
+type Order = { payment?:Payment;reservation?:{contact:string;phone:string;note:string};
   id: string; shopId: string; shopName: string; customerName: string; status: string; createdAt: string;
   items: Line[]; estimatedTotal: number; total: number; reason: string;
   weightStatus: "none" | "pending" | "approved" | "declined"; actualQuantities: Record<string, number>;
@@ -105,6 +106,17 @@ function ShopProfile({ shop, save, busy }: { shop: Shop; save: Mutation; busy: b
           setCandidate(""); if (file.current) file.current.value = "";
         }}>Batalkan</button>}</div>
     </form>
+    <form className="staff-card staff-form" onSubmit={event=>{
+      event.preventDefault();
+      const account=Object.fromEntries(new FormData(event.currentTarget));
+      void save('/shops/'+shop.id,'PATCH',{account},'Rekening penerima disimpan.');
+    }}><h3>Rekening penerima transfer</h3>
+      {shop.accounts?.map(a=><p key={a.bank}>{a.bank} · {a.number} · {a.holder}</p>)}
+      <Field label="Bank"><select name="bank">{banks.map(b=><option key={b}>{b}</option>)}</select></Field>
+      <Field label="Nama pemilik rekening"><input name="holder" maxLength={100} required/></Field>
+      <Field label="Nomor rekening"><input name="number" inputMode="numeric" pattern="[0-9]{8,20}" required/></Field>
+      <button className="staff-secondary" disabled={busy}>Simpan rekening bank</button>
+    </form>
     <form className="staff-card staff-form" onSubmit={event => {
       event.preventDefault(); void save("/shops/" + shop.id, "PATCH", draft, "Profil toko sudah diperbarui.");
     }}>
@@ -168,6 +180,9 @@ function OrderCard({ order, admin, busy, save }: { order: Order; admin: boolean;
     <div className="staff-row"><h3>{order.id}</h3><Badge value={order.status}/></div>
     <p><strong>{order.customerName}</strong>{admin && <> · {order.shopName}</>}</p>
     {!Number.isNaN(date.getTime()) && <small className="staff-muted">{dateFormat.format(date)} WIB</small>}
+    {order.reservation&&<p>{order.reservation.contact} · {order.reservation.phone}<br/>{order.reservation.note}</p>}
+    {order.payment&&<TransferDetails payment={order.payment}/>}
+    {!admin&&order.payment?.status==='Menunggu verifikasi'&&<button disabled={busy} onClick={()=>{if(confirm('Sudah memastikan dana masuk lewat mutasi rekening?'))void action('verify-transfer','Pembayaran terverifikasi.')}}>Verifikasi dana masuk</button>}
     <ul className="staff-order-items">
       {order.items.map(item => <li key={item.serviceId}>
         <div><strong>{item.name}</strong><small>{item.quantity} {unitLabel(item.unit)} × {rupiah(item.price)}</small>

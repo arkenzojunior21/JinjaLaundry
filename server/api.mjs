@@ -121,6 +121,11 @@ export function createApi({ dataDir = '.local' } = {}) {
           for (const key of ['name','area','address','hours']) {
             if (body[key] !== undefined) shop[key] = cleanText(body[key], key, 160);
           }
+          if (body.account !== undefined) {
+            const {bank,number,holder} = body.account || {};
+            if (!['BNI','BCA','Mandiri'].includes(bank) || !/^\d{8,20}$/.test(String(number))) fail(422,'Periksa bank dan nomor rekening.');
+            shop.accounts = [...(shop.accounts || []).filter(a=>a.bank!==bank),{bank,number:String(number),holder:cleanText(holder,'nama pemilik rekening',100)}];
+          }
           if (body.photo !== undefined) {
             const photo = readPhoto(body.photo);
             db.prepare(`INSERT INTO photos VALUES (?,?,?,?) ON CONFLICT(shop_id) DO UPDATE
@@ -169,7 +174,21 @@ export function createApi({ dataDir = '.local' } = {}) {
         const order = getOrder(id, user);
         if (segments.length === 2 && method === 'GET') return order;
         if (segments.length === 3 && resource === 'action' && method === 'POST') {
-          changeOrder(order, user, body);
+          if (body.action === 'invoice') {
+            ensureRole(user,'customer');
+            if (!['Diproses','Selesai'].includes(order.status)) fail(409,'Tagihan tersedia setelah total akhir ditetapkan.');
+            const account = getShop(order.shopId).accounts?.find(a=>a.bank===body.bank);
+            if (!order.payment && !account) fail(409,'Rekening bank ini belum disiapkan mitra.');
+            order.payment ??= {...account,amount:order.total,status:'Menunggu transfer'};
+          } else if (body.action === 'transferred') {
+            ensureRole(user,'customer');
+            if(order.payment?.status!=='Menunggu transfer') fail(409,'Tagihan tidak menunggu transfer.');
+            order.payment.status='Menunggu verifikasi';
+          } else if (body.action === 'verify-transfer') {
+            ensureRole(user,'partner');
+            if(order.payment?.status!=='Menunggu verifikasi') fail(409,'Belum ada konfirmasi transfer pelanggan.');
+            order.payment.status='Lunas';
+          } else changeOrder(order, user, body);
           db.prepare('UPDATE orders SET doc=? WHERE id=?').run(JSON.stringify(order), id);
           return order;
         }
