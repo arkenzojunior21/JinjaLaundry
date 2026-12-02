@@ -16,8 +16,8 @@ export function ExploreNav({route,staff,children}:{children:React.ReactNode;rout
  return <nav className="explore-nav" ref={nav} aria-label="Menu utama" onKeyDown={e=>{if(e.key==='Escape'){setExpanded(false);toggle.current?.focus()}}}>
  <button className="nav-toggle" ref={toggle} aria-controls="jinja-links" aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>{expanded?<X size={18}/>:<Menu size={18}/>} Menu</button>
  <div id="jinja-links" className="nav-links" data-open={expanded} onClick={()=>setExpanded(false)}>
- {(route==='ruang'&&staff?[['toko-jinja','Jelajahi toko']]:shortcuts).map(([path,label])=><a key={path} href={'#'+path} aria-current={route===path?'location':undefined}>{label}</a>)}
- <a href={staff?'#ruang':'#pesanan'}>{staff?'Ruang '+staff:'Pesanan saya'}</a>{route!=='ruang'&&<a href="#reservasi" className="book-link" aria-current={route==='reservasi'?'location':undefined}>Reservasi</a>}</div>{children}</nav>
+ {shortcuts.map(([path,label])=><a key={path} href={'#'+path} aria-current={route===path?'location':undefined}>{label}</a>)}
+ <a href={staff?'#ruang':'#pesanan'}>{staff?'Ruang '+staff:'Pesanan saya'}</a><a href="#reservasi" className="book-link" aria-current={route==='reservasi'?'location':undefined}>Reservasi</a></div>{children}</nav>
 }
 
 const revealTargets = [

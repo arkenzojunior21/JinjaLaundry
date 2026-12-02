@@ -16,7 +16,6 @@ import {CustomerOrders} from './Customer';
 import {api,errorText,type User,type Shop} from './api';
 import './theme.css';
 import './storefront.css';
-import './studio.css';
 
 function App(){
  const [route,setRoute]=useState(location.hash.slice(1)),[user,setUser]=useState<User|null>(null),[shops,setShops]=useState<Shop[]>([]),[err,setErr]=useState(''),[ready,setReady]=useState(false);
