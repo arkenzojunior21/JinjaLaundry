@@ -112,3 +112,21 @@ footer.jinja-footer,body:has(.discovery) footer.jinja-footer{width:100%;display:
 .shop-booking {font-family:"Baloo 2 Variable",system-ui,sans-serif}
 .shop-booking h1 {font-size:clamp(2.4rem,5vw,4rem);line-height:1.05;margin:1rem 0}
 .booking-back {color:inherit;font-weight:700}
+
+.shop-booking {background-color:#205d55;background-image:radial-gradient(#4c8277 1px,transparent 1px);background-size:21px 21px}
+.shop-meta,.shop-meta span,.cart-title,.booking-heading {display:flex;align-items:center;gap:.55rem}
+.shop-meta {flex-wrap:wrap;gap:.7rem 1.2rem}
+.shop-meta svg {width:17px}
+.shop-booking .booking-picture {position:relative;margin:2.2rem 4% 1rem 0;transform:rotate(-2deg);padding:9px 9px 20px;background:#fff8e8;border:2px solid #173d37;box-shadow:5px 6px #153d36}
+.shop-booking .booking-picture::before {content:"";position:absolute;top:-11px;left:36%;width:28%;height:22px;background:#ffcf85e8;transform:rotate(4deg)}
+.shop-booking .booking-photo {display:block;width:100%;aspect-ratio:4/3;margin:0;border:0;border-radius:0;transform:none;box-shadow:none}
+.booking-heading {justify-content:space-between;gap:12px}
+.booking-heading h2 {font-size:clamp(1.4rem,3vw,2rem);line-height:1.1}
+.booking-expand {font:inherit;font-size:.84rem}
+.booking-form .booking-cart {background:#fff8e9;border:1px dashed #bca477;border-left:5px solid #edb25e}
+.booking-cart .cart-title {margin-bottom:.4rem}
+.booking-service {grid-template-columns:42px 1fr minmax(52px,18%);align-items:center;padding:10px;background:#f4f8f5;border-radius:14px}
+.booking-service small {display:block;font-weight:500}
+.service-art {display:grid;place-items:center;background:#c9e7db;width:36px;height:36px;border-radius:12px;color:#20594d}
+.booking-service:nth-of-type(even) .service-art {background:#efdfed;color:#66436b}
+@media(max-width:720px){.shop-booking .booking-picture {max-width:320px;margin:20px auto 10px}.shop-booking .booking-photo {max-height:140px}.booking-heading{flex-wrap:wrap}}
