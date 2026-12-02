@@ -103,3 +103,19 @@
   .staff-photo { aspect-ratio: 1.8; }
   .staff-status { max-width: 100%; }
 }
+.staff{font-family:"Baloo 2 Variable",system-ui,sans-serif;padding-inline:0}
+.staff .staff-hero{border-radius:18px;border:2px solid #173e41;box-shadow:4px 5px #173e41;background-color:#dcf3ee;background-image:radial-gradient(#acd6d0 1px,transparent 1px);background-size:16px 16px}
+.staff[data-role=admin] .staff-hero{background-color:#ebe6f5;background-image:radial-gradient(#c7bedc 1px,transparent 1px)}
+.staff .staff-role{font-size:1.05rem}
+.staff-emblem{position:relative;display:grid;place-items:center;background:#ffdf82;color:#173e41;border:2px solid;border-radius:50%;width:clamp(76px,10vw,132px);aspect-ratio:1;transform:rotate(6deg);box-shadow:4px 4px #173e41}
+.staff-emblem svg{width:54%;height:54%;stroke-width:1.45}
+.staff-emblem span{position:absolute;bottom:-4px;padding:0 12px;background:white;border:2px solid;border-radius:5px;letter-spacing:.12em;font-weight:800;font-size:.8rem}
+.staff .staff-nav{border:1px solid #9fbab3;border-radius:14px;padding:6px}
+.staff .staff-nav button[aria-current=page]{background:#ffdf82;color:#163e41}
+.staff .staff-empty{background:#fffdf5;border-block:2px dashed #b9ccc5;padding:28px}
+.shop-ledger{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:14px}
+.shop-ledger article{display:grid;grid-template-columns:52px 1fr;align-items:center;gap:12px;padding:16px;background:white;border:1px solid #b8ceca;border-radius:14px}
+.shop-ledger img{width:52px;height:52px;object-fit:cover;border-radius:10px}
+.shop-ledger dl{grid-column:1/-1;display:flex;gap:8px;align-items:baseline;margin:0;padding-top:12px;border-top:1px dashed #a8c2bd}
+.shop-ledger dd{font-weight:800;margin:0 14px 0 0}
+@media(max-width:800px){.staff .staff-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.staff .staff-nav button{justify-content:flex-start}}

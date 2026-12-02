@@ -1,3 +1,4 @@
+import {Store, ReceiptText, ClipboardList, Scale, Tags, History, ChartNoAxesColumn, MapPinned, WashingMachine} from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ChangeEvent, FormEvent, ReactNode } from "react";
 import "./staff.css";
@@ -306,26 +307,51 @@ function Workspace({ user, onChange }: { user: User; onChange?: () => void }) {
   };
   const shop = data?.shops.find(s => s.id === user.shopId);
   const pending = data?.orders.filter(o => o.status === "Menunggu konfirmasi").length ?? 0;
-  return <main className="staff">
+  const sections = admin
+    ? [["Mitra laundry", Store], ["Pesanan", ClipboardList], ["Rekap toko", ChartNoAxesColumn], ["Riwayat", History]] as const
+    : [["Pesanan", ClipboardList], ["Meja timbang", Scale], ["Layanan dan harga", Tags], ["Toko saya", Store], ["Riwayat", History]] as const;
+  const weighing = data?.orders.filter(order => order.status === "Diterima" && order.items.some(item => item.unit === "kg")) ?? [];
+  const history = data?.orders.filter(order => ["Selesai", "Ditolak"].includes(order.status)) ?? [];
+  return <section className="staff" data-role={admin ? "admin" : "mitra"}>
     <header className="staff-hero"><div>
       <span className="staff-role">{admin ? "Super Admin" : "Ruang Mitra"}</span>
-      <h1>{admin ? "Kelola platform" : shop?.name || "Toko saya"}</h1>
+      <h1>{admin ? "Mitra Surabaya" : shop?.name || "Toko saya"}</h1>
       {data && <div className="staff-stats">{admin ? <>
         <span>{data.shops.filter(s => s.active).length} mitra aktif</span><span>{data.orders.length} pesanan</span></> :
         <><span>{shop?.area || "Surabaya"}</span><span>{pending} menunggu konfirmasi</span></>}</div>}
-    </div>{shop && <img src={shop.photo} className="staff-avatar" alt=""/>}</header>
+    </div><div className="staff-emblem" aria-hidden="true">
+      {admin ? <MapPinned/> : <WashingMachine/>}
+      <span>{admin ? "SBY" : "JINJA"}</span>
+    </div></header>
     <div className="staff-layout"><nav className="staff-nav" aria-label={admin ? "Navigasi admin" : "Navigasi mitra"}>
-      {(admin ? ["Mitra laundry","Pesanan"] : ["Pesanan","Toko saya","Layanan dan harga"]).map(name =>
-        <button key={name} aria-current={tab === name ? "page" : undefined} onClick={() => { setTab(name); setNotice(null); }}>{name}</button>)}
+      {sections.map(([name,Icon]) =>
+        <button key={name} aria-current={tab === name ? "page" : undefined} onClick={() => { setTab(name); setNotice(null); }}><Icon size={19} aria-hidden="true"/>{name}</button>)}
     </nav><div className="staff-column">
       {notice && <p className="staff-notice" role={notice.error ? "alert" : "status"}>{notice.text}</p>}
       {!data && (!notice ? <p role="status">Memuat ruang kerja…</p> : <button className="staff-secondary" onClick={() => {
         setNotice(null); void refresh().catch(error => setNotice({ error: true, text: messageOf(error) }));
       }}>Coba lagi</button>)}
+      {data && tab === "Rekap toko" && admin && <section className="staff-column">
+        <h2>Rekap toko</h2>
+        <div className="shop-ledger">{data.shops.map(store => {
+          const orders = data.orders.filter(order => order.shopId === store.id);
+          const completed = orders.filter(order => order.status === "Selesai");
+          return <article key={store.id}><img src={store.photo} alt=""/><div><h3>{store.name}</h3><small>{store.area}</small></div>
+            <dl><dt>Pesanan</dt><dd>{orders.length}</dd><dt>Selesai</dt><dd>{completed.length}</dd></dl>
+          </article>;
+        })}</div>
+      </section>}
+      {data && (tab === "Meja timbang" || tab === "Riwayat") && <section className="staff-column">
+        <div className="staff-heading"><h2>{tab}</h2><ReceiptText aria-hidden="true"/></div>
+        {(tab === "Riwayat" ? history : weighing).map(order =>
+          <OrderCard key={order.id} order={order} admin={admin} busy={busy} save={guardedSave}/>)}
+        {tab === "Riwayat" && !history.length && <Empty title="Belum ada riwayat">Pesanan selesai dan ditolak akan tersimpan di sini.</Empty>}
+        {tab === "Meja timbang" && !weighing.length && <Empty title="Meja timbang kosong">Pesanan kiloan muncul di sini setelah kamu menerimanya.</Empty>}
+      </section>}
       {data && tab === "Pesanan" && <OrderList orders={data.orders} admin={admin} busy={busy} save={guardedSave}/>}
       {admin && data && tab === "Mitra laundry" && <Partners shops={data.shops} busy={busy} save={guardedSave}/>}
       {shop && tab === "Toko saya" && <ShopProfile key={shop.id} shop={shop} busy={busy} save={guardedSave}/>}
       {shop && tab === "Layanan dan harga" && <Catalog shop={shop} busy={busy} save={guardedSave}/>}
     </div></div>
-  </main>;
+  </section>;
 }
