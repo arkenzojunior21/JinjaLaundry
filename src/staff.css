@@ -119,3 +119,4 @@
 .shop-ledger dl{grid-column:1/-1;display:flex;gap:8px;align-items:baseline;margin:0;padding-top:12px;border-top:1px dashed #a8c2bd}
 .shop-ledger dd{font-weight:800;margin:0 14px 0 0}
 @media(max-width:800px){.staff .staff-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.staff .staff-nav button{justify-content:flex-start}}
+.sales-totals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.sales-totals>div{background:#e1f0e6;padding:16px;border-radius:15px}.sales-totals>div+div{background:#fff0cb}.sales-totals strong{display:block;font-size:clamp(1.2rem,3vw,2rem);overflow-wrap:anywhere}.sales-graph{margin:0}.sales-graph svg{width:100%;display:block;margin-top:16px}.sales-graph figcaption{font-size:1.3rem;font-weight:800}.sales-axis{display:flex;justify-content:space-between}.sales-table{width:100%;border-collapse:collapse}.sales-table :is(td,th){padding:7px 4px;text-align:left;border-bottom:1px solid #dbe5df}
