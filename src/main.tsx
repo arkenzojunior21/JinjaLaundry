@@ -4,7 +4,7 @@ import {useEffect,useRef,useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {WashingMachine,UserRound,X,LogOut} from 'lucide-react';
 import {PublicPage,publicLinks} from './PublicPages';
-import {PaymentAndReviews,extraLinks} from './ExploreExtras';
+import {PaymentAndReviews,FAQ,extraLinks} from './ExploreExtras';
 import './explore-sections.css';
 import Directory from './Directory';
 import {ExploreNav,useExploreReveal,LaundryArticles} from './ExploreNav';
@@ -36,8 +36,13 @@ function App(){
  <main>{err&&<div role="alert" className="notice">{err} <button onClick={refresh}>Coba lagi</button></div>}{!ready?<p>Memuat…</p>:route==='masuk'||route==='daftar'?<AuthPage key={route} register={route==='daftar'} partner={initialAccount==='mitra1'} logged={u=>{
    setUser(u);setInitialAccount('');if(user&&user.id!==u.id)setDraft({shopId:'',quantities:{}});
    location.hash=u.role==='customer'?(returnRoute.current||'pesanan'):'ruang';returnRoute.current='';void refresh();
- }}/>:route==='ruang'&&staff?<Staff user={user} onChange={refresh}/>:route==='pesanan'&&!staff?<CustomerOrders user={user} login={()=>openLogin()}/>:route.startsWith('toko/')?shop?<Detail key={shop.id} shop={shop} user={user} draft={draft} setDraft={setDraft} login={()=>openLogin()} placed={()=>{location.hash='pesanan'}}/>:<div className="empty"><h2>Toko belum tersedia</h2><a href="#">Kembali ke daftar</a></div>: <><Directory shops={shops} open={s=>{location.hash='toko/'+s.id}}><div id="layanan"><PublicPage route="layanan" shops={shops} user={user} login={()=>openLogin()} partnerLogin={()=>openLogin(true)}/></div><div id="harga"><PublicPage route="harga" shops={shops} user={user} login={()=>openLogin()} partnerLogin={()=>openLogin(true)}/></div><OrderGuide/><div id="reservasi"><PublicPage route="reservasi" shops={shops} user={user} login={()=>openLogin()} partnerLogin={()=>openLogin(true)}/></div></Directory><div className="explore-sections">{publicLinks.slice(3).map(([path])=><div key={path} id={path}><PublicPage route={path} shops={shops} user={user} login={()=>openLogin()} partnerLogin={()=>openLogin(true)}/></div>)}<PaymentAndReviews/><LaundryArticles/></div></>}</main>
- <footer><strong>JINJA LAUNDRY</strong><nav aria-label="Panduan Jinja">{[...extraLinks,...publicLinks].map(([path,label])=><a key={path} href={'#'+path}>{label}</a>)}</nav><a href="#">Kembali ke beranda</a></footer>
+ }}/>:route==='ruang'&&staff?<Staff user={user} onChange={refresh}/>:route==='pesanan'&&!staff?<CustomerOrders user={user} login={()=>openLogin()}/>:route.startsWith('toko/')?shop?<Detail key={shop.id} shop={shop} user={user} draft={draft} setDraft={setDraft} login={()=>openLogin()} placed={()=>{location.hash='pesanan'}}/>:<div className="empty"><h2>Toko belum tersedia</h2><a href="#">Kembali ke daftar</a></div>: <><Directory shops={shops} open={s=>{location.hash='toko/'+s.id}}><div id="layanan"><PublicPage route="layanan" shops={shops} user={user} login={()=>openLogin()} partnerLogin={()=>openLogin(true)}/></div><div id="harga"><PublicPage route="harga" shops={shops} user={user} login={()=>openLogin()} partnerLogin={()=>openLogin(true)}/></div><OrderGuide/><div id="reservasi"><PublicPage route="reservasi" shops={shops} user={user} login={()=>openLogin()} partnerLogin={()=>openLogin(true)}/></div></Directory><div className="explore-sections">{publicLinks.slice(3).map(([path])=><div key={path} id={path}><PublicPage route={path} shops={shops} user={user} login={()=>openLogin()} partnerLogin={()=>openLogin(true)}/></div>)}<PaymentAndReviews/><LaundryArticles/><FAQ/></div></>}</main>
+ <footer className="jinja-footer">
+   <div><a href="#" className="footer-brand"><img src="/images/jinja-mark.svg" width="42" height="42" alt=""/> JINJA LAUNDRY</a><p>Marketplace laundry Surabaya. Temukan mitra di sekitar rumah, bandingkan tarif, dan pantau cucianmu.</p></div>
+   <nav aria-label="Menu footer"><strong>Jelajahi</strong><a href="#toko-jinja">Temukan toko</a><a href="#harga">Layanan dan harga</a><a href="#kemitraan">Kemitraan</a><a href="#artikel">Artikel</a></nav>
+   <nav aria-label="Bantuan pelanggan"><strong>Bantuan pelanggan</strong><a href="#lacak">Lacak cucian</a><a href="#faq">Pertanyaan umum</a><a href="#ketentuan">Ketentuan pemesanan</a></nav>
+   <small>© {new Date().getFullYear()} JINJA LAUNDRY · Surabaya</small>
+ </footer>
  </>
 }
 createRoot(document.getElementById('root')!).render(<App/>);

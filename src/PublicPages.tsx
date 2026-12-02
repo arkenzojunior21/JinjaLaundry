@@ -15,6 +15,15 @@ function Catalog({shops,route}:{shops:Shop[];route:string}){
  const offers=(selected?.services||[]).filter(v=>v.available&&(unit==='semua'||v.unit===unit));
  const durations=[...new Set(offers.map(v=>v.eta))];
  const reservation=route==='reservasi';
+ if(!reservation)return <section className="jp pricing">
+   <h2>Layanan dan harga</h2><p>Pilih toko, jenis cucian, lalu waktu pengerjaan.</p>
+   <div className="price-filters" role="group" aria-label="Toko mitra">{stores.map(shop=><button key={shop.id} aria-pressed={selected?.id===shop.id} onClick={()=>{setChoice(shop.id);setEta('')}}>{shop.name}</button>)}</div>
+   <div className="price-filters units" role="group" aria-label="Jenis layanan">{[['semua','Semua layanan'],['kg','Kiloan'],['pcs','Satuan']].map(([key,label])=><button key={key} aria-pressed={unit===key} onClick={()=>{setUnit(key);setEta('')}}>{label}</button>)}</div>
+   <div className="jp-sheet price-table"><div className="price-filters"><strong>Durasi</strong>{['',...durations].map(d=><button key={d} aria-pressed={eta===d} onClick={()=>setEta(d)}>{d||'Semua'}</button>)}</div>
+   {offers.filter(o=>!eta||eta===o.eta).map(o=><div className="jp-row" key={o.id}><strong>{o.name}</strong><b>{rupiah(o.price)}/{o.unit}</b></div>)}
+   {!offers.length&&<p>Belum ada layanan tersedia.</p>}</div>
+   {selected&&offers.length>0&&<a className="jp-button" href={'#toko/'+selected.id}>Pesan di {selected.name}</a>}
+ </section>;
  return <section className="jp"><h2>{reservation?'Reservasi laundry':'Layanan dan harga'}</h2><p>{reservation?'Pilih toko tempat kamu akan menyerahkan cucian.':'Lihat tarif dan waktu pengerjaan yang ditetapkan masing-masing toko.'}</p><div className="jp-columns"><div className="jp-sheet"><label>Pilih toko mitra<select value={selected?.id||''} onChange={e=>{setChoice(e.target.value);setEta('')}}>{stores.map(s=><option key={s.id} value={s.id}>{s.name} · {s.area}</option>)}</select></label>{selected?<><div className="jp-chips">{[['semua','Semua'],['kg','Kiloan'],['pcs','Satuan']].map(([v,t])=><button key={v} aria-pressed={unit===v} onClick={()=>{setUnit(v);setEta('')}}>{t}</button>)}</div>{!reservation&&durations.length>0&&<label>Waktu pengerjaan<select value={eta} onChange={e=>setEta(e.target.value)}><option value="">Semua durasi</option>{durations.map(d=><option key={d}>{d}</option>)}</select></label>}{offers.filter(v=>!eta||v.eta===eta).map(v=><div className="jp-row" key={v.id}><span><strong>{v.name}</strong><small>{v.eta}</small></span><b>{rupiah(v.price)}/{v.unit}</b></div>)}{!offers.length&&<p>Belum ada layanan dalam kategori ini.</p>}{offers.length>0&&<a className="jp-button" href={'#toko/'+selected.id}>{reservation?'Lanjut pilih cucian':'Pesan di toko ini'}</a>}</>:<p>Belum ada toko aktif.</p>}</div>{selected&&<aside className="jp-photo"><img src={selected.photo} alt={selected.name}/><h2>{selected.name}</h2><p><MapPin size={16}/> {selected.address}</p><small>{selected.hours}</small></aside>}</div></section>
 }
 
