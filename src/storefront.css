@@ -108,3 +108,7 @@ footer.jinja-footer,body:has(.discovery) footer.jinja-footer{width:100%;display:
 @media(max-width:720px){.booking-section{grid-template-columns:1fr}.booking-photo{max-height:160px;aspect-ratio:auto}.booking-fields{grid-template-columns:1fr}}
 .receipt{max-width:620px;margin:24px auto;background:#fffdf8;padding:clamp(20px,4vw,48px);border-top:6px solid #24594d}.receipt header,.receipt-methods,.receipt-actions{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.receipt h1{margin:0}.receipt .line{border-top:1px dashed #abc4b7;padding:12px 0}.receipt .line small{display:block}.receipt .primary,.receipt-actions{margin-top:18px}.receipt-methods button{min-height:48px}.transfer-details img{display:block;max-width:100%}
 @media print{body:has(.receipt) :is(.topbar,.jinja-footer,.receipt-actions){display:none}.receipt{box-shadow:none;max-width:none}}
+
+.shop-booking {font-family:"Baloo 2 Variable",system-ui,sans-serif}
+.shop-booking h1 {font-size:clamp(2.4rem,5vw,4rem);line-height:1.05;margin:1rem 0}
+.booking-back {color:inherit;font-weight:700}

@@ -3,8 +3,8 @@ import {api,errorText,rupiah,type Shop,type User} from './api';
 
 export const emptyReservation=()=>({store:'',amounts:{} as Record<string,number>,contact:'',phone:'',note:'',valuable:'',bleeds:'',bag:'',other:'',step:1,requestId:crypto.randomUUID()});
 type Draft=ReturnType<typeof emptyReservation>;
-type Props={shops:Shop[];user:User|null;login:()=>void;draft:Draft;update:(draft:Draft)=>void};
-export function Reservation({shops,user,login,draft,update}:Props){
+type Props={storefront?:boolean;shops:Shop[];user:User|null;login:()=>void;draft:Draft;update:(draft:Draft)=>void};
+export function Reservation({storefront,shops,user,login,draft,update}:Props){
  const [expanded,expand]=useState(false),[category,setCategory]=useState('kg'),[error,setError]=useState(''),[busy,setBusy]=useState(false);
  const dialog=useRef<HTMLDialogElement>(null);
  useEffect(()=>{if(expanded)dialog.current?.showModal()},[expanded]);
@@ -31,10 +31,10 @@ export function Reservation({shops,user,login,draft,update}:Props){
    <ol className="booking-steps">{['Detail cucian','Identitas','Cek dan kirim'].map((s,i)=><li key={s} aria-current={draft.step===i+1?'step':undefined}>{i+1} · {s}</li>)}</ol>
    <progress value={draft.step} max={3} aria-label="Langkah reservasi"/>
    {draft.step===1&&<>
-     <label>Toko mitra<select value={shop?.id||''} required onChange={e=>edit({store:e.target.value,amounts:{}})}>{stores.map(s=><option key={s.id} value={s.id}>{s.name} · {s.area}</option>)}</select></label>
-     <section className="booking-cart"><strong>Keranjang cucian</strong>{cart.length?cart.map(s=><p key={s.id}>{s.name} · {draft.amounts[s.id]} {s.unit}</p>):<p>Keranjang kosong. Pilih layanan dan isi jumlahnya.</p>}</section>
+     {!storefront&&<label>Toko mitra<select value={shop?.id||''} required onChange={e=>edit({store:e.target.value,amounts:{}})}>{stores.map(s=><option key={s.id} value={s.id}>{s.name} · {s.area}</option>)}</select></label>}
+     <section className="booking-cart"><strong>Keranjang cucian</strong>{cart.length?cart.map(s=><p key={s.id}>{s.name} · {draft.amounts[s.id]} {s.unit}</p>):<p>Keranjang kosong. Pilih layanan dan isi jumlahnya.</p>}{cart.length>0&&<strong>Estimasi total {rupiah(total)}</strong>}</section>
      <fieldset><legend>Pilih jenis layanan</legend>{[['kg','Kiloan'],['pcs','Satuan']].map(([v,label])=><button key={v} type="button" aria-pressed={category===v} onClick={()=>setCategory(v)}>{label}</button>)}
-       {services.filter(s=>s.unit===category).map(s=><label key={s.id}>{s.name} · {rupiah(s.price)}/{s.unit}<input aria-label={'Jumlah '+s.name} type="number" min="0" max="999" step={s.unit==='kg'?'0.01':'1'} value={draft.amounts[s.id]||''} placeholder="0" onChange={e=>edit({store:shop.id,amounts:{...draft.amounts,[s.id]:Number(e.target.value)}})}/></label>)}
+       {services.filter(s=>s.unit===category).map(s=><label key={s.id}>{s.name} · {rupiah(s.price)}/{s.unit} · {s.eta}<input aria-label={'Jumlah '+s.name} type="number" min="0" max="999" step={s.unit==='kg'?'0.01':'1'} value={draft.amounts[s.id]||''} placeholder="0" onChange={e=>edit({store:shop.id,amounts:{...draft.amounts,[s.id]:Number(e.target.value)}})}/></label>)}
      </fieldset>
      <div className="booking-fields">{([['valuable','Ada barang berharga?'],['bleeds','Ada yang luntur?'],['bag','Tas cucian kembali?']] as const).map(([k,label])=><label key={k}>{label}<select value={draft[k]} onChange={e=>edit({[k]:e.target.value})}><option value="">Pilih</option><option>Ya</option><option>Tidak</option></select></label>)}
      <label>Item lain<input value={draft.other} maxLength={80} onChange={e=>edit({other:e.target.value})}/></label></div>
@@ -45,7 +45,7 @@ export function Reservation({shops,user,login,draft,update}:Props){
    {error&&<p role="alert">{error}</p>}
    <div className="booking-actions">{draft.step>1&&<button type="button" disabled={busy} onClick={()=>edit({step:draft.step-1})}>Kembali</button>}<button disabled={busy||!shop} className="jp-button">{['Lanjut ke identitas','Periksa pesanan','Konfirmasi reservasi'][draft.step-1]}</button></div>
  </form>;
- return <section className="booking-section"><div><h2>Reservasi laundry</h2><p>Pilih mitra, isi detail cucian, lalu periksa pesananmu.</p>{shop&&<img className="booking-photo" src={shop.photo} alt={shop.name}/>}</div>
+ return <section className={storefront?"booking-section shop-booking":"booking-section"}><div>{storefront?<><a className="booking-back" href="#toko-jinja">← Jelajahi toko</a><h1>{shop?.name}</h1><p>{shop?.address} · {shop?.hours}</p></>:<><h2>Reservasi laundry</h2><p>Pilih mitra, isi detail cucian, lalu periksa pesananmu.</p></>}{shop&&<img className="booking-photo" src={shop.photo} alt={shop.name}/>}</div>
  <div className="booking-sheet"><button type="button" className="booking-expand" onClick={()=>expand(true)}>Perbesar formulir ↗</button>{!expanded&&form}</div>
  {expanded&&<dialog ref={dialog} className="booking-dialog" aria-label="Form reservasi" onClose={()=>expand(false)}><header><strong>Form reservasi</strong><button type="button" aria-label="Tutup formulir" onClick={()=>dialog.current?.close()}>×</button></header>{form}</dialog>}</section>
 }

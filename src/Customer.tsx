@@ -1,29 +1,8 @@
 import {TransferDetails} from './Banks';
 import {useEffect,useState} from 'react';
-import {ArrowLeft,Clock,MapPin,ShoppingBag,CheckCircle2} from 'lucide-react';
+import {ShoppingBag,CheckCircle2} from 'lucide-react';
 import {api,rupiah,errorText,type Shop,type User,type Order} from './api';
 
-export type Draft={shopId:string;quantities:Record<string,number>};
-type DetailProps={shop:Shop;user:User|null;draft:Draft;setDraft:(draft:Draft)=>void;login:()=>void;placed:(id:string)=>void};
-export function Detail({shop,user,draft,setDraft,login,placed}:DetailProps){
- const [err,setErr]=useState(''),[busy,setBusy]=useState(false),[key,setKey]=useState(()=>crypto.randomUUID()),[review,setReview]=useState(false);
- const quantities=draft.shopId===shop.id?draft.quantities:{};
- const rows=shop.services.filter(s=>s.available&&quantities[s.id]>0);
- const total=rows.reduce((sum,s)=>sum+s.price*quantities[s.id],0);
- function quantity(id:string,n:number){
- if(draft.shopId&&draft.shopId!==shop.id&&Object.values(draft.quantities).some(Boolean)&&!confirm('Keranjang masih berisi layanan toko lain. Ganti dengan pesanan toko ini?'))return;
- setDraft({shopId:shop.id,quantities:{...quantities,[id]:Math.max(0,Math.min(999,n))}});setKey(crypto.randomUUID());setErr('');
- }
- async function submit(){
- if(!user){login();return}
- if(user.role!=='customer'){setErr('Gunakan akun pelanggan untuk memesan.');return}
- if(!review){setReview(true);return}
- setBusy(true);try{const order=await api<Order>('/api/orders','POST',{shopId:shop.id,items:rows.map(s=>({serviceId:s.id,quantity:quantities[s.id]})),requestId:key});setDraft({shopId:'',quantities:{}});placed(order.id)}catch(e){setErr(errorText(e))}finally{setBusy(false)}
- }
- return <section className="detail"><a className="back" href="#"><ArrowLeft size={17}/>Jelajahi toko</a><div className="storebanner"><img src={shop.photo} alt={shop.name}/><div><span className="location">TOKO DEMO · SURABAYA</span><h1>{shop.name}</h1><p><MapPin size={17}/>{shop.address} · {shop.area}</p><p><Clock size={17}/>{shop.hours}</p></div></div>
- <div className="detailgrid"><section className="panel"><h2>{review?'Periksa pesanan':'Pilih layanan'}</h2>{review?<><p>Serah terima cucian di {shop.name}. Total layanan kiloan mengikuti berat aktual setelah penimbangan.</p>{rows.map(s=><div className="line" key={s.id}><span>{s.name} · {quantities[s.id]} {s.unit}</span><b>{rupiah(s.price*quantities[s.id])}</b></div>)}<p><a href="#ketentuan" target="_blank" rel="noreferrer">Baca ketentuan pemesanan</a></p><button onClick={()=>setReview(false)}>Ubah layanan</button></>:shop.services.map(s=><div className="line" key={s.id}><div><strong>{s.name}</strong><small>{rupiah(s.price)}/{s.unit} · {s.eta}</small></div>{s.available?<div className="stepper"><button aria-label={'Kurangi '+s.name} disabled={!quantities[s.id]} onClick={()=>quantity(s.id,(quantities[s.id]||0)-1)}>−</button><span>{quantities[s.id]||0}</span><button aria-label={'Tambah '+s.name} onClick={()=>quantity(s.id,(quantities[s.id]||0)+1)}>+</button></div>:<small>Tidak tersedia</small>}</div>)}</section>
- <aside className="panel summary"><ShoppingBag/><h2>Ringkasan cucian</h2>{rows.length?rows.map(s=><p key={s.id}>{s.name} · {quantities[s.id]} {s.unit}</p>):<p>Pilih layanan dan jumlah cucian.</p>}<div className="line"><span>Estimasi total</span><strong>{rupiah(total)}</strong></div><button className="primary" disabled={!rows.length||busy} onClick={submit}>{busy?'Menyimpan…':review?'Konfirmasi pesanan':'Lanjutkan pesanan'}</button>{err&&<p role="alert">{err}</p>}</aside></div></section>
-}
 export function CustomerOrders({user,login,shops}:{user:User|null;login:()=>void;shops:Shop[]}){
  const [orders,setOrders]=useState<Order[]>([]),[err,setErr]=useState(''),[busy,setBusy]=useState(false);
  async function refresh(){try{setOrders(await api<Order[]>('/api/orders'));setErr('')}catch(e){setErr(errorText(e))}}

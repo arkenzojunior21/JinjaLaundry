@@ -20,8 +20,8 @@ try{
  assert.equal(await page.locator('.shop-map-marker').count(),8);
  await page.locator('.shop-map-marker').first().click();
  await page.locator('.mapcard').click();
- await page.locator('.stepper button').nth(1).click();
- await page.getByRole('button',{name:'Lanjutkan pesanan'}).click();
+ await page.getByLabel('Jumlah Cuci lipat').fill('1');
+ await page.getByRole('button',{name:'Lanjut ke identitas'}).click();
  async function confirmLogin(account){
  const dlg=page.locator('.auth-page form');
  await dlg.locator('details:not([open]) summary').click({timeout:1000}).catch(()=>{});
@@ -30,8 +30,10 @@ try{
  await dlg.waitFor({state:'hidden'});
  }
  await confirmLogin('pelanggan');
- await page.getByRole('button',{name:'Lanjutkan pesanan'}).click();
- await page.getByRole('button',{name:'Konfirmasi pesanan'}).click();
+ await page.getByRole('button',{name:'Lanjut ke identitas'}).click();
+ await page.getByLabel('Nomor telepon').fill('081234567890');
+ await page.getByRole('button',{name:'Periksa pesanan'}).click();
+ await page.getByRole('button',{name:'Konfirmasi reservasi'}).click();
  await page.getByRole('button',{name:'QRIS',exact:true}).click();
  await page.getByRole('button',{name:'Simulasikan pembayaran'}).click();
  await page.getByRole('heading',{name:'Nota pesanan'}).waitFor();
@@ -54,7 +56,7 @@ try{
  await page.locator('.shop-map-marker').first().click();
  assert.equal(await page.locator('.mapcard img').getAttribute('src'),updated);
  await page.locator('.mapcard').click();
- assert.equal(await page.locator('.storebanner img').getAttribute('src'),updated);
+ assert.equal(await page.locator('.booking-photo').getAttribute('src'),updated);
  await login('admin');
  await page.getByRole('heading',{name:'Mitra laundry',exact:true}).waitFor();
  assert.deepEqual(errors,[]);
