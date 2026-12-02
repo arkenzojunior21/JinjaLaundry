@@ -20,25 +20,51 @@ export function ExploreNav({route,staff,children}:{children:React.ReactNode;rout
  <a href={staff?'#ruang':'#pesanan'}>{staff?'Ruang '+staff:'Pesanan saya'}</a><a href="#reservasi" className="book-link" aria-current={route==='reservasi'?'location':undefined}>Reservasi</a></div>{children}</nav>
 }
 
-export function useExploreReveal(active:boolean,ready:boolean,count:number){
+const revealTargets = [
+  '.hero-copy', '.wash-scene', '.why h2', '.why a', '.garment-gallery li',
+  '.pricing h2', '.jp-sheet', '.jp-photo', '.order-guide li', '.order-guide figure',
+  '.service-shelf', '.directory .sectionhead', '.shopcard', '.jp-benefits article',
+  '.jp-partner', '.reviews blockquote', '.payment', '#artikel', '#faq details'
+].join(',');
+
+export function useExploreReveal(active:boolean, ready:boolean){
  useEffect(()=>{
- if(!active||!ready||!('IntersectionObserver' in window))return;
- const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
- const animations=new Map<Element,Animation>();
- const observer=new IntersectionObserver(entries=>{
- for(const {target,isIntersecting} of entries){
-  if(!isIntersecting)continue;
-  observer.unobserve(target);
-  if(!reduced.matches){
-   const anim=target.animate([{opacity:.45,translate:'0 12px'},{opacity:1,translate:'0 0'}],{duration:520,easing:'cubic-bezier(.2,.75,.25,1)'});
-   animations.set(target,anim);
-   anim.onfinish=()=>animations.delete(target);
-  }
- }
- },{threshold:0});
- document.querySelectorAll('.why h2,.why a,.garment-gallery h2,.garment-gallery li,.jp-sheet,.jp-photo,.order-guide li,.order-guide figure,.service-shelf,.directory .sectionhead,.shopcard,.jp-benefits article,.jp-partner,.reviews blockquote,.payment,#artikel').forEach(el=>observer.observe(el));
- return ()=>{observer.disconnect();animations.forEach(anim=>anim.cancel())};
- },[active,ready,count]);
+   const main = document.querySelector('main');
+   if(!active || !ready || !main || !window.IntersectionObserver) return;
+   const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+   const animations = new Map<Element, Animation>();
+   const observer = new IntersectionObserver(entries=>{
+     for(const {target,isIntersecting} of entries){
+       if(!isIntersecting || motion.matches || animations.has(target)) continue;
+       const animation = target.animate([
+         {opacity:0.15, translate:'0 24px', scale:'0.98'},
+         {opacity:1, translate:'0 0', scale:'1'}
+       ],{duration:560,easing:'cubic-bezier(.18,.72,.25,1)'});
+       animations.set(target, animation);
+       animation.onfinish = ()=>animations.delete(target);
+     }
+   },{rootMargin:'0px 0px -4% 0px'});
+   const observe = (node:Element)=>{
+     if(node.matches(revealTargets)) observer.observe(node);
+     node.querySelectorAll(revealTargets).forEach(el=>observer.observe(el));
+   };
+   observe(main);
+   const changes = new MutationObserver(records=>{
+     for(const record of records) for(const node of record.addedNodes){
+       if(node instanceof Element) observe(node);
+     }
+   });
+   changes.observe(main,{childList:true,subtree:true});
+   const stop = ()=>{
+     animations.forEach(animation=>animation.cancel());
+     animations.clear();
+   };
+   motion.addEventListener('change',stop);
+   return ()=>{
+     observer.disconnect(); changes.disconnect(); stop();
+     motion.removeEventListener('change',stop);
+   };
+ },[active,ready]);
 }
 
 export function LaundryArticles(){

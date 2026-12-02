@@ -29,7 +29,7 @@ function App(){
    if(section)section.scrollIntoView({block:'start'});
    else window.scrollTo({top:0,behavior:explore?'auto':'instant'});
  },[ready,explore,route]);
- useExploreReveal(explore,ready,shops.length);
+ useExploreReveal(explore,ready);
  const staff=user&&user.role!=='customer';
  const shop=route.startsWith('toko/')?shops.find(s=>s.id===route.slice(5)&&s.active):undefined;
  return <><header className="topbar"><div className="navinner"><a href="#" className="brand"><img width="38" height="38" src="/images/jinja-mark.svg" alt=""/>JINJA <b>LAUNDRY</b></a><ExploreNav route={route} staff={staff?(user.role==='admin'?'admin':'mitra'):undefined}>{user?<button className="account" aria-label="Keluar dari akun" onClick={async()=>{try{await api('/api/logout','POST',{});setUser(null);setDraft({shopId:'',quantities:{}});location.hash='';await refresh()}catch(e){setErr(errorText(e))}}}><LogOut size={16}/>Keluar</button>:<button className="account" onClick={()=>openLogin()}><UserRound size={16}/>Masuk</button>}</ExploreNav></div></header>

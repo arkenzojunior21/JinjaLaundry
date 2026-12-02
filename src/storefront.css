@@ -91,3 +91,10 @@ body:has(.discovery){--sun:#ffce91;--sea:#26756c;background:#f7faf5}
 footer.jinja-footer,body:has(.discovery) footer.jinja-footer{width:100%;display:grid;grid-template-columns:2fr 1fr 1fr;gap:24px;background:#244d47;color:white;padding:48px max(5%,calc((100% - 1180px)/2));font-family:"Baloo 2 Variable",sans-serif}footer.jinja-footer nav{display:grid;align-content:start;gap:4px}footer.jinja-footer a{color:white;text-decoration:none}footer.jinja-footer a:hover{text-decoration:underline}.footer-brand{display:flex;align-items:center;gap:10px;font-weight:800}.jinja-footer p{max-width:42ch}.jinja-footer>small{grid-column:1/-1;border-top:1px solid #71988b;padding-top:16px}
 @media(max-width:850px){.reviews>div{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:600px){footer.jinja-footer,body:has(.discovery) footer.jinja-footer{grid-template-columns:1fr}.reviews>div{grid-template-columns:1fr}.reviews blockquote{min-height:160px}}
+@media(prefers-reduced-motion:no-preference){
+ .discovery .wash-label,.discovery .pin-sticker{animation:hero-bob 5s ease-in-out infinite}
+ .discovery .pin-sticker{animation-delay:-2.4s}
+ .discovery .sun-disc{animation:hero-disc 13s ease-in-out infinite alternate}
+ @keyframes hero-bob{0%,100%{translate:0 0}50%{translate:0 -7px}}
+ @keyframes hero-disc{from{border-radius:50%}to{border-radius:46% 54% 48% 52%}}
+}
