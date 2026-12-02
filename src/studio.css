@@ -1,0 +1,30 @@
+/* Warm paper and pine tie the storefront, booking sheet and receipts together. */
+body:has(.discovery) {background:#faf8f1;color:#173e38}
+.discovery .hero {background:#f7f3e7;color:#163e36;isolation:isolate;gap:clamp(20px,4vw,60px);min-height:0;padding-block:clamp(32px,4vw,64px)}
+.discovery .hero::before,.discovery .hero::after {content:none}
+.discovery .hero-copy h1 {color:#163e36;letter-spacing:-.055em;line-height:.98;font-size:clamp(52px,6.2vw,92px);margin:22px 0}
+.discovery .hero-copy h1 em {font-family:Georgia,serif;font-weight:500;color:#27695c}
+.discovery .hero-copy p {color:#405d52;font-weight:500;max-width:45ch}
+.discovery .hero .location {box-shadow:none;border:1px solid #bfcbb9;background:#eff2e5;color:#25584c}
+.discovery .hero-actions a {display:inline-flex;align-items:center;gap:8px;border:1px solid #244b41;box-shadow:none}
+.discovery .hero-actions a:first-child {background:#204e42;color:white}
+.discovery .hero-actions a:last-child {background:transparent;color:#204e42}
+.discovery .hero-facts span {color:#425c50;border-color:#ccb891}
+.discovery .hero-facts b {color:#204e42}
+.discovery .wash-scene {aspect-ratio:1.27;max-width:490px;justify-self:center}
+.discovery .sun-disc {background:#b9dcc8;border-radius:55% 55% 16% 16%;box-shadow:8px 8px #ddcda9;border:1px solid #718f78}
+.discovery .laundry-ribbon {background:#f3d889;border-width:1px}
+.discovery .directory {background:#fffdf7;padding-block:clamp(36px,5vw,72px)}
+.directory-filters {display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+.directory-filters button {border-radius:999px;padding:6px 16px;background:white;color:#285646;border:1px solid #c2d0c6;font:inherit}
+.directory-filters button[aria-pressed=true] {background:#204e42;color:white}
+.discovery .shopcard {padding:0;overflow:hidden;border:1px solid #c6d3c8;border-radius:18px;box-shadow:0 4px 14px #214a3510}
+.discovery .shopcard::before {content:none}
+.discovery .shopphoto {border:0;border-radius:0}
+.discovery .shopphoto span {background:#fffdf5;border:0}
+.discovery .shopbody {padding:16px}
+.booking-sheet,.booking-dialog {background:#fffef9;border-color:#bdcbbf}
+.booking-steps {border-bottom:1px solid #d7e2d8;padding-block:10px}
+.booking-steps li[aria-current=step] {color:#174f43;text-decoration:underline;text-underline-offset:5px}
+.receipt.panel {border-radius:12px;background:#fffdf5;box-shadow:0 8px 36px #163e3615}
+@media(max-width:720px){.discovery .hero-copy h1{font-size:clamp(48px,12vw,70px)}.discovery .wash-scene{max-width:305px}.discovery .hero-facts{gap:10px}.discovery .directory-search{gap:8px}}
