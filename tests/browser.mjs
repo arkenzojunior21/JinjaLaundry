@@ -20,11 +20,13 @@ try{
  assert.equal(await page.locator('.shop-map-marker').count(),8);
  await page.locator('.shop-map-marker').first().click();
  await page.locator('.mapcard').click();
+ await page.locator('.shop-booking').waitFor();
  await page.getByLabel('Jumlah Cuci lipat').fill('1');
  await page.getByRole('button',{name:'Lanjut ke identitas'}).click();
  async function confirmLogin(account){
  const dlg=page.locator('.auth-page form');
- await dlg.locator('details:not([open]) summary').click({timeout:1000}).catch(()=>{});
+ await dlg.waitFor();
+ if (!await dlg.getByRole('combobox').isVisible()) await dlg.locator('details summary').click();
  await dlg.getByRole('combobox').selectOption(account);
  await dlg.getByRole('button',{name:'Masuk',exact:true}).click();
  await dlg.waitFor({state:'hidden'});
@@ -56,6 +58,7 @@ try{
  await page.locator('.shop-map-marker').first().click();
  assert.equal(await page.locator('.mapcard img').getAttribute('src'),updated);
  await page.locator('.mapcard').click();
+ await page.locator('.shop-booking').waitFor();
  assert.equal(await page.locator('.booking-photo').getAttribute('src'),updated);
  await login('admin');
  await page.getByRole('heading',{name:'Mitra laundry',exact:true}).waitFor();

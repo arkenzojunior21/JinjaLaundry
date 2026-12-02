@@ -130,3 +130,31 @@ footer.jinja-footer,body:has(.discovery) footer.jinja-footer{width:100%;display:
 .service-art {display:grid;place-items:center;background:#c9e7db;width:36px;height:36px;border-radius:12px;color:#20594d}
 .booking-service:nth-of-type(even) .service-art {background:#efdfed;color:#66436b}
 @media(max-width:720px){.shop-booking .booking-picture {max-width:320px;margin:20px auto 10px}.shop-booking .booking-photo {max-height:140px}.booking-heading{flex-wrap:wrap}}
+
+.soap-bubbles {position:absolute;inset:0;pointer-events:none}
+.soap-bubbles i {
+  --size:22px;position:absolute;left:8%;bottom:16%;width:var(--size);aspect-ratio:1;
+  border:1px solid #fff9;border-radius:50%;
+  background:radial-gradient(circle at 30% 25%,#ffffffe0 0 7%,transparent 12%),linear-gradient(135deg,#fcf8ff45,transparent 55%,#a7eddf80);
+  box-shadow:inset -2px -3px 5px #c1f2ff38;
+}
+.soap-bubbles i:nth-child(2){left:13%;bottom:27%;--size:12px;animation-delay:-4s}
+.soap-bubbles i:nth-child(3){left:79%;bottom:65%;--size:32px;animation-delay:-2s}
+.soap-bubbles i:nth-child(4){left:87%;bottom:73%;--size:15px;animation-delay:-6s}
+.soap-bubbles i:nth-child(5){left:92%;bottom:44%;--size:20px;animation-delay:-3s}
+@media(prefers-reduced-motion:no-preference){
+  .soap-bubbles i{animation:soap-rise 8s ease-in-out infinite}
+  .garment-gallery li svg>g {transform-box:fill-box;transform-origin:50% 8%;animation:linen-sway 6s ease-in-out infinite}
+  .garment-gallery li:nth-child(even) svg>g{animation-delay:-3s}
+  .garment-gallery li:nth-child(3n) svg>g{animation-delay:-1.5s}
+  .garment-gallery li svg>path:last-child{transform-box:fill-box;transform-origin:center;animation:linen-glint 5s ease-in-out infinite}
+  .garment-gallery li:nth-child(even) svg>path:last-child{animation-delay:-2s}
+  .order-guide .guide-basket{animation:basket-lift 6s ease-in-out infinite}
+  .guide-phone>svg{animation:pin-drop 4.5s ease-in-out infinite}
+  .service-options button:is(:hover,:focus-visible) .laundry-medal svg{animation:linen-sway 1s ease-in-out}
+  @keyframes soap-rise{0%{transform:translate(0,10px) scale(.88);opacity:0}22%,70%{opacity:.85}100%{transform:translate(9px,-48px) scale(1.06);opacity:0}}
+  @keyframes linen-sway{0%,100%{transform:rotate(-2.5deg)}50%{transform:rotate(2.5deg)}}
+  @keyframes linen-glint{0%,65%,100%{opacity:.4;transform:scale(.75)}80%{opacity:1;transform:scale(1.12)}}
+  @keyframes basket-lift{0%,100%{translate:0 0;rotate:-2deg}50%{translate:0 -5px;rotate:2deg}}
+  @keyframes pin-drop{0%,65%,100%{translate:0 0}80%{translate:0 -4px}}
+}

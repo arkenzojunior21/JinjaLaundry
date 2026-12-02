@@ -26,7 +26,7 @@ export default function Directory({shops,open,children}:{children:React.ReactNod
    <div className="hero-actions"><a href="#reservasi">Reservasi laundry</a><a href="#toko-jinja" onClick={showMap}>Cari toko terdekat</a></div>
    <div className="hero-facts"><span><b>{shops.filter(shop=>shop.active).length}</b>toko mitra demo</span><span><b>Kiloan</b>harga per kg</span><span><b>Satuan</b>harga per item</span></div>
  </div><div className="wash-scene">
- <div className="sun-disc"/><img className="hero-person" src="/images/jinja-laundry-hero.webp" alt="" width="720" height="794"/>
+ <div className="sun-disc"/><span className="soap-bubbles" aria-hidden="true"><i/><i/><i/><i/><i/></span><img className="hero-person" src="/images/jinja-laundry-hero.webp" alt="" width="720" height="794"/>
  <span className="wash-label"><Shirt/><span><b>Kiloan &amp; satuan</b><small>Pilih sesuai cucian</small></span></span>
  <button className="pin-sticker" onClick={showMap}><MapPin/><span><b>Toko terdekat</b><small>Lihat peta Surabaya</small></span></button></div></section>
  <div className="laundry-ribbon" aria-hidden="true">
