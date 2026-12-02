@@ -12,7 +12,7 @@ type Shop = { accounts?:Destination[];
   active: boolean; services: Service[];
 };
 type Line = { serviceId: string; name: string; unit: "kg" | "pcs"; price: number; quantity: number };
-type Order = { payment?:Payment;reservation?:{contact:string;phone:string;note:string};
+type Order = { prepaid?:boolean; payment?:Payment;reservation?:{contact:string;phone:string;note:string};
   id: string; shopId: string; shopName: string; customerName: string; status: string; createdAt: string;
   items: Line[]; estimatedTotal: number; total: number; reason: string;
   weightStatus: "none" | "pending" | "approved" | "declined"; actualQuantities: Record<string, number>;
@@ -107,6 +107,8 @@ function ShopProfile({ shop, save, busy }: { shop: Shop; save: Mutation; busy: b
           setCandidate(""); if (file.current) file.current.value = "";
         }}>Batalkan</button>}</div>
     </form>
+    <form className="staff-card staff-form" onSubmit={event=>{event.preventDefault();void save('/shops/'+shop.id,'PATCH',{qris:new FormData(event.currentTarget).get('qris')},'QRIS disimpan.')}}>
+      <Field label="URL HTTPS gambar QRIS toko"><input type="url" name="qris" required placeholder="https://…"/></Field><button disabled={busy}>Simpan QRIS toko</button></form>
     <form className="staff-card staff-form" onSubmit={event=>{
       event.preventDefault();
       const account=Object.fromEntries(new FormData(event.currentTarget));
@@ -198,7 +200,7 @@ function OrderCard({ order, admin, busy, save }: { order: Order; admin: boolean;
     {order.weightStatus === "pending" && <p className="staff-callout">Menunggu persetujuan pelanggan atas perubahan total.</p>}
     {order.weightStatus === "declined" && <p className="staff-callout">Pelanggan menolak perubahan total. Periksa kembali berat aktual.</p>}
 
-    {!admin && order.status === "Menunggu konfirmasi" && <>
+    {!admin && !order.prepaid && order.status === "Menunggu konfirmasi" && <>
       <div className="staff-actions"><button className="staff-primary" disabled={busy}
         onClick={() => void action("accept", "Pesanan diterima.")}>Terima pesanan</button>
         <button className="staff-danger" disabled={busy} onClick={() => setRejecting(!rejecting)}>Tolak pesanan</button></div>
@@ -236,7 +238,7 @@ function OrderList({ orders, admin, busy, save }: { orders: Order[]; admin: bool
     <div className="staff-grid"><Field label="Cari pesanan"><input type="search" value={query} placeholder={admin ? "Nomor pesanan atau toko" : "Nomor pesanan atau pelanggan"}
       onChange={event => setQuery(event.target.value)}/></Field>
       <Field label="Status pesanan"><select value={filter} onChange={event => setFilter(event.target.value)}>
-        {["Semua", "Menunggu konfirmasi","Diterima","Diproses","Selesai","Ditolak"].map(s => <option key={s}>{s}</option>)}
+        {["Semua", "Menunggu pembayaran","Menunggu konfirmasi","Diterima","Diproses","Selesai","Ditolak"].map(s => <option key={s}>{s}</option>)}
       </select></Field></div>
     {results.map(order => <OrderCard key={order.id} order={order} admin={admin} busy={busy} save={save}/>)}
     {!results.length && <Empty title={orders.length ? "Pesanan tidak ditemukan" : "Belum ada pesanan"}>

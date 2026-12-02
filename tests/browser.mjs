@@ -32,6 +32,9 @@ try{
  await confirmLogin('pelanggan');
  await page.getByRole('button',{name:'Lanjutkan pesanan'}).click();
  await page.getByRole('button',{name:'Konfirmasi pesanan'}).click();
+ await page.getByRole('button',{name:'QRIS',exact:true}).click();
+ await page.getByRole('button',{name:'Simulasikan pembayaran'}).click();
+ await page.getByRole('heading',{name:'Nota pesanan'}).waitFor();
  await page.getByText('Menunggu konfirmasi',{exact:true}).first().waitFor();
  await page.getByLabel('Keluar dari akun').click();
  async function login(account){

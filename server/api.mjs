@@ -131,6 +131,11 @@ export function createApi({ dataDir = '.local' } = {}) {
           for (const key of ['name','area','address','hours']) {
             if (body[key] !== undefined) shop[key] = cleanText(body[key], key, 160);
           }
+          if (body.qris !== undefined) {
+            const address=cleanText(body.qris,'URL gambar QRIS',1500);
+            if (!URL.canParse(address) || new URL(address).protocol !== 'https:') fail(422,'Gunakan URL HTTPS gambar QRIS toko.');
+            shop.qris=address;
+          }
           if (body.account !== undefined) {
             const {bank,number,holder} = body.account || {};
             if (!['BNI','BCA','Mandiri'].includes(bank) || !/^\d{8,20}$/.test(String(number))) fail(422,'Periksa bank dan nomor rekening.');
@@ -177,6 +182,8 @@ export function createApi({ dataDir = '.local' } = {}) {
           return existing;
         }
         const order = makeOrder(user, getShop(cleanText(body.shopId, 'toko')), body);
+        order.prepaid = true;
+        order.status = 'Menunggu pembayaran';
         db.prepare('INSERT INTO orders VALUES (?,?,?,?,?)').run(order.id, order.shopId, user.id, key, JSON.stringify(order));
         return order;
       }
@@ -186,19 +193,29 @@ export function createApi({ dataDir = '.local' } = {}) {
         if (segments.length === 3 && resource === 'action' && method === 'POST') {
           if (body.action === 'invoice') {
             ensureRole(user,'customer');
-            if (!['Diproses','Selesai'].includes(order.status)) fail(409,'Tagihan tersedia setelah total akhir ditetapkan.');
-            const account = getShop(order.shopId).accounts?.find(a=>a.bank===body.bank);
+            if (!(order.prepaid && order.status==='Menunggu pembayaran') && !['Diproses','Selesai'].includes(order.status)) fail(409,'Tagihan tersedia setelah total akhir ditetapkan.');
+            const shop=getShop(order.shopId);
+            const methods=[...(shop.accounts||[])];
+            if(shop.qris) methods.push({bank:'QRIS',holder:shop.name,number:'',qr:shop.qris});
+            if (!methods.length && /^[1-8]$/.test(shop.id))
+              methods.push(...['BNI','BCA','Mandiri','QRIS'].map(bank=>({bank,holder:shop.name,number:'',demo:true})));
+            const account=methods.find(a=>a.bank===body.bank);
             if (!order.payment && !account) fail(409,'Rekening bank ini belum disiapkan mitra.');
             order.payment ??= {...account,amount:order.total,status:'Menunggu transfer'};
           } else if (body.action === 'transferred') {
             ensureRole(user,'customer');
             if(order.payment?.status!=='Menunggu transfer') fail(409,'Tagihan tidak menunggu transfer.');
             order.payment.status='Menunggu verifikasi';
+            if(order.prepaid) order.status='Menunggu konfirmasi';
           } else if (body.action === 'verify-transfer') {
             ensureRole(user,'partner');
             if(order.payment?.status!=='Menunggu verifikasi') fail(409,'Belum ada konfirmasi transfer pelanggan.');
             order.payment.status='Lunas';
-          } else changeOrder(order, user, body);
+            if(order.prepaid) order.status='Diterima';
+          } else {
+            if(order.prepaid && order.payment?.status!=='Lunas') fail(409,'Verifikasi pembayaran terlebih dahulu.');
+            changeOrder(order, user, body);
+          }
           db.prepare('UPDATE orders SET doc=? WHERE id=?').run(JSON.stringify(order), id);
           return order;
         }

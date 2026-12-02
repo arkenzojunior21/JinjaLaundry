@@ -11,7 +11,7 @@ export function Benefits(){
  return <section id="keunggulan" className="explore-info why"><h2>Kenapa pilih Jinja?</h2><div>{items.map(({Icon,q,a,to})=><a href={'#'+to} key={q}><Icon/><span><strong>{q}</strong><small>{a}</small></span></a>)}</div></section>
 }
 export function PaymentAndReviews(){
- return <><section id="pembayaran" className="explore-info payment"><Banknote aria-hidden="true"/><div><h2>Pembayaran cucian</h2><p>Cek estimasi biaya saat memesan. Untuk cucian kiloan, tinjau total setelah ditimbang. Tagihan transfer tersedia saat cucian mulai diproses.</p><BankLogos/><small>Pilih rekening yang disediakan mitra di Pesanan saya. Mitra memverifikasi dana masuk sebelum pembayaran tercatat lunas.</small></div></section>
+ return <><section id="pembayaran" className="explore-info payment"><Banknote aria-hidden="true"/><div><h2>Pembayaran cucian</h2><p>Cek estimasi biaya saat memesan. Untuk cucian kiloan, tinjau total setelah ditimbang. Pilih metode bayar saat checkout.</p><BankLogos/><small>Bayar lewat bank atau QRIS yang disediakan toko. Nota tersedia setelah kamu melaporkan pembayaran.</small></div></section>
  <section id="ulasan" className="explore-info reviews"><h2>Cerita pelanggan JINJA</h2><p>Contoh ulasan untuk demo marketplace.</p><div>
  {[
    ['Ayu','Gubeng','Dari peta, aku bisa memilih toko yang searah perjalanan pulang.'],
@@ -24,7 +24,7 @@ export function FAQ(){
  const questions=[
    ['Di mana saya menyerahkan cucian?', 'Bawa cucian ke alamat toko yang dipilih saat memesan. Alamat dan jam buka ada di detail toko.'],
    ['Bagaimana biaya kiloan dihitung?', 'Jumlah awal merupakan estimasi. Setelah ditimbang, kamu bisa memeriksa perubahan total di Pesanan saya.'],
-   ['Bagaimana cara membayar?', 'Konfirmasikan metode pembayaran langsung dengan mitra saat datang ke toko.'],
+   ['Bagaimana cara membayar?', 'Pilih rekening atau QRIS toko saat checkout. Setelah membayar, laporkan pembayaran dan tunggu verifikasi mitra di nota.'],
    ['Bagaimana jika cucian saya bermasalah?', 'Siapkan nomor pesanan dan sampaikan kendalanya kepada mitra yang menangani cucianmu.']
  ];
  return <section id="faq" className="explore-info customer-faq"><h2>Pertanyaan umum</h2>{questions.map(([q,a])=><details key={q}><summary>{q}</summary><p>{a}</p></details>)}</section>

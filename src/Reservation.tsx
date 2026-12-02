@@ -22,8 +22,8 @@ export function Reservation({shops,user,login,draft,update}:Props){
    setBusy(true);
    const instructions=[draft.valuable&&'Barang berharga: '+draft.valuable,draft.bleeds&&'Luntur: '+draft.bleeds,draft.bag&&'Tas kembali: '+draft.bag,draft.other,draft.note].filter(Boolean).join(' · ');
    try{
-     await api('/api/orders','POST',{shopId:shop.id,items:cart.map(s=>({serviceId:s.id,quantity:draft.amounts[s.id]})),requestId:draft.requestId,reservation:{contact:draft.contact,phone:draft.phone,note:instructions}});
-     update(emptyReservation());location.hash='pesanan';
+     const order=await api<{id:string}>('/api/orders','POST',{shopId:shop.id,items:cart.map(s=>({serviceId:s.id,quantity:draft.amounts[s.id]})),requestId:draft.requestId,reservation:{contact:draft.contact,phone:draft.phone,note:instructions}});
+     update(emptyReservation());location.hash='nota/'+order.id;
    }catch(e){setError(errorText(e))}finally{setBusy(false)}
  }
  const form=<form className="booking-form" onSubmit={e=>{e.preventDefault();void advance()}}>
