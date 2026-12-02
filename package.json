@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview --host 127.0.0.1"
+    "preview": "vite preview --host 127.0.0.1",
+    "demo:orders": "node server/seed-demo-orders.mjs"
   },
   "dependencies": {
     "@fontsource-variable/baloo-2": "^5.3.0",
