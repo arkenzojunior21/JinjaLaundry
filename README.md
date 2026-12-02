@@ -31,6 +31,16 @@ Stack aplikasi, penyedia peta, database, dan hosting masih berupa pilihan teknis
 
 ## Dokumentasi proyek
 
+### Menjalankan demo lokal
+
+Demo diuji dengan Node.js 26 dan npm. Jalankan `npm ci` lalu `npm run dev` di root repositori. Buka URL lokal yang ditampilkan Vite. Tombol **Masuk** menyediakan pilihan dua pelanggan, delapan mitra Surabaya dan satu super admin, beserta kata sandi demo yang telah diisi. Seluruh identitas dan foto toko adalah simulasi.
+
+Frontend memakai React, TypeScript, Vite, CSS biasa dan ikon Lucide. Peta memakai Leaflet dengan ubin OpenStreetMap daring. API Node.js berjalan pada middleware lokal. SQLite menyimpan data di direktori `.local/` yang dikecualikan dari Git. Demo mengasumsikan penyerahan cucian langsung di toko.
+
+Jalankan `npm run build` untuk pemeriksaan tipe dan bundel, serta `node --test server/api.test.mjs` untuk pengujian API dengan database temporer. Untuk skenario browser, siapkan instance lokal dengan `JINJA_DATA_DIR` yang terpisah, arahkan `JINJA_TEST_URL` ke instance tersebut dan jalankan `node tests/browser.mjs` dengan Chrome terpasang. Skenario browser membuat pesanan dan mengganti foto demo.
+
+- [Task dan hasil verifikasi MVP](docs/TASK_MVP.md)
+
 - [PRD MVP JINJA LAUNDRY — draf untuk persetujuan](docs/PRD_MVP.md)
 - [Indeks investigasi REA Chingu Laundry](rea-reference/chingu-laundry/README.md)
 - [Rekomendasi teknologi](architecture-planning/TECH_STACK_RECOMMENDATION.md)
