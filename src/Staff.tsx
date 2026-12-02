@@ -1,7 +1,7 @@
 import {ArticleEditor} from './Articles';
 import {SalesReport} from './SalesReport';
 import {banks,TransferDetails,type Payment,type Destination} from './Banks';
-import {Newspaper, Store, ReceiptText, ClipboardList, Scale, Tags, History, ChartNoAxesColumn, MapPinned, WashingMachine} from "lucide-react";
+import {LayoutDashboard, Newspaper, Store, ReceiptText, ClipboardList, Scale, Tags, History, ChartNoAxesColumn, MapPinned, WashingMachine} from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ChangeEvent, FormEvent, ReactNode } from "react";
 import "./staff.css";
@@ -279,7 +279,7 @@ export default function Staff({ user, onChange }: { user: User; onChange?: () =>
 
 function Workspace({ user, onChange }: { user: User; onChange?: () => void }) {
   const admin = user.role === "admin";
-  const [tab, setTab] = useState(admin ? "Mitra laundry" : "Pesanan");
+  const [tab, setTab] = useState("Ringkasan");
   const [data, setData] = useState<{ shops: Shop[]; orders: Order[] } | null>(null);
   const [notice, setNotice] = useState<{ error: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -327,21 +327,15 @@ function Workspace({ user, onChange }: { user: User; onChange?: () => void }) {
   const shop = data?.shops.find(s => s.id === user.shopId);
   const pending = data?.orders.filter(o => o.status === "Menunggu konfirmasi").length ?? 0;
   const sections = admin
-    ? [["Mitra laundry", Store], ["Artikel", Newspaper], ["Pesanan", ClipboardList], ["Rekap toko", ChartNoAxesColumn], ["Pembayaran", ReceiptText], ["Laporan penjualan", ChartNoAxesColumn], ["Riwayat", History]] as const
-    : [["Pesanan", ClipboardList], ["Meja timbang", Scale], ["Layanan dan harga", Tags], ["Toko saya", Store], ["Pembayaran", ReceiptText], ["Laporan penjualan", ChartNoAxesColumn], ["Riwayat", History]] as const;
+    ? [["Ringkasan",LayoutDashboard], ["Mitra laundry", Store], ["Artikel", Newspaper], ["Pesanan", ClipboardList], ["Rekap toko", ChartNoAxesColumn], ["Pembayaran", ReceiptText], ["Laporan penjualan", ChartNoAxesColumn], ["Riwayat", History]] as const
+    : [["Ringkasan",LayoutDashboard], ["Pesanan", ClipboardList], ["Meja timbang", Scale], ["Layanan dan harga", Tags], ["Toko saya", Store], ["Pembayaran", ReceiptText], ["Laporan penjualan", ChartNoAxesColumn], ["Riwayat", History]] as const;
   const weighing = data?.orders.filter(order => order.status === "Diterima" && order.items.some(item => item.unit === "kg")) ?? [];
   const history = data?.orders.filter(order => ["Selesai", "Ditolak"].includes(order.status)) ?? [];
   return <section className="staff" data-role={admin ? "admin" : "mitra"}>
     <header className="staff-hero"><div>
       <span className="staff-role">{admin ? "Super Admin" : "Ruang Mitra"}</span>
       <h1>{admin ? "Mitra Surabaya" : shop?.name || "Toko saya"}</h1>
-      {data && <div className="staff-stats">{admin ? <>
-        <span>{data.shops.filter(s => s.active).length} mitra aktif</span><span>{data.orders.length} pesanan</span></> :
-        <><span>{shop?.area || "Surabaya"}</span><span>{pending} menunggu konfirmasi</span></>}</div>}
-    </div><div className="staff-emblem" aria-hidden="true">
-      {admin ? <MapPinned/> : <WashingMachine/>}
-      <span>{admin ? "SBY" : "JINJA"}</span>
-    </div></header>
+    </div><span className="workspace-date">{new Intl.DateTimeFormat('id-ID',{day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Jakarta'}).format(new Date())}</span></header>
     <div className="staff-layout"><nav className="staff-nav" aria-label={admin ? "Navigasi admin" : "Navigasi mitra"}>
       {sections.map(([name,Icon]) =>
         <button key={name} aria-current={tab === name ? "page" : undefined} onClick={() => { setTab(name); setNotice(null); }}><Icon size={19} aria-hidden="true"/>{name}</button>)}
@@ -350,6 +344,20 @@ function Workspace({ user, onChange }: { user: User; onChange?: () => void }) {
       {!data && (!notice ? <p role="status">Memuat ruang kerja…</p> : <button className="staff-secondary" onClick={() => {
         setNotice(null); void refresh().catch(error => setNotice({ error: true, text: messageOf(error) }));
       }}>Coba lagi</button>)}
+      {data && tab === "Ringkasan" && <>
+        <div className="workspace-heading"><h2>{admin?'Ringkasan marketplace':'Aktivitas toko'}</h2></div>
+        <div className="workspace-metrics">
+          <button onClick={()=>setTab(admin?'Mitra laundry':'Meja timbang')}><Store/>{admin?'Mitra aktif':'Pesanan kiloan diterima'}<strong>{admin?data.shops.filter(s=>s.active).length:weighing.length}</strong></button>
+          <button onClick={()=>setTab('Pembayaran')}><ReceiptText/>Menunggu verifikasi<strong>{pending}</strong></button>
+          <button onClick={()=>setTab('Pesanan')}><ClipboardList/>Sedang diproses<strong>{data.orders.filter(o=>o.status==='Diproses').length}</strong></button>
+        </div>
+        <section className="workspace-recent"><h3>{admin?'Pesanan terbaru lintas toko':'Pesanan terbaru'}</h3>
+          {data.orders.slice(0,4).map(o=><div key={o.id}><span><b>{admin?o.shopName:o.customerName}</b><small>{o.id}</small></span><Badge value={o.status}/><strong>{rupiah(o.total)}</strong></div>)}
+          {!data.orders.length&&<p>Pesanan pelanggan akan muncul di sini.</p>}
+          <button className="staff-secondary" onClick={()=>setTab('Pesanan')}>Lihat semua pesanan</button>
+        </section>
+        <SalesReport orders={data.orders} shops={admin?data.shops:undefined}/>
+      </>}
       {admin && tab === "Artikel" && <ArticleEditor/>}
       {data && tab === "Laporan penjualan" && <SalesReport orders={data.orders} shops={admin?data.shops:undefined}/>}
       {data && tab === "Pembayaran" && <section className="staff-column"><h2>Pembayaran</h2>

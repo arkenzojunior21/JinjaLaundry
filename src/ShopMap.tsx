@@ -26,7 +26,7 @@ export function ShopMap({shops,coords,onOpen}:{shops:Shop[];coords:L.LatLngTuple
     L.circleMarker(coords,{radius:7,color:'#fff',weight:3,fillColor:'#1556bf',fillOpacity:1}).addTo(map)
       .bindTooltip('Lokasi Anda',{permanent:true,direction:'bottom',offset:[0,8],className:'map-user-label'});
   }
-  if(points.length)map.fitBounds(L.latLngBounds(points),{padding:[64,38],maxZoom:14});
+  if(points.length)map.fitBounds(L.latLngBounds(points),{padding:[64,38],maxZoom:14,animate:false});
   return ()=>{map.remove()};
  },[shops,coords]);
  return <section className="mapwrap"><div ref={host} className="mapcanvas" aria-label="Peta toko Surabaya"/>{tileError&&<p role="status">Peta dasar gagal dimuat. Gunakan daftar toko di bawah.</p>}{selected&&<button className="mapcard" onClick={()=>onOpen(selected)}><img src={selected.photo} alt=""/><span><strong>{selected.name}</strong><small><MapPin size={14}/>{selected.area}</small></span>Lihat toko</button>}</section>

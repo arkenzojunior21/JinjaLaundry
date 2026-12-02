@@ -58,7 +58,7 @@ try{
  await page.locator('.mapcard').click();
  assert.equal(await page.locator('.booking-photo').getAttribute('src'),updated);
  await login('admin');
- await page.getByRole('heading',{name:'Mitra laundry',exact:true}).waitFor();
+ await page.getByRole('heading',{name:'Ringkasan marketplace',exact:true}).waitFor();
  assert.deepEqual(errors,[]);
  console.log('PASS: directory, map, checkout, customer history, partner photo, admin on mobile.');
 }finally{await browser.close()}
