@@ -75,3 +75,7 @@ body:has(.discovery) .explore-sections{width:100%;gap:0;margin:0}
 @media (prefers-reduced-motion:no-preference){
  html:has(.discovery){scroll-behavior:smooth}
 }
+.auth-page{margin:32px auto 60px;max-width:940px;display:grid;grid-template-columns:1fr 1fr;border:2px solid #244d47;border-radius:24px;overflow:hidden;background:#fffdf8;box-shadow:6px 7px #244d47;font-family:"Baloo 2 Variable",sans-serif}
+.auth-page aside{display:grid;align-items:end;background:#bad9c8 radial-gradient(#94bda8 1.5px,transparent 1.5px) 0 0/20px 20px;padding:32px}
+.auth-page aside img{width:100%}.auth-page form{padding:clamp(24px,4vw,52px);display:grid;gap:14px}.auth-page h1,.auth-page p{margin:0}.auth-page h1{font-size:2.3rem;line-height:1.1}.auth-page label{display:grid;gap:4px;font-weight:700}.auth-page :is(input,select){min-width:0;width:100%;padding:12px;border:1px solid #8da99c;border-radius:10px;background:white}.auth-page summary{cursor:pointer}.auth-page [role=alert]{color:#9b3232}.auth-page details label{margin-top:8px}
+@media(max-width:640px){.auth-page{grid-template-columns:1fr}.auth-page aside{display:none}}

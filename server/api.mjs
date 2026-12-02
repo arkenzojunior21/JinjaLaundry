@@ -64,11 +64,20 @@ export function createApi({ dataDir = '.local' } = {}) {
 
     if (segments.length === 1 && collection === 'me' && method === 'GET') return { user: user || null };
     if (segments.length === 1 && collection === 'accounts' && method === 'GET') {
-      return db.prepare('SELECT id,name,role,shop_id,username FROM accounts ORDER BY rowid').all().map(userView);
+      return db.prepare('SELECT id,name,role,shop_id,username FROM accounts WHERE id=username ORDER BY rowid').all().map(userView);
     }
-    if (segments.length === 1 && collection === 'login' && method === 'POST') {
-      const username = cleanText(body.username, 'nama pengguna', 80);
-      const password = cleanText(body.password, 'kata sandi', 200);
+    if (segments.length === 1 && ['register','login'].includes(collection) && method === 'POST') {
+      const username = cleanText(body.username, 'nama pengguna', 80).toLowerCase();
+      const password = body.password;
+      if (typeof password !== 'string' || !password.length || password.length > 200) fail(422,'Kata sandi tidak valid.');
+      if (collection === 'register') {
+        const name = cleanText(body.name,'nama lengkap',80);
+        if (!/^[a-z0-9_]{3,40}$/.test(username) || password.length < 8) fail(422,'Periksa nama pengguna dan panjang kata sandi.');
+        const salt = randomBytes(16).toString('hex');
+        const saved = db.prepare('INSERT INTO accounts VALUES (?,?,?,?,?,?,?) ON CONFLICT(username) DO NOTHING')
+          .run(randomUUID(),username,name,'customer',null,salt,scryptSync(password,salt,32).toString('hex'));
+        if (!saved.changes) fail(409,'Nama pengguna sudah digunakan.');
+      }
       const row = db.prepare('SELECT * FROM accounts WHERE username=?').get(username);
       if (!row || !timingSafeEqual(scryptSync(password, row.salt, 32), Buffer.from(row.hash, 'hex'))) {
         fail(401, 'Nama pengguna atau kata sandi keliru.');

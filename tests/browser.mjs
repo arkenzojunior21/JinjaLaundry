@@ -23,7 +23,8 @@ try{
  await page.locator('.stepper button').nth(1).click();
  await page.getByRole('button',{name:'Lanjutkan pesanan'}).click();
  async function confirmLogin(account){
- const dlg=page.getByRole('dialog');
+ const dlg=page.locator('.auth-page form');
+ await dlg.locator('details:not([open]) summary').click({timeout:1000}).catch(()=>{});
  await dlg.getByRole('combobox').selectOption(account);
  await dlg.getByRole('button',{name:'Masuk',exact:true}).click();
  await dlg.waitFor({state:'hidden'});
