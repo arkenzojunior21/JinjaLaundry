@@ -1,4 +1,5 @@
 import {useState,type FormEvent} from 'react';
+import {Clothesline} from './Clothesline';
 import {api,errorText,type User} from './api';
 
 export function AuthPage({register,partner,logged}:{register:boolean;partner:boolean;logged:(u:User)=>void}){
@@ -15,9 +16,8 @@ export function AuthPage({register,partner,logged}:{register:boolean;partner:boo
    } catch(e){setError(errorText(e))} finally{setBusy(false)}
  }
  return <section className="auth-page">
-   <aside><img src="/images/jinja-laundry-hero.webp" alt=""/></aside>
+   <Clothesline/>
    <form onSubmit={submit}>
-     <img src="/images/jinja-mark.svg" width="46" height="46" alt="JINJA"/>
      <h1>{register?'Daftar akun pelanggan':'Masuk ke JINJA'}</h1>
      <p>{register?'Simpan pesananmu dan ikuti progres cucian dari satu akun.':'Masuk untuk melanjutkan ke pesanan atau ruang kerjamu.'}</p>
      {register&&<label>Nama lengkap<input autoComplete="name" value={name} maxLength={80} required onChange={e=>setName(e.target.value)}/></label>}
