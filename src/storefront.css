@@ -1,0 +1,77 @@
+/* Customer storefront dimensions follow the measured Chingu desktop and mobile layouts. */
+body:has(.discovery){--ink:#10343a;--sea:#14939e;--sun:#ffd84d;background:#f4fcfc;color:var(--ink);font:500 16.5px/1.65 "Baloo 2 Variable",sans-serif}
+body:has(.discovery) :is(input,select,button){font-family:inherit}
+.topbar:has(+ main .discovery) .navinner{width:min(1180px,calc(100% - 32px));height:55px;min-height:55px;padding:0;gap:16px}
+.topbar:has(+ main .discovery) .brand{color:#118d98;font-weight:800;letter-spacing:0}
+.topbar:has(+ main .discovery) .nav-links a{font-weight:800;color:#10343a}
+.discovery .hero{--gutter:max(16px,calc((100% - 1180px)/2));background:#14939e;padding:28px var(--gutter) 76px;min-height:668px}
+.discovery .hero h1{font-size:72px;line-height:1.1;letter-spacing:normal;margin:12px 0 22px}
+.discovery .hero p{font-size:19px;line-height:1.65;max-width:590px;margin-bottom:28px}
+.discovery .hero::after{content:"CUCI";position:absolute;right:2%;bottom:0;color:#ffffff13;font:800 clamp(64px,12vw,186px)/1 "Baloo 2 Variable",sans-serif;z-index:-1}
+.discovery .wash-scene{width:100%;max-width:560px;aspect-ratio:1.12}
+.discovery .sun-disc{width:80%;background:var(--sun);border-radius:50%}
+.hero-person{position:absolute;width:75%;height:auto;bottom:2%;left:13%}
+.discovery .wash-label,.discovery .pin-sticker{font-size:16px;line-height:1.25;text-align:left}
+.discovery .wash-scene small{display:block;color:#43656b;font-size:.82em}
+.discovery .wash-label{left:0}.discovery .pin-sticker{right:0}
+.discovery .hero-actions a{font-size:19px;padding:14px 28px}.discovery .hero-actions a:first-child,.laundry-ribbon{background:var(--sun)}
+.discovery .why{max-width:1180px;grid-template-columns:2fr 3fr;gap:6%;padding-block:80px}
+.discovery .why a{position:relative;margin:30px 0 50px;padding:22px;border-radius:20px 20px 20px 5px}
+.discovery .why a strong{position:absolute;right:0;bottom:100%;margin-bottom:6px;padding:3px 12px;background:var(--sun);border:2px solid var(--ink);border-radius:16px 16px 4px 16px;font-size:15px}
+.discovery .why a svg{border-radius:50%;padding:8px;background:#dff8fa;width:40px;height:40px}
+.discovery > :is(#layanan,#harga,#reservasi,.directory,.order-guide){width:100%;margin:0;border-radius:0}
+.discovery :is(.garment-gallery,.directory){border:0;border-radius:0;background:#dff8fa radial-gradient(#7fe0ea 1.6px,transparent 1.6px) 0 0/28px 28px;padding:72px max(16px,calc((100% - 1180px)/2))}
+.discovery .garment-gallery h2{font-size:clamp(32px,4vw,50px);line-height:1.1;letter-spacing:normal}
+.discovery #harga .jp,.discovery #reservasi .jp{border:0;border-radius:0;padding:56px max(16px,calc((100% - 1180px)/2))}
+.discovery #harga .jp{background:#f4fcfc;text-align:center}
+.discovery #harga .jp-columns{display:block;max-width:900px;margin:auto;text-align:left}
+.discovery #harga .jp-photo{display:none}
+.discovery .jp-sheet{background:white;border:3px solid var(--ink);border-radius:24px;box-shadow:7px 8px var(--ink)}
+.discovery #reservasi .jp{background:var(--sea);color:white}
+.discovery #reservasi .jp-sheet,.discovery #reservasi .jp-photo{color:var(--ink)}
+.discovery .order-guide{background:white;padding:64px max(16px,calc((100% - 1180px)/2));border:0}
+.discovery .shopcard{overflow:visible;position:relative;background:white;border-radius:10px;padding:10px}
+.discovery .shopcard::before{content:"";position:absolute;z-index:1;width:64px;height:16px;background:#ffdf78ea;border:2px solid var(--ink);top:-8px;left:calc(50% - 32px);transform:rotate(-3deg)}
+.discovery .shopphoto{border:2px solid var(--ink);border-radius:6px}
+body:has(.discovery) footer{width:100%;display:flex;align-items:flex-start;gap:30px;flex-wrap:wrap;background:#14939e;color:white;padding:46px max(16px,calc((100% - 1180px)/2));border-top:4px solid #10343a}
+footer nav{display:flex;gap:8px 18px;max-width:46ch;flex-wrap:wrap}body:has(.discovery) footer a{color:white}
+@media(max-width:720px){
+.discovery .hero{min-height:0;padding:30px 16px 42px;gap:16px}
+.discovery .hero h1{font-size:40px}
+.discovery .hero p{font-size:17px}
+.discovery .wash-scene{width:min(100%,385px)}
+.discovery .wash-label,.discovery .pin-sticker{font-size:13px}
+.discovery .why{grid-template-columns:1fr;gap:10px;padding:40px 0}
+.discovery .hero-actions a{padding:10px 15px;font-size:16px}
+.discovery :is(.garment-gallery,.directory){padding-block:48px}
+}
+main:has(.discovery){overflow-x:clip}
+body:has(.discovery) .explore-sections{width:100%;gap:0;margin:0}
+.explore-sections :is(.jp,.explore-info){border:0;border-radius:0;padding:clamp(40px,6vw,84px) max(16px,calc((100% - 1180px)/2))}
+.explore-sections .jp-tracking{text-align:center;background:#14939e}
+.explore-sections .jp-tracking form{max-width:540px;margin:auto;text-align:left;background:white;box-shadow:7px 8px #ffd84d}
+.explore-sections .payment{background:#fff3bd radial-gradient(#ffe487 1px,transparent 1px) 0 0/22px 22px;justify-content:center}
+.explore-sections .reviews{background:#f4fcfc}.reviews blockquote:nth-child(2){background:#fff3bd}.reviews blockquote:nth-child(3){background:#eee7ff}
+@media(min-width:721px) and (max-width:1000px){.discovery .hero h1{font-size:clamp(46px,6vw,60px)}}
+@media(max-width:720px){.topbar:has(+ main .discovery) .navinner{gap:5px;width:calc(100% - 20px)}.topbar:has(+ main .discovery) .brand{font-size:1.05rem}.topbar:has(+ main .discovery) .account{padding:5px 8px}.topbar:has(+ main .discovery) .brand b{font-size:.8rem}}
+@media(min-width:1081px){
+ .navinner .explore-nav .nav-links{display:contents}
+ .navinner .explore-nav .book-link{order:2}
+ .navinner nav.explore-nav{gap:clamp(8px,1vw,18px);flex-wrap:nowrap}
+}
+@media(min-width:1001px){
+ .discovery .hero{min-height:clamp(540px,72vh,620px);padding-block:24px 48px}
+ .discovery .hero h1{font-size:clamp(54px,4.6vw,68px);margin:10px 0 18px}
+ .discovery .hero p{margin-bottom:20px}
+ .discovery .hero-facts{margin-top:23px}
+}
+.explore-nav .nav-links a:not(.book-link){border-radius:18px;transition:background-color .18s,transform .18s}
+.explore-nav .nav-links a:not(.book-link):is(:hover,:focus-visible){background:#fff0b3;transform:translateY(-2px)}
+.explore-nav .book-link{transition:transform .18s,box-shadow .18s}
+.explore-nav .book-link:hover{transform:translateY(-2px)}
+@media(max-width:1080px){.explore-nav .nav-links[data-open=true]{animation:jinja-menu-in .18s ease-out}}
+@keyframes jinja-menu-in{from{opacity:0;transform:translateY(-6px)}}
+@media(prefers-reduced-motion:reduce){.explore-nav .nav-links[data-open=true]{animation:none}.explore-nav .nav-links a{transition:none!important}}
+@media (prefers-reduced-motion:no-preference){
+ html:has(.discovery){scroll-behavior:smooth}
+}

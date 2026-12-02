@@ -2,9 +2,9 @@ import {useEffect,useRef,useState} from 'react';
 import {Menu,X} from 'lucide-react';
 import './explore-nav.css';
 
-const shortcuts=[['layanan','Layanan'],['harga','Harga'],['toko-jinja','Toko'],['kemitraan','Kemitraan'],['lacak','Cek status'],['artikel','Artikel'],['reservasi','Reservasi']];
+const shortcuts=[['layanan','Layanan'],['harga','Harga'],['toko-jinja','Toko'],['kemitraan','Kemitraan'],['lacak','Cek status'],['artikel','Artikel']];
 
-export function ExploreNav({route,staff}:{route:string;staff:string|undefined}){
+export function ExploreNav({route,staff,children}:{children:React.ReactNode;route:string;staff:string|undefined}){
  const [expanded,setExpanded]=useState(false);
  const nav=useRef<HTMLElement>(null);
  const toggle=useRef<HTMLButtonElement>(null);
@@ -16,8 +16,8 @@ export function ExploreNav({route,staff}:{route:string;staff:string|undefined}){
  return <nav className="explore-nav" ref={nav} aria-label="Menu utama" onKeyDown={e=>{if(e.key==='Escape'){setExpanded(false);toggle.current?.focus()}}}>
  <button className="nav-toggle" ref={toggle} aria-controls="jinja-links" aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>{expanded?<X size={18}/>:<Menu size={18}/>} Menu</button>
  <div id="jinja-links" className="nav-links" data-open={expanded} onClick={()=>setExpanded(false)}>
- {shortcuts.map(([path,label])=><a key={path} className={path==='reservasi'?'book-link':''} href={'#'+path} aria-current={route===path?'location':undefined}>{label}</a>)}
- <a href={staff?'#ruang':'#pesanan'}>{staff?'Ruang '+staff:'Pesanan saya'}</a></div></nav>
+ {shortcuts.map(([path,label])=><a key={path} href={'#'+path} aria-current={route===path?'location':undefined}>{label}</a>)}
+ <a href={staff?'#ruang':'#pesanan'}>{staff?'Ruang '+staff:'Pesanan saya'}</a><a href="#reservasi" className="book-link" aria-current={route==='reservasi'?'location':undefined}>Reservasi</a></div>{children}</nav>
 }
 
 export function useExploreReveal(active:boolean,ready:boolean,count:number){
@@ -27,14 +27,16 @@ export function useExploreReveal(active:boolean,ready:boolean,count:number){
  const animations=new Map<Element,Animation>();
  const observer=new IntersectionObserver(entries=>{
  for(const {target,isIntersecting} of entries){
-  animations.get(target)?.cancel();animations.delete(target);
-  if(isIntersecting&&!reduced.matches){
-   const anim=target.animate([{opacity:.15,transform:'translateY(22px) scale(.985)'},{opacity:1,transform:'none'}],{duration:440,easing:'cubic-bezier(.2,.75,.25,1)'});
+  if(!isIntersecting)continue;
+  observer.unobserve(target);
+  if(!reduced.matches){
+   const anim=target.animate([{opacity:.45,translate:'0 12px'},{opacity:1,translate:'0 0'}],{duration:520,easing:'cubic-bezier(.2,.75,.25,1)'});
    animations.set(target,anim);
+   anim.onfinish=()=>animations.delete(target);
   }
  }
  },{threshold:0});
- document.querySelectorAll('.discovery .service-shelf,.directory .sectionhead,.shopcard,.howto article,.explore-sections > *,#artikel').forEach(el=>observer.observe(el));
+ document.querySelectorAll('.why h2,.why a,.garment-gallery h2,.garment-gallery li,.jp-sheet,.jp-photo,.order-guide li,.order-guide figure,.service-shelf,.directory .sectionhead,.shopcard,.jp-benefits article,.jp-partner,.reviews blockquote,.payment,#artikel').forEach(el=>observer.observe(el));
  return ()=>{observer.disconnect();animations.forEach(anim=>anim.cancel())};
  },[active,ready,count]);
 }
