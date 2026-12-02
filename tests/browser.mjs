@@ -16,9 +16,9 @@ try{
  await page.getByText('Toko belum ditemukan').waitFor();
  await page.getByRole('button',{name:'Tampilkan semua toko'}).click();
  await page.getByRole('button',{name:'Peta',exact:true}).click();
- await page.locator('.jinja-pin').first().waitFor();
- assert.equal(await page.locator('.jinja-pin').count(),8);
- await page.locator('.jinja-pin').first().click();
+ await page.locator('.shop-map-marker').first().waitFor();
+ assert.equal(await page.locator('.shop-map-marker').count(),8);
+ await page.locator('.shop-map-marker').first().click();
  await page.locator('.mapcard').click();
  await page.locator('.stepper button').nth(1).click();
  await page.getByRole('button',{name:'Lanjutkan pesanan'}).click();
@@ -51,7 +51,7 @@ try{
  const updated=await page.locator('.shopcard img').first().getAttribute('src');
  assert.notEqual(updated,'/images/shop-1.webp');
  await page.getByRole('button',{name:'Peta',exact:true}).click();
- await page.locator('.jinja-pin').first().click();
+ await page.locator('.shop-map-marker').first().click();
  assert.equal(await page.locator('.mapcard img').getAttribute('src'),updated);
  await page.locator('.mapcard').click();
  assert.equal(await page.locator('.storebanner img').getAttribute('src'),updated);

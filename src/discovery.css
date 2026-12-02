@@ -47,3 +47,10 @@ main:has(.discovery){width:100%;padding-top:0}
 .ribbon-group{display:flex;flex:none;min-width:100vw;justify-content:space-around}
 @keyframes ribbon-scroll{to{transform:translateX(-50%)}}
 @media(prefers-reduced-motion:reduce){.ribbon-track{animation:none}}
+
+.shop-map-marker { background:#075b57; border:2px solid white; border-radius:50%; }
+.shop-map-marker span { position:absolute; bottom:13px; left:50%; transform:translateX(-50%); white-space:nowrap; background:#075b57; color:white; border:1px solid white; border-radius:7px; padding:3px 8px; font:bold 12px/1.4 system-ui; box-shadow:0 2px 5px #153a3440; }
+.shop-map-marker:hover,.shop-map-marker:focus { z-index:9999!important; }
+.map-user-label { color:#16499b; font-weight:bold; }
+.jp .jp-partner button { background:#fff; color:#423050; border:2px solid #423050; border-radius:999px; font-weight:700; }
+.jp .jp-partner button:hover { background:#f4ebff; }
