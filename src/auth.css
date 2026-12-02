@@ -37,3 +37,4 @@
   .auth-courtyard svg {height: 260px; top: -76px}
   .auth-page form {padding: 24px}
 }
+.partner-fields{display:grid;gap:10px;padding:14px;border:1px solid #b9cabb;border-radius:12px}.partner-fields legend{font-weight:750}
