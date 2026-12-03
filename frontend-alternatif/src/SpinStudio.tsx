@@ -12,8 +12,8 @@ export function SpinStudio({shopId}:{shopId?:string}){
     return ()=>motion.removeEventListener('change',update);
   },[]);
   return <section id="putar" className="spin-studio" aria-labelledby="spin-title" data-playing={playing}>
-    <div className="spin-left"><div className="spin-stage" aria-hidden="true">
-      <div className="tide-wheel"/>
+    <div className="spin-left"><div className="washer-housing" aria-hidden="true">
+      <div className="washer-controls"><i/><i/></div><div className="washer-glass"><div className="washer-load"/></div>
     </div>
     <div className="spin-caption"><h2 id="spin-title">Putaran cucian</h2>
       <button type="button" onClick={()=>setPlaying(!playing)}>{playing?<Pause size={18}/>:<Play size={18}/>}

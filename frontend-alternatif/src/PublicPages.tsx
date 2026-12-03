@@ -17,10 +17,13 @@ function Catalog({shops}:{shops:Shop[]}){
  const durations=[...new Set(offers.map(v=>v.eta))];
  return <section className="jp pricing">
    <h2>Layanan dan harga</h2><p>Pilih toko, jenis cucian, lalu waktu pengerjaan.</p>
-   <div className="price-filters" role="group" aria-label="Toko mitra">{stores.map(shop=><button key={shop.id} aria-pressed={selected?.id===shop.id} onClick={()=>{setChoice(shop.id);setEta('')}}>{shop.name}</button>)}</div>
-   <div className="price-filters units" role="group" aria-label="Jenis layanan">{[['semua','Semua layanan'],['kg','Kiloan'],['pcs','Satuan']].map(([key,label])=><button key={key} aria-pressed={unit===key} onClick={()=>{setUnit(key);setEta('')}}>{label}</button>)}</div>
-   <div className="jp-sheet price-table"><div className="price-filters"><strong>Durasi</strong>{['',...durations].map(d=><button key={d} aria-pressed={eta===d} onClick={()=>setEta(d)}>{d||'Semua'}</button>)}</div>
-   {offers.filter(o=>!eta||eta===o.eta).map(o=><div className="jp-row" key={o.id}><strong>{o.name}</strong><b>{rupiah(o.price)}/{o.unit}</b></div>)}
+   <div className="rate-controls">
+     <label>Toko mitra<select value={selected?.id||''} onChange={e=>{setChoice(e.target.value);setEta('')}}>{stores.map(shop=><option key={shop.id} value={shop.id}>{shop.name}</option>)}</select></label>
+     <label>Jenis layanan<select value={unit} onChange={e=>{setUnit(e.target.value);setEta('')}}><option value="semua">Semua layanan</option><option value="kg">Kiloan</option><option value="pcs">Satuan</option></select></label>
+     <label>Durasi<select value={eta} onChange={e=>setEta(e.target.value)}><option value="">Semua durasi</option>{durations.map(d=><option key={d}>{d}</option>)}</select></label>
+   </div>
+   <div className="jp-sheet price-table">
+   {offers.filter(o=>!eta||eta===o.eta).map(o=><div className="jp-row" key={o.id}><span><strong>{o.name}</strong><small className="rate-eta">{o.eta}</small></span><b>{rupiah(o.price)}/{o.unit}</b></div>)}
    {!offers.length&&<p>Belum ada layanan tersedia.</p>}</div>
    {selected&&offers.length>0&&<a className="jp-button" href={'#toko/'+selected.id}>Pesan di {selected.name}</a>}
  </section>;
