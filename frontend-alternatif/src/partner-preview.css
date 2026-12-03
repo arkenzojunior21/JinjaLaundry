@@ -1,0 +1,15 @@
+.partner-preview {position:relative;width:min(100%,480px);min-width:0;box-sizing:border-box;border:2px solid var(--ink);border-radius:22px;background:#fffdf7;padding:0 clamp(16px,3vw,30px) 16px;box-shadow:6px 7px 0 #34655a;text-align:left}
+.partner-preview header {display:flex;align-items:center;justify-content:space-between;gap:8px;padding:15px 0;border-bottom:1px solid #c6d9d1}
+.partner-preview header span {display:flex;align-items:center;gap:8px;font-weight:750}
+.partner-preview header small {background:#e1f1e7;border-radius:24px;padding:3px 10px;font-weight:700}
+.preview-amount {display:grid;margin-top:16px}
+.preview-amount strong {font-size:clamp(1.8rem,3vw,2.6rem);line-height:1.2}
+.preview-chart {display:block;width:100%;margin:14px 0}
+.preview-list-title {font-size:.9rem}
+.preview-row {display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;align-items:center;font-size:.88rem;padding:8px 0;border-top:1px solid #dce5de}
+.preview-row span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+@media(prefers-reduced-motion:no-preference){
+  .partner-preview[data-visible=true] .preview-chart polyline {stroke-dasharray:1;animation:preview-trace .8s ease-out both}
+}
+@keyframes preview-trace {from{stroke-dashoffset:1}to{stroke-dashoffset:0}}

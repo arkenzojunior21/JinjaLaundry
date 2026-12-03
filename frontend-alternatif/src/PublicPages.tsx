@@ -1,4 +1,5 @@
-import {SpinStudio} from './SpinStudio';
+import {PartnerPreview} from './PartnerPreview';
+import './partner-preview.css';
 import {GarmentGallery} from './GarmentGallery';
 import {useState} from 'react';
 import {BedDouble, ClipboardList, Layers, MapPin, PackageSearch, Shirt, Store, Tickets, WashingMachine} from 'lucide-react';
@@ -46,6 +47,6 @@ export function PublicPage({demo,route,shops,user,login,partnerLogin}:{demo:bool
  if(route==='layanan')return <GarmentGallery/>;
  if(route==='lacak')return <Tracking key={user?.id} user={user} login={login}/>;
  if(route==='ketentuan')return <section className="jp"><h2>Ketentuan pemesanan</h2><p>Panduan transaksi di JINJA LAUNDRY.</p><dl className="jp-sheet">{rules.map(([t,d])=><div key={t}><dt>{t}</dt><dd>{d}</dd></div>)}</dl></section>;
- if(route==='kemitraan')return <section className="jp partner-workbench"><div className="jp-partner"><div><h2>Kelola toko laundry di Surabaya</h2><p>Atur tarif, periksa pesanan masuk, dan lihat pencairan QRIS tokomu.</p>{user?.role==='partner'?<a className="jp-button" href="#ruang">Buka ruang mitra</a>:<><a className="jp-button" href="#daftar-mitra">Daftar menjadi mitra</a> {demo&&<button onClick={partnerLogin}>Coba akun demo</button>}</>}</div></div><SpinStudio shopId={user?.role==='partner'?user.shopId||undefined:undefined}/><div className="jp-benefits">{[{Icon:MapPin,t:'Tampil di peta',d:'Pelanggan menemukan toko berdasarkan area dan foto sampul.'},{Icon:Tickets,t:'Atur tarif sendiri',d:'Kelola harga, satuan, serta estimasi pengerjaan.'},{Icon:ClipboardList,t:'Tangani pesanan',d:'Terima cucian, catat berat aktual, dan perbarui progres.'}].map(({Icon,t,d})=><article key={t}><Icon/><h2>{t}</h2><p>{d}</p></article>)}</div></section>;
+ if(route==='kemitraan')return <section className="jp partner-workbench"><div className="jp-partner"><div><h2>Kelola toko laundry di Surabaya</h2><p>Atur tarif, periksa pesanan masuk, dan lihat pencairan QRIS tokomu.</p>{user?.role==='partner'?<a className="jp-button" href="#ruang">Buka ruang mitra</a>:<><a className="jp-button" href="#daftar-mitra">Daftar menjadi mitra</a> {demo&&<button onClick={partnerLogin}>Coba akun demo</button>}</>}</div></div><div id="putar" className="report-stage"><PartnerPreview key={user?.shopId||"demo"} shopId={user?.role==='partner'?user.shopId||undefined:undefined}/></div><div className="jp-benefits">{[{Icon:MapPin,t:'Tampil di peta',d:'Pelanggan menemukan toko berdasarkan area dan foto sampul.'},{Icon:Tickets,t:'Atur tarif sendiri',d:'Kelola harga, satuan, serta estimasi pengerjaan.'},{Icon:ClipboardList,t:'Tangani pesanan',d:'Terima cucian, catat berat aktual, dan perbarui progres.'}].map(({Icon,t,d})=><article key={t}><Icon/><h2>{t}</h2><p>{d}</p></article>)}</div></section>;
  return <Catalog shops={shops}/>;
 }

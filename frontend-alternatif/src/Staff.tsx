@@ -406,8 +406,13 @@ function Workspace({ user, onChange }: { user: User; onChange?: () => void }) {
       <button onClick={()=>setTab("Laporan penjualan")}><ChartNoAxesColumn size={18}/>Laporan penjualan</button>
     </div>}</header>
     <div className="staff-layout"><nav className="staff-nav" aria-label={admin ? "Navigasi admin" : "Navigasi mitra"}>
-      {sections.map(([name,Icon]) =>
-        <button key={name} aria-current={tab === name ? "page" : undefined} onClick={() => { setTab(name); setNotice(null); }}><Icon size={19} aria-hidden="true"/>{name}</button>)}
+      {(admin?[['Marketplace', ['Mitra laundry','Rekap toko','Pesanan']],['Keuangan',['Pembayaran','Pencairan QRIS','Laporan penjualan']],['Pengawasan',['Log aktivitas','Riwayat']]]:
+        [['Operasional',['Pesanan','Meja timbang','Riwayat']],['Keuangan',['Pembayaran','Pencairan QRIS','Laporan penjualan']],['Pengaturan toko',['Layanan dan harga','Toko saya']]]).map(([label,names])=><div className="desk-nav-group" key={String(label)}><strong>{label}</strong>{(names as string[]).map(name=>{
+          const item=sections.find(([title])=>title===name);
+          if(!item)return null;
+          const Icon=item[1];
+          return <button key={name} aria-current={tab===name?'page':undefined} onClick={()=>{setTab(name);setNotice(null)}}><Icon size={17}/>{name}</button>;
+        })}</div>)}
     </nav><div className="staff-column">
       {notice && <p className="staff-notice" role={notice.error ? "alert" : "status"}>{notice.text}</p>}
       {!data && (!notice ? <p role="status">Memuat ruang kerja…</p> : <button className="staff-secondary" onClick={() => {

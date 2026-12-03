@@ -22,7 +22,8 @@ export default function Directory({staff,demo,shops,open,children}:{staff:boolea
  <div className="atelier-copy"><span className="city-label"><MapPin size={16}/> Surabaya</span>
  <h1>Titip cucian<br/>di dekatmu.</h1>
  <p>Pilih toko laundry di sekitar rumah. Cek harga dan waktu pengerjaan sebelum membawa cucianmu.</p>
- <div className="atelier-actions"><a href="#toko-jinja">Cari toko laundry <ArrowUpRight size={18}/></a><a href={staff?'#ruang':'#lacak'}>{staff?'Ruang kerja':'Lacak pesanan'}</a></div>
+ <form className="hero-finder" onSubmit={e=>{e.preventDefault();location.hash='toko-jinja';document.getElementById('toko-jinja')?.scrollIntoView()}}><Search size={19}/><input aria-label="Area atau toko tujuan" placeholder="Nama toko atau kecamatan" value={query} onChange={e=>setQuery(e.target.value)}/><button>Cari toko</button></form>
+ <div className="finder-links"><button onClick={showMap}><MapPin size={15}/> Buka peta</button><a href={staff?'#ruang':'#lacak'}>{staff?'Ruang kerja':'Lacak pesanan'} <ArrowUpRight size={15}/></a></div>
  </div><MachineStudy/></section>
  <nav id="keunggulan" className="service-index" aria-label="Panduan layanan">
  <button onClick={showMap}><MapPin/>Peta toko<ChevronRight/></button>
