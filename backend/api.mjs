@@ -1,3 +1,4 @@
+import {midtrans} from './midtrans.mjs';
 import { createHash, randomBytes, randomUUID, scryptSync, timingSafeEqual } from 'node:crypto';
 import Fastify from 'fastify';
 import { transaction } from './postgres.mjs';
@@ -16,7 +17,7 @@ function ensureRole(user, role) {
   if (role && user.role !== role) fail(403, 'Akses ditolak.');
 }
 
-async function route(client, req, reply, segments, body, demo) {
+async function route(client, req, reply, segments, body, demo, gateway) {
   const method = req.method;
   const readLock = method === 'GET' ? '' : ' FOR UPDATE';
   const query = (sql, ...args) => client.query(sql, args);
@@ -51,6 +52,19 @@ async function route(client, req, reply, segments, body, demo) {
     'INSERT INTO activity_log(actor_id,shop_id,description,order_id) VALUES ($1,$2,$3,$4)',
     user.id,shopId,description,orderId
   );
+  if (collection==='midtrans' && id==='notification' && segments.length===2 && method==='POST') {
+    if (!gateway.signed(body)) fail(403,'Notifikasi pembayaran tidak sah.');
+    const match=/^(JL-[A-Z0-9-]+)_Q[0-9]+$/.exec(body.order_id);
+    if (!match) fail(404,'Referensi QRIS tidak dikenal.');
+    const row=await one('SELECT doc FROM orders WHERE id=$1 FOR UPDATE',match[1]);
+    if (row?.doc.payment?.provider!=='midtrans') fail(404,'Pesanan QRIS tidak ditemukan.');
+    const order=row.doc;
+    if (order.payment.reference===body.order_id) {
+      await gateway.sync(order,false);
+      await query('UPDATE orders SET doc=$1 WHERE id=$2',order,order.id);
+    }
+    return {ok:true};
+  }
   if (collection === 'activity' && segments.length === 1 && method === 'GET') {
     ensureRole(user,'admin');
     const before = req.query.before;
@@ -132,13 +146,13 @@ async function route(client, req, reply, segments, body, demo) {
   }
   if (collection === 'shops') {
     if (!id && method === 'GET') {
-      return (await all('SELECT doc FROM shops ORDER BY sequence')).map(row => row.doc)
+      return (await all('SELECT doc FROM shops ORDER BY sequence')).map(row => ({...row.doc,automaticQris:gateway.enabled}))
         .filter(shop => shop.active || user?.role === 'admin' || user?.shopId === shop.id);
     }
     if (id) {
       const shop = await getShop(id);
       if (method === 'GET' && !shop.active && user?.shopId !== id && user?.role !== 'admin') fail(404, 'Toko tidak ditemukan.');
-      if (segments.length === 2 && method === 'GET') return shop;
+      if (segments.length === 2 && method === 'GET') return {...shop,automaticQris:gateway.enabled};
       if (segments.length === 3 && resource === 'photo' && method === 'GET') {
         const photo = await one('SELECT * FROM photos WHERE shop_id=$1', id);
         if (!photo) fail(404, 'Foto tidak ditemukan.');
@@ -237,7 +251,7 @@ async function route(client, req, reply, segments, body, demo) {
       }
       const shop = await getShop(cleanText(body.shopId, 'toko'));
       const order = makeOrder(user, shop, body);
-      if (!shop.accounts?.length && !shop.qris && !(demo && /^[1-8]$/.test(shop.id)))
+      if (!shop.accounts?.length && !shop.qris && !gateway.enabled && !(demo && /^[1-8]$/.test(shop.id)))
         fail(409,'Toko belum menyiapkan pembayaran. Silakan pilih toko lain.');
       if (body.expectedTotal !== undefined && body.expectedTotal !== order.total)
         fail(409,'Harga berubah. Muat ulang untuk memeriksa total terbaru.');
@@ -252,8 +266,13 @@ async function route(client, req, reply, segments, body, demo) {
       if (segments.length === 3 && resource === 'action' && method === 'POST') {
         if (body.action === 'invoice') {
           ensureRole(user,'customer');
-          if (!(order.prepaid && order.status==='Menunggu pembayaran') && !['Diproses','Selesai'].includes(order.status)) fail(409,'Tagihan tersedia setelah total akhir ditetapkan.');
+          if (!(order.prepaid && order.status==='Menunggu pembayaran') && !['Diproses','Siap diambil','Sudah diserahkan','Selesai'].includes(order.status)) fail(409,'Tagihan tersedia setelah total akhir ditetapkan.');
           const shop=await getShop(order.shopId);
+          if (gateway.enabled && order.prepaid && body.bank==='QRIS' && (!order.payment || order.payment.status==='Kedaluwarsa')) {
+            const attempt=(order.payment?.attempt||0)+1;
+            order.payment={provider:'midtrans',attempt,reference:order.id+'_Q'+attempt,amount:order.total,bank:'QRIS',
+              holder:'JINJA Laundry',number:'',status:'Menunggu transfer'};
+          }
           const methods=[...(shop.accounts||[])];
           if(shop.qris) methods.push({bank:'QRIS',holder:shop.name,number:'',qr:shop.qris});
           if (demo && !methods.length && /^[1-8]$/.test(shop.id))
@@ -261,10 +280,40 @@ async function route(client, req, reply, segments, body, demo) {
           const account=methods.find(a=>a.bank===body.bank);
           if (!order.payment && !account) fail(409,'Rekening bank ini belum disiapkan mitra.');
           order.payment ??= {...account,amount:order.total,status:'Menunggu transfer'};
+        } else if (body.action === 'sync-qris') {
+          ensureRole(user,'customer');
+          if (order.payment?.provider!=='midtrans') fail(409,'Pesanan tidak menggunakan QRIS otomatis.');
+          await gateway.sync(order,true);
+        } else if (body.action==='review-transfer') {
+          ensureRole(user,'partner');
+          if (order.payment?.provider || order.payment?.status!=='Menunggu verifikasi') fail(409,'Transfer tidak menunggu pemeriksaan.');
+          order.payment.reviewNote=cleanText(body.note,'alasan pemeriksaan',240);
+          order.payment.status='Menunggu transfer';
+          if(order.prepaid) order.status='Menunggu pembayaran';
+          await recordActivity(order.shopId,'Transfer perlu diperiksa ulang',order.id);
+        } else if (body.action==='record-settlement') {
+          const balance=order.balance;
+          if(!balance || balance.closedAt || balance.amount!==body.amount) fail(409,'Periksa kembali selisih pembayaran.');
+          ensureRole(user,order.payment.provider==='midtrans' && balance.amount<0?'admin':'partner');
+          balance.reference=cleanText(body.note,'bukti penyelesaian',120);
+          balance.closedAt=new Date().toISOString();
+          balance.closedBy=user.id;
+          await recordActivity(order.shopId,'Penyelesaian selisih dicatat · '+balance.reference,order.id);
+        } else if (body.action==='record-payout') {
+          ensureRole(user,'admin');
+          if(order.payment?.provider!=='midtrans' || order.payment.status!=='Lunas' || order.payout ||
+             !['Selesai','Sudah diserahkan'].includes(order.status) || (order.balance && !order.balance.closedAt))
+            fail(409,'Pesanan belum siap untuk pencatatan pencairan.');
+          const gross=order.payment.amount+Math.min(0,order.balance?.amount||0);
+          const amount=body.amount;
+          if(!Number.isSafeInteger(amount) || amount<=0 || amount>gross) fail(422,'Periksa nominal transfer ke mitra.');
+          order.payout={gross,amount,reference:cleanText(body.note,'referensi transfer',120),at:new Date().toISOString(),by:user.id};
+          await recordActivity(order.shopId,'Pencairan ke mitra dicatat · '+order.payout.reference,order.id);
         } else if (body.action === 'transferred') {
           ensureRole(user,'customer');
-          if(order.payment?.status!=='Menunggu transfer') fail(409,'Tagihan tidak menunggu transfer.');
+          if(order.payment?.provider==='midtrans' || order.payment?.status!=='Menunggu transfer') fail(409,'Tagihan tidak menunggu transfer.');
           order.payment.status='Menunggu verifikasi';
+          delete order.payment.reviewNote;
           order.payment.reportedAt=new Date().toISOString();
           if(order.prepaid) order.status='Menunggu konfirmasi';
         } else if (body.action === 'verify-transfer') {
@@ -278,6 +327,11 @@ async function route(client, req, reply, segments, body, demo) {
         } else {
           if(order.prepaid && order.payment?.status!=='Lunas') fail(409,'Verifikasi pembayaran terlebih dahulu.');
           changeOrder(order, user, body);
+          if (order.payment?.status==='Lunas' && ['approve','reject'].includes(body.action)) {
+            const amount=(body.action==='reject'?0:order.total)-order.payment.amount;
+            if(amount) order.balance={amount,openedAt:new Date().toISOString()};
+            else delete order.balance;
+          }
         }
         await query('UPDATE orders SET doc=$1 WHERE id=$2', JSON.stringify(order), id);
         return order;
@@ -289,7 +343,14 @@ async function route(client, req, reply, segments, body, demo) {
 
 
 
-export function createApi({pool, demo = false, logger = false}) {
+function configuredGateway(demo) {
+  const mode = process.env.MIDTRANS_MODE || 'sandbox';
+  if (!['sandbox','production'].includes(mode)) throw new Error('MIDTRANS_MODE harus sandbox atau production.');
+  if (mode === 'production' && demo) throw new Error('QRIS produksi memerlukan mode demo nonaktif.');
+  return midtrans(process.env.MIDTRANS_SERVER_KEY, mode === 'production');
+}
+
+export function createApi({pool, demo = false, logger = false, gateway = configuredGateway(demo)}) {
   const app = Fastify({logger, bodyLimit:3 * 1024 * 1024});
   app.addHook('onClose', async () => pool.end());
   app.setErrorHandler((err, req, reply) => {
@@ -310,7 +371,7 @@ export function createApi({pool, demo = false, logger = false}) {
       const segments = req.params['*'].split('/').filter(Boolean);
       const body = req.body ?? {};
       if (typeof body !== 'object' || Array.isArray(body)) fail(400,'Data JSON tidak valid.');
-      const handle = client => route(client,req,reply,segments,body,demo);
+      const handle = client => route(client,req,reply,segments,body,demo,gateway);
       return req.method === 'GET' ? handle(pool) : transaction(pool,handle);
     }
   });

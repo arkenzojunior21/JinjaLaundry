@@ -1,3 +1,4 @@
+import type {Balance,Payout} from './api';
 import {SalesReport} from './SalesReport';
 import {banks,TransferDetails,type Payment,type Destination} from './Banks';
 import { Store, ReceiptText, ClipboardList, Scale, Tags, History, ChartNoAxesColumn, MapPinned, WashingMachine} from "lucide-react";
@@ -7,12 +8,12 @@ import "./staff.css";
 
 type User = { role: string; shopId?: string | null; name?: string; id?: string };
 type Service = { id: string; name: string; unit: "kg" | "pcs"; price: number; eta: string; available: boolean };
-type Shop = { qris?:string; accounts?:Destination[];
+type Shop = { automaticQris?:boolean; qris?:string; accounts?:Destination[];
   id: string; name: string; area: string; address: string; hours: string; photo: string;
   active: boolean; services: Service[];
 };
 type Line = { serviceId: string; name: string; unit: "kg" | "pcs"; price: number; quantity: number };
-type Order = { prepaid?:boolean; payment?:Payment;reservation?:{contact:string;phone:string;note:string};
+type Order = { balance?:Balance;payout?:Payout; prepaid?:boolean; payment?:Payment;reservation?:{contact:string;phone:string;note:string};
   id: string; shopId: string; shopName: string; customerName: string; status: string; createdAt: string;
   items: Line[]; estimatedTotal: number; total: number; reason: string;
   weightStatus: "none" | "pending" | "approved" | "declined"; actualQuantities: Record<string, number>;
@@ -217,6 +218,21 @@ function OrderCard({ order, admin, busy, save }: { order: Order; admin: boolean;
     {order.payment?.reportedAt&&<small>Transfer dilaporkan {dateFormat.format(new Date(order.payment.reportedAt))} WIB</small>}
     {order.payment&&<TransferDetails payment={order.payment}/>}
     {!admin&&order.payment?.status==='Menunggu verifikasi'&&<button disabled={busy} onClick={()=>{if(confirm('Sudah memastikan dana masuk lewat mutasi rekening?'))void action('verify-transfer','Pembayaran terverifikasi.')}}>Verifikasi dana masuk</button>}
+    {order.payment?.status==='Menunggu verifikasi'&&!admin&&!order.payment.provider&&<form className="staff-form" onSubmit={e=>{
+      e.preventDefault();void action('review-transfer','Pelanggan dapat membaca alasan di nota.',{note:new FormData(e.currentTarget).get('note')});
+    }}><label>Alasan jika transfer belum cocok<input name="note" required maxLength={240}/></label><button disabled={busy}>Minta pemeriksaan ulang</button></form>}
+    {order.balance&&<section><strong>{order.balance.amount<0?'Pengembalian dana':'Tambahan pembayaran'} · {rupiah(Math.abs(order.balance.amount))}</strong>
+      {order.balance.closedAt?<p>Diselesaikan · {order.balance.reference}</p>:<><p>Menunggu penyelesaian</p>
+      {admin===(order.payment?.provider==='midtrans' && order.balance.amount<0)&&<form className="staff-form" onSubmit={e=>{
+        e.preventDefault();void action('record-settlement','Penyelesaian tercatat.',{amount:order.balance!.amount,note:new FormData(e.currentTarget).get('note')});
+      }}><label>Referensi setelah dana diserahkan<input required name="note" maxLength={120}/></label><button disabled={busy}>Catat penyelesaian</button></form>}</>}</section>}
+    {order.payment?.provider==='midtrans'&&order.payment.status==='Lunas'&&<section><strong>Pencairan mitra</strong>
+      {order.payout?<p>{rupiah(order.payout.amount)} · {order.payout.reference}</p>:<p>Dana diterima merchant JINJA. Pencairan belum tercatat.</p>}
+      {admin&&!order.payout&&['Selesai','Sudah diserahkan'].includes(order.status)&&(!order.balance||order.balance.closedAt)&&<form className="staff-form" onSubmit={e=>{
+        e.preventDefault();const form=new FormData(e.currentTarget);void action('record-payout','Transfer ke mitra tercatat.',{amount:Number(form.get('amount')),note:form.get('note')});
+      }}><label>Nominal yang sudah ditransfer<input required name="amount" type="number" min="1" max={order.payment.amount+Math.min(0,order.balance?.amount||0)}/></label>
+      <label>Referensi transfer<input required name="note" maxLength={120}/></label><button disabled={busy}>Catat pencairan</button></form>}</section>}
+    {!admin&&order.status==='Siap diambil'&&<button disabled={busy} onClick={()=>{if(confirm('Cucian sudah diserahkan kepada pelanggan?'))void action('handover','Serah terima tercatat.')}}>Catat serah terima</button>}
     <ul className="staff-order-items">
       {order.items.map(item => <li key={item.serviceId}>
         <div><strong>{item.name}</strong><small>{item.quantity} {unitLabel(item.unit)} × {rupiah(item.price)}</small>
@@ -231,9 +247,8 @@ function OrderCard({ order, admin, busy, save }: { order: Order; admin: boolean;
     {order.weightStatus === "pending" && <p className="staff-callout">Menunggu persetujuan pelanggan atas perubahan total.</p>}
     {order.weightStatus === "declined" && <p className="staff-callout">Pelanggan menolak perubahan total. Periksa kembali berat aktual.</p>}
 
-    {!admin && !order.prepaid && order.status === "Menunggu konfirmasi" && <>
-      <div className="staff-actions"><button className="staff-primary" disabled={busy}
-        onClick={() => void action("accept", "Pesanan diterima.")}>Terima pesanan</button>
+    {!admin && ((order.status==="Diterima" && order.weightStatus==="declined") || (!order.prepaid && order.status === "Menunggu konfirmasi")) && <>
+      <div className="staff-actions">{order.status==="Menunggu konfirmasi"&&<button className="staff-primary" disabled={busy} onClick={() => void action("accept", "Pesanan diterima.")}>Terima pesanan</button>}
         <button className="staff-danger" disabled={busy} onClick={() => setRejecting(!rejecting)}>Tolak pesanan</button></div>
       {rejecting && <form className="staff-form" onSubmit={event => {
         event.preventDefault(); if (reason.trim()) void action("reject", "Alasan penolakan sudah disimpan.", { reason: reason.trim() });
@@ -242,7 +257,7 @@ function OrderCard({ order, admin, busy, save }: { order: Order; admin: boolean;
           <button type="button" className="staff-secondary" disabled={busy} onClick={() => setRejecting(false)}>Batal</button></div></form>}
     </>}
     {!admin && order.status === "Diterima" && <>
-      {weighted.length > 0 && order.weightStatus !== "pending" && <form className="staff-form" onSubmit={event => {
+      {needsWeighing && order.weightStatus !== "pending" && <form className="staff-form" onSubmit={event => {
         event.preventDefault();
         void action("weigh", "Berat aktual sudah disimpan.", {
           actualQuantities: Object.fromEntries(weighted.map(item => [item.serviceId, Number(weights[item.serviceId])]))
@@ -256,7 +271,7 @@ function OrderCard({ order, admin, busy, save }: { order: Order; admin: boolean;
         onClick={() => void action("process", "Pesanan mulai diproses.")}>Mulai proses</button>
     </>}
     {!admin && order.status === "Diproses" && <button className="staff-primary" disabled={busy}
-      onClick={() => void action("finish", "Pesanan sudah selesai.")}>Tandai selesai</button>}
+      onClick={() => void action("finish", "Pesanan sudah selesai.")}>Siap diambil</button>}
   </article>;
 }
 
@@ -269,7 +284,7 @@ function OrderList({ orders, admin, busy, save }: { orders: Order[]; admin: bool
     <div className="staff-grid"><Field label="Cari pesanan"><input type="search" value={query} placeholder={admin ? "Nomor pesanan atau toko" : "Nomor pesanan atau pelanggan"}
       onChange={event => setQuery(event.target.value)}/></Field>
       <Field label="Status pesanan"><select value={filter} onChange={event => setFilter(event.target.value)}>
-        {["Semua", "Menunggu pembayaran","Menunggu konfirmasi","Diterima","Diproses","Selesai","Ditolak"].map(s => <option key={s}>{s}</option>)}
+        {["Semua", "Menunggu pembayaran","Menunggu konfirmasi","Diterima","Diproses","Siap diambil","Sudah diserahkan","Selesai","Ditolak"].map(s => <option key={s}>{s}</option>)}
       </select></Field></div>
     {results.map(order => <OrderCard key={order.id} order={order} admin={admin} busy={busy} save={save}/>)}
     {!results.length && <Empty title={orders.length ? "Pesanan tidak ditemukan" : "Belum ada pesanan"}>
@@ -290,7 +305,7 @@ function Partners({ shops, busy, save }: { shops: Shop[]; busy: boolean; save: M
           <div><h3>{shop.name}</h3><p className="staff-muted">{shop.area} · Surabaya</p></div></div>
         <Badge value={shop.active ? "Aktif" : "Nonaktif"}/>
       </div>
-      {!shop.accounts?.length&&!shop.qris&&<small>Rekening atau QRIS belum diatur</small>}
+      {!shop.accounts?.length&&!shop.qris&&!shop.automaticQris&&<small>Rekening atau QRIS belum diatur</small>}
       {!shop.services.some(s=>s.available)&&<small>Belum ada layanan tersedia</small>}
       <div className="staff-row"><p className="staff-muted">{shop.address}</p>
         <button className="staff-secondary" disabled={busy} onClick={() => setSelected(shop.id)}>{shop.active ? "Nonaktifkan" : "Aktifkan"} toko</button></div>
@@ -366,7 +381,7 @@ function Workspace({ user, onChange }: { user: User; onChange?: () => void }) {
     ? [["Mitra laundry", Store], ["Pesanan", ClipboardList], ["Rekap toko", ChartNoAxesColumn], ["Log aktivitas", ClipboardList], ["Pembayaran", ReceiptText], ["Laporan penjualan", ChartNoAxesColumn], ["Riwayat", History]] as const
     : [["Pesanan", ClipboardList], ["Meja timbang", Scale], ["Layanan dan harga", Tags], ["Toko saya", Store], ["Pembayaran", ReceiptText], ["Laporan penjualan", ChartNoAxesColumn], ["Riwayat", History]] as const;
   const weighing = data?.orders.filter(order => order.status === "Diterima" && order.items.some(item => item.unit === "kg")) ?? [];
-  const history = data?.orders.filter(order => ["Selesai", "Ditolak"].includes(order.status)) ?? [];
+  const history = data?.orders.filter(order => ["Selesai","Sudah diserahkan", "Ditolak"].includes(order.status)) ?? [];
   return <section className="staff" data-role={admin ? "admin" : "mitra"}>
     <header className="staff-hero"><div>
       <span className="staff-role">{admin ? "Super Admin" : "Ruang Mitra"}</span>
@@ -398,7 +413,7 @@ function Workspace({ user, onChange }: { user: User; onChange?: () => void }) {
         <h2>Rekap toko</h2>
         <div className="shop-ledger">{data.shops.map(store => {
           const orders = data.orders.filter(order => order.shopId === store.id);
-          const completed = orders.filter(order => order.status === "Selesai");
+          const completed = orders.filter(order => ["Sudah diserahkan","Selesai"].includes(order.status));
           return <article key={store.id}><img src={store.photo} alt=""/><div><h3>{store.name}</h3><small>{store.area}</small></div>
             <dl><dt>Pesanan</dt><dd>{orders.length}</dd><dt>Selesai</dt><dd>{completed.length}</dd></dl>
           </article>;

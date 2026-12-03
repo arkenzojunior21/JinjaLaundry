@@ -14,7 +14,7 @@ export function Reservation({demoMode,storefront,shops,user,login,draft,update}:
  const services=shop?.services.filter(s=>s.available)||[];
  const cart=services.filter(s=>draft.amounts[s.id]>0);
  const total=cart.reduce((sum,s)=>sum+Math.round(s.price*draft.amounts[s.id]),0);
- const acceptsPayment=!!shop&&(!!shop.accounts?.length||!!shop.qris||(demoMode&&/^[1-8]$/.test(shop.id)));
+ const acceptsPayment=!!shop&&(!!shop.accounts?.length||!!shop.qris||!!shop.automaticQris||(demoMode&&/^[1-8]$/.test(shop.id)));
  function edit(patch:Partial<Draft>){update({...draft,...patch,requestId:crypto.randomUUID()});setError('')}
  async function advance(){
    if(!acceptsPayment){setError('Pilih toko yang sudah menyediakan pembayaran.');return}

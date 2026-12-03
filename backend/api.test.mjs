@@ -86,6 +86,7 @@ test('isolasi toko, foto, transaksi pesanan, penimbangan dan penyimpanan setelah
   assert.equal((await action(customer,{action:'approve',proposedTotal:Math.round(2.75*item.price)})).total, Math.round(2.75*item.price));
   await action(partner1,{action:'process'});
   await action(partner1,{action:'finish'});
+  await action(partner1,{action:'handover'});
   const report = await request('GET','/reports/sales?days=7',partner1);
   assert.equal(report.length,7);
   assert.equal(report.reduce((n,day)=>n+day.amount,0),order.total);
@@ -107,7 +108,7 @@ test('isolasi toko, foto, transaksi pesanan, penimbangan dan penyimpanan setelah
   await request('POST','/orders',customer,{...cart,requestId:'nonaktif'},409);
   await stop();
   await start();
-  assert.equal((await request('GET',detail,customer)).status,'Selesai');
+  assert.equal((await request('GET',detail,customer)).status,'Sudah diserahkan');
   assert.equal((await request('GET','/shops/1',partner1)).active,false);
   const account = {bank:'BNI',number:'1234567890',holder:'Pemilik'};
   await request('PATCH','/shops/1',partner1,{account,qris:'https://example.com/merchant'});

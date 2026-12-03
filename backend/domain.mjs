@@ -85,6 +85,7 @@ export function changeOrder(order, user, body) {
       order.reason = cleanText(body.reason, 'alasan penolakan', 500);
       break;
     case 'weigh': {
+      if (order.weightStatus === 'approved' || order.weightStatus === 'pending') invalid();
       if (order.status !== 'Diterima' || !kgLines.length) invalid();
       const weights = body.actualQuantities;
       if (!weights || Object.keys(weights).length !== kgLines.length) fail(422, 'Isi berat aktual untuk setiap layanan kiloan.');
@@ -108,9 +109,16 @@ export function changeOrder(order, user, body) {
       if (order.status !== 'Diterima' || (kgLines.length && order.weightStatus !== 'approved')) invalid();
       order.status = 'Diproses';
       break;
+    case 'handover':
+      if (order.status !== 'Siap diambil') invalid();
+      order.status='Sudah diserahkan';
+      order.handedAt=new Date().toISOString();
+      order.handedBy=user.id;
+      break;
     case 'finish':
       if (order.status !== 'Diproses') invalid();
-      order.status = 'Selesai';
+      order.status = 'Siap diambil';
+      order.readyAt=new Date().toISOString();
       break;
     default:
       fail(422, 'Tindakan pesanan tidak dikenal.');

@@ -10,7 +10,7 @@
     "preview": "vite preview --config frontend/vite.config.mjs",
     "demo:orders": "node --env-file-if-exists=.env backend/seed-demo-orders.mjs",
     "db:import": "node --env-file-if-exists=.env backend/import-sqlite.mjs",
-    "test": "node --env-file-if-exists=.env --test backend/api.test.mjs",
+    "test": "node --env-file-if-exists=.env --test backend/api.test.mjs backend/midtrans.test.mjs",
     "test:browser": "node --env-file-if-exists=.env frontend/tests/run.mjs",
     "admin:create": "node --env-file-if-exists=.env backend/create-admin.mjs",
     "db:backup": "node --env-file-if-exists=.env backend/backup.mjs"

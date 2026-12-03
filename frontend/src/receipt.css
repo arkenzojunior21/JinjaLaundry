@@ -1,0 +1,8 @@
+.receipt.panel {width:min(100%,640px);margin:clamp(16px,4vw,54px) auto;padding:clamp(20px,4vw,40px);border:1px solid #ccdad5;border-radius:18px;background:#fff;box-shadow:0 10px 36px #183e3510;color:#1d3832}
+.receipt.panel header {display:flex;align-items:center;gap:14px;padding-bottom:18px;border-bottom:1px solid #dce5df}
+.receipt.panel h1 {font-size:clamp(1.7rem,5vw,2.4rem);letter-spacing:-.035em;margin:0}
+.receipt.panel .payment-outcome {background:#edf5f1;border:0;border-radius:12px;padding:20px}
+.receipt.panel .line,.receipt-meta {font-variant-numeric:tabular-nums}
+.receipt-meta {color:#52655f;font-size:.91rem;overflow-wrap:anywhere}
+.receipt.panel .transfer-details img {display:block;width:min(230px,100%);height:auto;margin:15px auto}
+@media print {.receipt.panel {width:100%;box-shadow:none;margin:0;border:none}.receipt-actions {display:none}}

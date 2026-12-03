@@ -61,3 +61,11 @@ Pada mesin Windows proyek ini, jika cluster lokal berhenti, jalankan `pg_ctl -D 
 - [Rancangan arsitektur](architecture-planning/SYSTEM_ARCHITECTURE.md)
 - [Strategi deployment](architecture-planning/DEPLOYMENT_STRATEGY.md)
 - [Roadmap awal rekonstruksi](architecture-planning/IMPLEMENTATION_ROADMAP.md)
+
+### QRIS dengan merchant pusat JINJA
+
+Simpan `MIDTRANS_SERVER_KEY` merchant di environment privat backend. Gunakan `MIDTRANS_MODE=sandbox` untuk pengujian dan arahkan **Payment Notification URL** di dashboard Midtrans ke `https://DOMAIN-JINJA/api/midtrans/notification`. Untuk transaksi nyata gunakan kredensial merchant produksi, `MIDTRANS_MODE=production`, dan `JINJA_DEMO=0`.
+
+Pelanggan membuka nota melalui Pesanan saya atau tautan nota setelah masuk. Halaman memeriksa status ketika dibuka kembali dan setiap lima detik selama pembayaran berlangsung. Pindai QR pembayaran atau pilih gambar QR dari galeri aplikasi pembayaran yang mendukungnya. Webhook mengonfirmasi pembayaran saat halaman ditutup. Uji sandbox dengan satu pesanan, cocokkan nominal dan referensi di dashboard merchant, lalu buka nota pada perangkat kedua.
+
+Dana QRIS diterima merchant JINJA. Setelah serah terima cucian dan penyelesaian selisih timbang, admin mencatat nominal serta referensi transfer yang telah dilakukan ke mitra. Pencatatan ini tidak mengirim uang. Rekening toko dan QRIS statis menggunakan verifikasi mitra.
