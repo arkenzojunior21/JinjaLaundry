@@ -158,3 +158,8 @@ footer.jinja-footer,body:has(.discovery) footer.jinja-footer{width:100%;display:
   @keyframes basket-lift{0%,100%{translate:0 0;rotate:-2deg}50%{translate:0 -5px;rotate:2deg}}
   @keyframes pin-drop{0%,65%,100%{translate:0 0}80%{translate:0 -4px}}
 }
+
+.pay-summary,.payment-outcome {display:grid;gap:4px;padding:16px 20px;margin:14px 0;background:#eef6ed;border-left:4px solid #286a5c;border-radius:8px;color:#19493f}
+.pay-summary strong,.payment-outcome strong {font-size:clamp(1.25rem,3vw,1.65rem);line-height:1.25}
+.payment-outcome p {margin:4px 0;max-width:56ch}
+.staff-actions button[aria-pressed=true] {background:#245b50;color:white}

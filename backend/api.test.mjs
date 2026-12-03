@@ -58,6 +58,7 @@ test('isolasi toko, foto, transaksi pesanan, penimbangan dan penyimpanan setelah
   assert.deepEqual(after.slice(1), shops.slice(1));
   const item = store.services[0];
   const cart = { shopId: store.id, requestId: 'uji-pesanan', items: [{serviceId:item.id, quantity:2.5}] };
+  await request('POST','/orders',customer,{...cart,expectedTotal:1},409);
   const [order,retry] = await Promise.all([1,2].map(()=>request('POST','/orders',customer,cart)));
   assert.equal(retry.id,order.id);
   const detail = '/orders/' + order.id;

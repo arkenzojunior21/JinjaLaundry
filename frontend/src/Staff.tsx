@@ -7,7 +7,7 @@ import "./staff.css";
 
 type User = { role: string; shopId?: string | null; name?: string; id?: string };
 type Service = { id: string; name: string; unit: "kg" | "pcs"; price: number; eta: string; available: boolean };
-type Shop = { accounts?:Destination[];
+type Shop = { qris?:string; accounts?:Destination[];
   id: string; name: string; area: string; address: string; hours: string; photo: string;
   active: boolean; services: Service[];
 };
@@ -184,6 +184,7 @@ function OrderCard({ order, admin, busy, save }: { order: Order; admin: boolean;
     <p><strong>{order.customerName}</strong>{admin && <> · {order.shopName}</>}</p>
     {!Number.isNaN(date.getTime()) && <small className="staff-muted">{dateFormat.format(date)} WIB</small>}
     {order.reservation&&<p>{order.reservation.contact} · {order.reservation.phone}<br/>{order.reservation.note}</p>}
+    {order.payment?.reportedAt&&<small>Transfer dilaporkan {dateFormat.format(new Date(order.payment.reportedAt))} WIB</small>}
     {order.payment&&<TransferDetails payment={order.payment}/>}
     {!admin&&order.payment?.status==='Menunggu verifikasi'&&<button disabled={busy} onClick={()=>{if(confirm('Sudah memastikan dana masuk lewat mutasi rekening?'))void action('verify-transfer','Pembayaran terverifikasi.')}}>Verifikasi dana masuk</button>}
     <ul className="staff-order-items">
@@ -259,6 +260,8 @@ function Partners({ shops, busy, save }: { shops: Shop[]; busy: boolean; save: M
           <div><h3>{shop.name}</h3><p className="staff-muted">{shop.area} · Surabaya</p></div></div>
         <Badge value={shop.active ? "Aktif" : "Nonaktif"}/>
       </div>
+      {!shop.accounts?.length&&!shop.qris&&<small>Rekening atau QRIS belum diatur</small>}
+      {!shop.services.some(s=>s.available)&&<small>Belum ada layanan tersedia</small>}
       <div className="staff-row"><p className="staff-muted">{shop.address}</p>
         <button className="staff-secondary" disabled={busy} onClick={() => setSelected(shop.id)}>{shop.active ? "Nonaktifkan" : "Aktifkan"} toko</button></div>
       {selected === shop.id && <div className="staff-callout staff-column">
@@ -278,6 +281,7 @@ export default function Staff({ user, onChange }: { user: User; onChange?: () =>
 
 function Workspace({ user, onChange }: { user: User; onChange?: () => void }) {
   const admin = user.role === "admin";
+  const [pendingOnly,setPendingOnly]=useState(true);
   const [tab, setTab] = useState(admin ? "Mitra laundry" : "Pesanan");
   const [data, setData] = useState<{ shops: Shop[]; orders: Order[] } | null>(null);
   const [notice, setNotice] = useState<{ error: boolean; text: string } | null>(null);
@@ -324,7 +328,10 @@ function Workspace({ user, onChange }: { user: User; onChange?: () => void }) {
     finally { running.current = false; setBusy(false); }
   };
   const shop = data?.shops.find(s => s.id === user.shopId);
-  const pending = data?.orders.filter(o => o.status === "Menunggu konfirmasi").length ?? 0;
+  const payments = (data?.orders || []).filter(o=>o.payment);
+  const waiting = payments.filter(o=>o.payment?.status==='Menunggu verifikasi').sort((a,b)=>
+    (a.payment?.reportedAt || a.createdAt).localeCompare(b.payment?.reportedAt || b.createdAt));
+  const openPayments=()=>{setPendingOnly(true);setTab("Pembayaran")};
   const sections = admin
     ? [["Mitra laundry", Store], ["Pesanan", ClipboardList], ["Rekap toko", ChartNoAxesColumn], ["Pembayaran", ReceiptText], ["Laporan penjualan", ChartNoAxesColumn], ["Riwayat", History]] as const
     : [["Pesanan", ClipboardList], ["Meja timbang", Scale], ["Layanan dan harga", Tags], ["Toko saya", Store], ["Pembayaran", ReceiptText], ["Laporan penjualan", ChartNoAxesColumn], ["Riwayat", History]] as const;
@@ -335,8 +342,8 @@ function Workspace({ user, onChange }: { user: User; onChange?: () => void }) {
       <span className="staff-role">{admin ? "Super Admin" : "Ruang Mitra"}</span>
       <h1>{admin ? "Mitra Surabaya" : shop?.name || "Toko saya"}</h1>
       {data && <div className="staff-stats">{admin ? <>
-        <span>{data.shops.filter(s => s.active).length} mitra aktif</span><span>{data.orders.length} pesanan</span></> :
-        <><span>{shop?.area || "Surabaya"}</span><span>{pending} menunggu konfirmasi</span></>}</div>}
+        <span>{data.shops.filter(s => s.active).length} mitra aktif</span><button onClick={openPayments}>Transfer menunggu ({waiting.length})</button></> :
+        <><span>{shop?.area || "Surabaya"}</span><button onClick={openPayments}>Periksa transfer ({waiting.length})</button></>}</div>}
     </div><div className="staff-emblem" aria-hidden="true">
       {admin ? <MapPinned/> : <WashingMachine/>}
       <span>{admin ? "SBY" : "JINJA"}</span>
@@ -351,8 +358,10 @@ function Workspace({ user, onChange }: { user: User; onChange?: () => void }) {
       }}>Coba lagi</button>)}
       {data && tab === "Laporan penjualan" && <SalesReport shops={admin?data.shops:undefined}/>}
       {data && tab === "Pembayaran" && <section className="staff-column"><h2>Pembayaran</h2>
-        {data.orders.filter(order=>order.payment).map(order=><OrderCard key={order.id} order={order} admin={admin} busy={busy} save={guardedSave}/>)}
-        {!data.orders.some(order=>order.payment)&&<Empty title="Belum ada tagihan transfer">Tagihan muncul setelah pelanggan memilih rekening pembayaran.</Empty>}
+        <div className="staff-actions"><button aria-pressed={pendingOnly} onClick={()=>setPendingOnly(true)}>Perlu verifikasi ({waiting.length})</button><button aria-pressed={!pendingOnly} onClick={()=>setPendingOnly(false)}>Semua pembayaran</button></div>
+        {pendingOnly && !waiting.length && <Empty title="Semua transfer sudah diperiksa">Konfirmasi baru dari pelanggan akan muncul di sini.</Empty>}
+        {(pendingOnly?waiting:payments).map(order=><OrderCard key={order.id} order={order} admin={admin} busy={busy} save={guardedSave}/>)}
+        {!pendingOnly&&!payments.length&&<Empty title="Belum ada tagihan transfer">Tagihan muncul setelah pelanggan memilih rekening pembayaran.</Empty>}
       </section>}
       {data && tab === "Rekap toko" && admin && <section className="staff-column">
         <h2>Rekap toko</h2>

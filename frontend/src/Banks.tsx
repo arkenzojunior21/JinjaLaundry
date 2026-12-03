@@ -1,7 +1,7 @@
 export const banks = ['BNI','BCA','Mandiri'] as const;
 export type Bank = typeof banks[number];
 export type Destination = {bank:Bank;holder:string;number:string};
-export type Payment = Omit<Destination,"bank"> & {bank:Bank|"QRIS";qr?:string;demo?:boolean} & {verifiedAt?:string;status:'Menunggu transfer'|'Menunggu verifikasi'|'Lunas';amount:number};
+export type Payment = Omit<Destination,"bank"> & {bank:Bank|"QRIS";qr?:string;demo?:boolean} & {reportedAt?:string;verifiedAt?:string;status:'Menunggu transfer'|'Menunggu verifikasi'|'Lunas';amount:number};
 export function BankLogos(){
  return <div className="bank-logos" aria-label="Pilihan bank">{banks.map(bank=><span key={bank}><img src={'/images/bank-'+bank.toLowerCase()+'.svg'} alt={bank}/></span>)}</div>
 }

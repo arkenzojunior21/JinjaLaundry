@@ -40,6 +40,8 @@ try{
  await page.getByRole('button',{name:'QRIS',exact:true}).click();
  await page.getByRole('button',{name:'Simulasikan pembayaran'}).click();
  await page.getByRole('heading',{name:'Nota pesanan'}).waitFor();
+ await page.getByText('Toko sedang memeriksa transfermu').waitFor();
+ const receiptUrl=page.url();
  await page.getByText('Menunggu konfirmasi',{exact:true}).first().waitFor();
  await page.getByLabel('Keluar dari akun').click();
  async function login(account){
@@ -47,6 +49,11 @@ try{
  await confirmLogin(account);
  }
  await login('mitra1');
+ await page.getByRole('button',{name:'Periksa transfer (1)',exact:true}).click();
+ await page.getByText(/Transfer dilaporkan/).waitFor();
+ page.once('dialog',dialog=>dialog.accept());
+ await page.getByRole('button',{name:'Verifikasi dana masuk'}).click();
+ await page.getByText('Semua transfer sudah diperiksa').waitFor();
  await page.getByRole('button',{name:'Toko saya',exact:true}).click();
  await page.locator('input[type=file]').setInputFiles('frontend/public/images/shop-8.webp');
  await page.getByRole('button',{name:'Simpan foto'}).click();
@@ -61,6 +68,10 @@ try{
  await page.locator('.mapcard').click();
  await page.locator('.shop-booking').waitFor();
  assert.equal(await page.locator('.booking-photo').getAttribute('src'),updated);
+ await login('pelanggan');
+ await page.goto(receiptUrl);
+ await page.getByText(/Pembayaran Rp.*sudah terverifikasi/).waitFor();
+ await page.getByLabel('Keluar dari akun').click();
  await login('admin');
  await page.getByRole('heading',{name:'Mitra laundry',exact:true}).waitFor();
  assert.deepEqual(errors,[]);

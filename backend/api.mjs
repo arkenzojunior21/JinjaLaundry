@@ -211,7 +211,12 @@ async function route(client, req, reply, segments, body, demo) {
         if (body.shopId !== existing.shopId || !sameItems) fail(409, 'Identitas permintaan sudah digunakan untuk pesanan lain.');
         return existing;
       }
-      const order = makeOrder(user, await getShop(cleanText(body.shopId, 'toko')), body);
+      const shop = await getShop(cleanText(body.shopId, 'toko'));
+      const order = makeOrder(user, shop, body);
+      if (!shop.accounts?.length && !shop.qris && !(demo && /^[1-8]$/.test(shop.id)))
+        fail(409,'Toko belum menyiapkan pembayaran. Silakan pilih toko lain.');
+      if (body.expectedTotal !== undefined && body.expectedTotal !== order.total)
+        fail(409,'Harga berubah. Muat ulang untuk memeriksa total terbaru.');
       order.prepaid = true;
       order.status = 'Menunggu pembayaran';
       await query('INSERT INTO orders(id,shop_id,customer_id,request_id,doc) VALUES ($1,$2,$3,$4,$5)', order.id, order.shopId, user.id, key, JSON.stringify(order));
@@ -236,6 +241,7 @@ async function route(client, req, reply, segments, body, demo) {
           ensureRole(user,'customer');
           if(order.payment?.status!=='Menunggu transfer') fail(409,'Tagihan tidak menunggu transfer.');
           order.payment.status='Menunggu verifikasi';
+          order.payment.reportedAt=new Date().toISOString();
           if(order.prepaid) order.status='Menunggu konfirmasi';
         } else if (body.action === 'verify-transfer') {
           ensureRole(user,'partner');

@@ -13,13 +13,13 @@ export function Receipt({id,shops,demoMode}:{demoMode:boolean;id:string;shops:Sh
    return ()=>{active=false;window.removeEventListener('focus',refresh)};
  },[path]);
  useEffect(()=>{
-   if(order?.status!=='Menunggu konfirmasi')return;
+   if(order?.payment?.status!=='Menunggu verifikasi')return;
    let active=true;
    const timer=window.setInterval(()=>{
      if(!document.hidden)void api<Order>(path).then(updated=>{if(active)setOrder(updated)}).catch(()=>{});
    },5000);
    return ()=>{active=false;window.clearInterval(timer)};
- },[path,order?.status]);
+ },[path,order?.payment?.status]);
  async function act(action:string,bank?:string){
    setBusy(true);setError('');
    try{setOrder(await api<Order>(path+'/action','POST',{action,bank}))}catch(e){setError(errorText(e))}finally{setBusy(false)}
@@ -34,6 +34,11 @@ export function Receipt({id,shops,demoMode}:{demoMode:boolean;id:string;shops:Sh
  const paid=order.payment?.status==='Lunas'?order.payment.amount:0;
  return <section className="receipt panel">
  <header><img width="44" src="/images/jinja-mark.svg" alt="JINJA"/><div><h1>{paying?'Pembayaran':'Nota pesanan'}</h1><strong>{order.shopName}</strong></div></header>
+ <div className="payment-outcome" role="status">
+   {order.payment?.status==='Menunggu verifikasi'?<><strong>Toko sedang memeriksa transfermu</strong><p>Konfirmasi sudah terkirim. Simpan nota ini dan tunggu hasil verifikasi. Kamu tidak perlu membayar lagi.</p></>:
+    order.payment?.status==='Lunas'?<><strong>Pembayaran {rupiah(order.payment.amount)} sudah terverifikasi</strong><p>Pantau progres cucian melalui Pesanan saya.</p></>:
+    <><span>{order.payment?'Jumlah transfer':'Bayar sekarang'}</span><strong>{rupiah(order.payment?.amount??order.total)}</strong></>}
+ </div>
  <p>{order.id} · {new Date(order.createdAt).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})} WIB<br/>{order.customerName}</p>
  {order.items.map(item=><div className="line" key={item.serviceId}><span>{item.name}<small>{item.quantity} {item.unit} × {rupiah(item.price)}</small></span><b>{rupiah(Math.round(item.quantity*item.price))}</b></div>)}
  <div className="line"><strong>Total awal</strong><b>{rupiah(order.estimatedTotal)}</b></div>
