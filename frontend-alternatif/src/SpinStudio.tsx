@@ -1,5 +1,5 @@
 import {useEffect,useState} from 'react';
-import {Pause,Play,Shirt,Footprints,Sparkles} from 'lucide-react';
+import {Pause,Play} from 'lucide-react';
 import './spin-studio.css';
 import {PartnerPreview} from './PartnerPreview';
 
@@ -13,11 +13,7 @@ export function SpinStudio({shopId}:{shopId?:string}){
   },[]);
   return <section id="putar" className="spin-studio" aria-labelledby="spin-title" data-playing={playing}>
     <div className="spin-left"><div className="spin-stage" aria-hidden="true">
-      <i className="spin-orbit"/><Sparkles className="spin-star"/>
-      <div className="spin-machine">
-        <div className="spin-panel"><b>JINJA</b><i/><em/></div>
-        <div className="spin-window"><div className="spin-load"><Shirt/><Footprints/></div></div>
-      </div>
+      <div className="tide-wheel"/>
     </div>
     <div className="spin-caption"><h2 id="spin-title">Putaran cucian</h2>
       <button type="button" onClick={()=>setPlaying(!playing)}>{playing?<Pause size={18}/>:<Play size={18}/>}

@@ -1,5 +1,5 @@
 import {useState,type FormEvent} from 'react';
-import {Clothesline} from './Clothesline';
+import './auth.css';
 import {api,errorText,type User} from './api';
 
 export function AuthPage({demo,register,partner,merchant,logged}:{demo:boolean;register:boolean;partner:boolean;merchant:boolean;logged:(u:User)=>void}){
@@ -18,7 +18,7 @@ export function AuthPage({demo,register,partner,merchant,logged}:{demo:boolean;r
    } catch(e){setError(errorText(e))} finally{setBusy(false)}
  }
  return <section className="auth-page">
-   <Clothesline/>
+   <aside className="tide-auth-art" aria-hidden="true"><img src="/images/shop-1.webp" alt=""/></aside>
    <form onSubmit={submit}>
      <h1>{merchant?'Daftarkan toko laundry':register?'Daftar akun pelanggan':'Masuk ke JINJA'}</h1>
      <p>{merchant?'Buat akun pemilik dan tentukan lokasi tokomu di peta Surabaya.':register?'Simpan pesananmu dan ikuti progres cucian dari satu akun.':'Masuk untuk melanjutkan ke pesanan atau ruang kerjamu.'}</p>
