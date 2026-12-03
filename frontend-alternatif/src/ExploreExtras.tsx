@@ -1,15 +1,7 @@
 import {BankLogos} from './Banks';
-import {Banknote,MapPin,Scale,ShoppingBag,Quote} from 'lucide-react';
+import {Banknote} from 'lucide-react';
 export const extraLinks=[['keunggulan','Kenapa Jinja?'],['pembayaran','Pembayaran'],['ulasan','Testimoni'],['faq','Pertanyaan umum']] as const;
 
-export function Benefits({onMap}:{onMap:()=>void}){
- const items=[
-  {Icon:MapPin,q:'Cari toko di peta',a:'Buka peta Surabaya, lalu pilih pin untuk melihat toko dan alamatnya.',to:'toko-jinja'},
-  {Icon:Scale,q:'Bandingkan tarif',a:'Bandingkan tarif per kilogram atau per item sebelum memilih mitra.',to:'harga'},
-  {Icon:ShoppingBag,q:'Lacak cucian',a:'Masukkan nomor pesanan dari akunmu untuk melihat progres terbaru.',to:'lacak'}
- ];
- return <section id="keunggulan" className="booking-links"><h2>Sebelum memesan</h2><div>{items.map(({Icon,q,a,to})=><a href={'#'+to} key={q} onClick={to==='toko-jinja'?onMap:undefined}><Icon/><span><strong>{q}</strong><small>{a}</small></span></a>)}</div></section>
-}
 export function PaymentAndReviews({demo}:{demo:boolean}){
  return <><section id="pembayaran" className="explore-info payment"><Banknote aria-hidden="true"/><div><h2>Pembayaran cucian</h2><p>Cek estimasi biaya saat memesan. Untuk cucian kiloan, tinjau total setelah ditimbang. Pilih metode bayar saat checkout.</p><BankLogos/><small>Bayar lewat bank atau QRIS yang disediakan toko. Status pembayaran dapat dilihat di Pesanan saya.</small></div></section>
  {demo&&<section id="ulasan" className="explore-info reviews"><h2>Cerita pelanggan JINJA</h2><p>Contoh ulasan untuk demo marketplace.</p><div>

@@ -2,7 +2,7 @@ import {useEffect,useRef,useState} from 'react';
 import {Menu,X} from 'lucide-react';
 import './explore-nav.css';
 
-const shortcuts=[['layanan','Layanan'],['harga','Harga'],['toko-jinja','Toko'],['kemitraan','Kemitraan'],['lacak','Cek status'],['putar','Putaran']];
+const shortcuts=[['toko-jinja','Toko'],['harga','Tarif'],['lacak','Lacak'],['kemitraan','Untuk mitra']];
 
 export function ExploreNav({route,staff,children}:{children:React.ReactNode;route:string;staff:string|undefined}){
  const [expanded,setExpanded]=useState(false);
@@ -21,7 +21,7 @@ export function ExploreNav({route,staff,children}:{children:React.ReactNode;rout
 }
 
 const revealTargets = [
-  '.linen-copy', '.linen-photo', '.why h2', '.why a', '.garment-gallery li',
+  '.atelier-copy', '.service-index a', '.garment-gallery li',
   '.pricing h2', '.jp-sheet', '.jp-photo', '.order-guide li', '.order-guide figure',
   '.service-shelf', '.directory .sectionhead', '.shopcard', '.jp-benefits article',
   '.jp-partner', '.reviews blockquote', '.payment', '.spin-stage', '#faq details'

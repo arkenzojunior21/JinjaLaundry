@@ -15,7 +15,7 @@ export function SpinStudio({shopId}:{shopId?:string}){
     <div className="spin-left"><div className="washer-housing" aria-hidden="true">
       <div className="washer-controls"><i/><i/></div><div className="washer-glass"><div className="washer-load"/></div>
     </div>
-    <div className="spin-caption"><h2 id="spin-title">Putaran cucian</h2>
+    <div className="spin-caption"><h3 id="spin-title">Putaran cucian</h3>
       <button type="button" onClick={()=>setPlaying(!playing)}>{playing?<Pause size={18}/>:<Play size={18}/>}
         {playing?'Jeda putaran':'Mulai putaran'}</button>
     </div>
