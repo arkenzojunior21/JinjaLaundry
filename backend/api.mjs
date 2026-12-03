@@ -47,6 +47,23 @@ async function route(client, req, reply, segments, body, demo) {
   const updateCookie = (value, seconds) => reply.header('Set-Cookie',
     sessionName + '=' + value + '; HttpOnly; SameSite=Strict; Path=/; Max-Age=' + seconds + (process.env.NODE_ENV === 'production' ? '; Secure' : ''));
 
+  const recordActivity = (shopId, description, orderId = null) => query(
+    'INSERT INTO activity_log(actor_id,shop_id,description,order_id) VALUES ($1,$2,$3,$4)',
+    user.id,shopId,description,orderId
+  );
+  if (collection === 'activity' && segments.length === 1 && method === 'GET') {
+    ensureRole(user,'admin');
+    const before = req.query.before;
+    if (before !== undefined && (typeof before !== 'string' || !/^[1-9][0-9]{0,17}$/.test(before)))
+      fail(422,'Penanda halaman tidak valid.');
+    const rows = await all(`
+      SELECT l.id,l.occurred_at,l.order_id,l.description,a.username,s.doc->>'name' AS shop
+      FROM activity_log l JOIN accounts a ON a.id=l.actor_id JOIN shops s ON s.id=l.shop_id
+      WHERE ($1::bigint IS NULL OR l.id<$1) ORDER BY l.id DESC LIMIT 51
+    `, before ?? null);
+    return {entries:rows.slice(0,50),next:rows.length>50 ? rows[49].id : null};
+  }
+
   if (collection === 'articles' && !resource) {
     if (method === 'GET' && (!id || id === 'manage')) {
       if (id) ensureRole(user, 'admin');
@@ -131,6 +148,7 @@ async function route(client, req, reply, segments, body, demo) {
       if (segments.length === 3 && resource === 'active' && method === 'PATCH') {
         ensureRole(user, 'admin');
         if (typeof body.active !== 'boolean') fail(422, 'Status toko tidak valid.');
+        if (shop.active !== body.active) await recordActivity(id,body.active?'Toko diaktifkan':'Toko dinonaktifkan');
         return saveShop({ ...shop, active: body.active });
       }
       ensureRole(user, 'partner');
@@ -142,12 +160,18 @@ async function route(client, req, reply, segments, body, demo) {
         if (body.qris !== undefined) {
           const address=cleanText(body.qris,'URL gambar QRIS',1500);
           if (!URL.canParse(address) || new URL(address).protocol !== 'https:') fail(422,'Gunakan URL HTTPS gambar QRIS toko.');
+          if (shop.qris !== address) await recordActivity(id,shop.qris?'QRIS diganti':'QRIS ditambahkan');
           shop.qris=address;
         }
         if (body.account !== undefined) {
           const {bank,number,holder} = body.account || {};
           if (!['BNI','BCA','Mandiri'].includes(bank) || !/^\d{8,20}$/.test(String(number))) fail(422,'Periksa bank dan nomor rekening.');
-          shop.accounts = [...(shop.accounts || []).filter(a=>a.bank!==bank),{bank,number:String(number),holder:cleanText(holder,'nama pemilik rekening',100)}];
+          const account = {bank,number:String(number),holder:cleanText(holder,'nama pemilik rekening',100)};
+          const prior = shop.accounts?.find(a=>a.bank===bank);
+          if (prior?.number !== account.number || prior?.holder !== account.holder) {
+            await recordActivity(id,'Rekening '+bank+(prior?' diganti':' ditambahkan')+' · akhir '+account.number.slice(-4));
+          }
+          shop.accounts = [...(shop.accounts || []).filter(a=>a.bank!==bank),account];
         }
         if (body.photo !== undefined) {
           const photo = readPhoto(body.photo);
@@ -247,6 +271,7 @@ async function route(client, req, reply, segments, body, demo) {
           ensureRole(user,'partner');
           if(order.payment?.status!=='Menunggu verifikasi') fail(409,'Belum ada konfirmasi transfer pelanggan.');
           order.payment.status='Lunas';
+          await recordActivity(order.shopId,'Pembayaran '+order.payment.bank+' diverifikasi · Rp'+order.payment.amount.toLocaleString('id-ID'),order.id);
           order.payment.verifiedBy=user.id;
           order.payment.verifiedAt=new Date().toISOString();
           if(order.prepaid) order.status='Diterima';

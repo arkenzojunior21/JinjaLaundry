@@ -74,6 +74,8 @@ try{
  await page.getByLabel('Keluar dari akun').click();
  await login('admin');
  await page.getByRole('heading',{name:'Mitra laundry',exact:true}).waitFor();
+ await page.getByRole('button',{name:'Log aktivitas',exact:true}).click();
+ await page.getByText(/Pembayaran QRIS diverifikasi/).waitFor();
  assert.deepEqual(errors,[]);
  console.log('PASS: directory, map, checkout, customer history, partner photo, admin on mobile.');
 }finally{await browser.close()}

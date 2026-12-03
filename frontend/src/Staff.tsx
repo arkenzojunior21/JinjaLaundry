@@ -36,6 +36,36 @@ async function request<T>(path: string, method = "GET", body?: object): Promise<
   return result as T;
 }
 
+type ActivityEntry={id:string;occurred_at:string;username:string;shop:string;order_id:string|null;description:string};
+function ActivityLog(){
+  const [pages,setPages]=useState<ActivityEntry[]>([]);
+  const [next,setNext]=useState<string|null>(null);
+  const [cursor,setCursor]=useState<string>('');
+  const [attempt,setAttempt]=useState(0);
+  const [busy,setBusy]=useState(true);
+  const [error,setError]=useState('');
+  useEffect(()=>{
+    let active=true;
+    setBusy(true);setError('');
+    request<{entries:ActivityEntry[];next:string|null}>('/activity'+(cursor?'?before='+cursor:''))
+      .then(result=>{
+        if(active){setPages(prev=>cursor?[...prev,...result.entries]:result.entries);setNext(result.next)}
+      })
+      .catch(e=>{if(active)setError(messageOf(e))})
+      .finally(()=>{if(active)setBusy(false)});
+    return ()=>{active=false};
+  },[cursor,attempt]);
+  return <section className="staff-column"><h2>Log aktivitas</h2>
+    {pages.map(row=><article className="staff-card" key={row.id}>
+      <strong>{row.description}</strong><p>{row.shop} · {row.username}{row.order_id && ' · '+row.order_id}</p>
+      <small>{dateFormat.format(new Date(row.occurred_at))} WIB</small>
+    </article>)}
+    {busy&&<p role="status">Memuat aktivitas…</p>}
+    {error?<p role="alert">{error} <button onClick={()=>setAttempt(n=>n+1)}>Coba lagi</button></p>:
+      !busy&&(next?<button onClick={()=>setCursor(next)}>Lihat aktivitas sebelumnya</button>:!pages.length&&<p>Belum ada perubahan rekening, QRIS, status toko, atau verifikasi pembayaran yang tercatat.</p>)}
+  </section>;
+}
+
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return <label className="staff-field">{label}{children}</label>;
 }
@@ -333,7 +363,7 @@ function Workspace({ user, onChange }: { user: User; onChange?: () => void }) {
     (a.payment?.reportedAt || a.createdAt).localeCompare(b.payment?.reportedAt || b.createdAt));
   const openPayments=()=>{setPendingOnly(true);setTab("Pembayaran")};
   const sections = admin
-    ? [["Mitra laundry", Store], ["Pesanan", ClipboardList], ["Rekap toko", ChartNoAxesColumn], ["Pembayaran", ReceiptText], ["Laporan penjualan", ChartNoAxesColumn], ["Riwayat", History]] as const
+    ? [["Mitra laundry", Store], ["Pesanan", ClipboardList], ["Rekap toko", ChartNoAxesColumn], ["Log aktivitas", ClipboardList], ["Pembayaran", ReceiptText], ["Laporan penjualan", ChartNoAxesColumn], ["Riwayat", History]] as const
     : [["Pesanan", ClipboardList], ["Meja timbang", Scale], ["Layanan dan harga", Tags], ["Toko saya", Store], ["Pembayaran", ReceiptText], ["Laporan penjualan", ChartNoAxesColumn], ["Riwayat", History]] as const;
   const weighing = data?.orders.filter(order => order.status === "Diterima" && order.items.some(item => item.unit === "kg")) ?? [];
   const history = data?.orders.filter(order => ["Selesai", "Ditolak"].includes(order.status)) ?? [];
@@ -356,6 +386,7 @@ function Workspace({ user, onChange }: { user: User; onChange?: () => void }) {
       {!data && (!notice ? <p role="status">Memuat ruang kerja…</p> : <button className="staff-secondary" onClick={() => {
         setNotice(null); void refresh().catch(error => setNotice({ error: true, text: messageOf(error) }));
       }}>Coba lagi</button>)}
+      {admin && tab === "Log aktivitas" && <ActivityLog/>}
       {data && tab === "Laporan penjualan" && <SalesReport shops={admin?data.shops:undefined}/>}
       {data && tab === "Pembayaran" && <section className="staff-column"><h2>Pembayaran</h2>
         <div className="staff-actions"><button aria-pressed={pendingOnly} onClick={()=>setPendingOnly(true)}>Perlu verifikasi ({waiting.length})</button><button aria-pressed={!pendingOnly} onClick={()=>setPendingOnly(false)}>Semua pembayaran</button></div>
