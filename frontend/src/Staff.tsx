@@ -247,7 +247,7 @@ function OrderCard({ order, admin, busy, save }: { order: Order; admin: boolean;
     {order.weightStatus === "pending" && <p className="staff-callout">Menunggu persetujuan pelanggan atas perubahan total.</p>}
     {order.weightStatus === "declined" && <p className="staff-callout">Pelanggan menolak perubahan total. Periksa kembali berat aktual.</p>}
 
-    {!admin && ((order.status==="Diterima" && order.weightStatus==="declined") || (!order.prepaid && order.status === "Menunggu konfirmasi")) && <>
+    {!admin && ((order.status==="Diterima" && order.weightStatus==="declined") || ((!order.prepaid || order.payment?.status==="Lunas") && order.status === "Menunggu konfirmasi")) && <>
       <div className="staff-actions">{order.status==="Menunggu konfirmasi"&&<button className="staff-primary" disabled={busy} onClick={() => void action("accept", "Pesanan diterima.")}>Terima pesanan</button>}
         <button className="staff-danger" disabled={busy} onClick={() => setRejecting(!rejecting)}>Tolak pesanan</button></div>
       {rejecting && <form className="staff-form" onSubmit={event => {
@@ -376,10 +376,12 @@ function Workspace({ user, onChange }: { user: User; onChange?: () => void }) {
   const payments = (data?.orders || []).filter(o=>o.payment);
   const waiting = payments.filter(o=>o.payment?.status==='Menunggu verifikasi').sort((a,b)=>
     (a.payment?.reportedAt || a.createdAt).localeCompare(b.payment?.reportedAt || b.createdAt));
+  const [payoutStore,setPayoutStore]=useState('');
+  const centralPayments=payments.filter(o=>o.payment?.provider==='midtrans' && o.payment.status==='Lunas' && (!payoutStore || o.shopId===payoutStore));
   const openPayments=()=>{setPendingOnly(true);setTab("Pembayaran")};
   const sections = admin
-    ? [["Mitra laundry", Store], ["Pesanan", ClipboardList], ["Rekap toko", ChartNoAxesColumn], ["Log aktivitas", ClipboardList], ["Pembayaran", ReceiptText], ["Laporan penjualan", ChartNoAxesColumn], ["Riwayat", History]] as const
-    : [["Pesanan", ClipboardList], ["Meja timbang", Scale], ["Layanan dan harga", Tags], ["Toko saya", Store], ["Pembayaran", ReceiptText], ["Laporan penjualan", ChartNoAxesColumn], ["Riwayat", History]] as const;
+    ? [["Mitra laundry", Store], ["Pesanan", ClipboardList], ["Rekap toko", ChartNoAxesColumn], ["Log aktivitas", ClipboardList], ["Pembayaran", ReceiptText], ["Pencairan QRIS", ReceiptText], ["Laporan penjualan", ChartNoAxesColumn], ["Riwayat", History]] as const
+    : [["Pesanan", ClipboardList], ["Meja timbang", Scale], ["Layanan dan harga", Tags], ["Toko saya", Store], ["Pembayaran", ReceiptText], ["Pencairan QRIS", ReceiptText], ["Laporan penjualan", ChartNoAxesColumn], ["Riwayat", History]] as const;
   const weighing = data?.orders.filter(order => order.status === "Diterima" && order.items.some(item => item.unit === "kg")) ?? [];
   const history = data?.orders.filter(order => ["Selesai","Sudah diserahkan", "Ditolak"].includes(order.status)) ?? [];
   return <section className="staff" data-role={admin ? "admin" : "mitra"}>
@@ -403,6 +405,16 @@ function Workspace({ user, onChange }: { user: User; onChange?: () => void }) {
       }}>Coba lagi</button>)}
       {admin && tab === "Log aktivitas" && <ActivityLog/>}
       {data && tab === "Laporan penjualan" && <SalesReport shops={admin?data.shops:undefined}/>}
+      {data && tab === "Pencairan QRIS" && <section className="staff-column">
+        <h2>Pencairan QRIS</h2>
+        {admin&&<label className="staff-field">Toko mitra<select value={payoutStore} onChange={e=>setPayoutStore(e.target.value)}>
+          <option value="">Semua toko</option>{data.shops.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label>}
+        <div className="sales-totals"><div>Pembayaran pelanggan · bruto<strong>{rupiah(centralPayments.reduce((sum,o)=>sum+(o.payment?.amount||0),0))}</strong></div>
+          <div>Sudah ditransfer ke mitra<strong>{rupiah(centralPayments.reduce((sum,o)=>sum+(o.payout?.amount||0),0))}</strong></div></div>
+        {centralPayments.length?centralPayments.map(o=><details className="staff-details" key={o.id}>
+          <summary>{o.shopName} · {o.id} · {o.payout?'Sudah ditransfer':o.status==='Ditolak'?'Pesanan ditolak':'Belum dicairkan'}</summary>
+          <OrderCard order={o} admin={admin} busy={busy} save={guardedSave}/></details>):<Empty title="Belum ada penerimaan QRIS">Transaksi akan muncul setelah gateway mengonfirmasi pembayaran ke merchant JINJA.</Empty>}
+      </section>}
       {data && tab === "Pembayaran" && <section className="staff-column"><h2>Pembayaran</h2>
         <div className="staff-actions"><button aria-pressed={pendingOnly} onClick={()=>setPendingOnly(true)}>Perlu verifikasi ({waiting.length})</button><button aria-pressed={!pendingOnly} onClick={()=>setPendingOnly(false)}>Semua pembayaran</button></div>
         {pendingOnly && !waiting.length && <Empty title="Semua transfer sudah diperiksa">Konfirmasi baru dari pelanggan akan muncul di sini.</Empty>}

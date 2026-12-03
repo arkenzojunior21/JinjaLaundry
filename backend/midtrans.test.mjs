@@ -56,7 +56,10 @@ test('QRIS merchant pusat: notifikasi, nota pelanggan, dan pencairan per toko', 
   await request('midtrans/notification','',notification);
   const receipt=await request(path,buyer);
   assert.equal(receipt.payment.status,'Lunas');
-  assert.equal(receipt.status,'Diterima');
+  assert.equal(receipt.status,'Menunggu konfirmasi');
+  await act(partner,'accept');
+  const ledger=await request('reports/sales?days=7&basis=paid',partner);
+  assert.equal(ledger.reduce((sum,row)=>sum+row.amount,0),order.total);
   await act(partner,'process');
   await request('midtrans/notification','',notification);
   assert.equal((await request(path,buyer)).status,'Diproses');

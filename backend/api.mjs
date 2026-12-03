@@ -212,6 +212,8 @@ async function route(client, req, reply, segments, body, demo, gateway) {
     if (!['partner','admin'].includes(user.role)) fail(403,'Akses ditolak.');
     const period = Number(req.query.days ?? 7);
     if (![7,30].includes(period)) fail(422,'Pilih periode 7 atau 30 hari.');
+    const basis=req.query.basis || 'order';
+    if (!['order','paid'].includes(basis)) fail(422,'Dasar tanggal laporan tidak dikenal.');
     const shopId = req.query.shop || null;
     if (user.role === 'partner' && shopId && shopId !== user.shopId) fail(403,'Akses ditolak.');
     return all(`
@@ -219,7 +221,7 @@ async function route(client, req, reply, segments, body, demo, gateway) {
         SELECT (now() AT TIME ZONE 'Asia/Jakarta')::date - i AS day
         FROM generate_series(0,$1::int-1) AS i
       ), paid AS (
-        SELECT ((doc->>'createdAt')::timestamptz AT TIME ZONE 'Asia/Jakarta')::date AS day,
+        SELECT ((CASE WHEN $3='paid' THEN doc->'payment'->>'verifiedAt' ELSE doc->>'createdAt' END)::timestamptz AT TIME ZONE 'Asia/Jakarta')::date AS day,
                (doc->'payment'->>'amount')::bigint AS amount
         FROM orders
         WHERE doc->'payment'->>'status'='Lunas' AND ($2::text IS NULL OR shop_id=$2)
@@ -227,7 +229,7 @@ async function route(client, req, reply, segments, body, demo, gateway) {
       SELECT to_char(days.day,'YYYY-MM-DD') AS day, count(paid.amount)::int AS count,
              coalesce(sum(paid.amount),0)::float8 AS amount
       FROM days LEFT JOIN paid USING(day) GROUP BY days.day ORDER BY days.day
-    `, period, user.role === 'partner' ? user.shopId : shopId);
+    `, period, user.role === 'partner' ? user.shopId : shopId, basis);
   }
   if (collection === 'orders') {
     ensureRole(user);
@@ -270,7 +272,7 @@ async function route(client, req, reply, segments, body, demo, gateway) {
           const shop=await getShop(order.shopId);
           if (gateway.enabled && order.prepaid && body.bank==='QRIS' && (!order.payment || order.payment.status==='Kedaluwarsa')) {
             const attempt=(order.payment?.attempt||0)+1;
-            order.payment={provider:'midtrans',attempt,reference:order.id+'_Q'+attempt,amount:order.total,bank:'QRIS',
+            order.payment={provider:'midtrans',sandbox:gateway.sandbox,attempt,reference:order.id+'_Q'+attempt,amount:order.total,bank:'QRIS',
               holder:'JINJA Laundry',number:'',status:'Menunggu transfer'};
           }
           const methods=[...(shop.accounts||[])];

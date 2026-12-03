@@ -19,6 +19,7 @@ export function midtrans(serverKey = '', live = false, send = fetch) {
   }
   return {
     enabled: Boolean(serverKey),
+    sandbox: !live,
     signed(body) {
       if (!serverKey || !/^[a-f0-9]{128}$/i.test(body.signature_key||'')) return false;
       const hash=createHash('sha512').update(body.order_id+body.status_code+body.gross_amount+serverKey).digest();
@@ -38,7 +39,7 @@ export function midtrans(serverKey = '', live = false, send = fetch) {
       p.transactionId=result.transaction_id;
       if (result.transaction_status==='settlement' && (!result.fraud_status || result.fraud_status==='accept')) {
         p.status='Lunas';p.verifiedBy='midtrans';p.verifiedAt=new Date().toISOString();
-        if (order.prepaid) order.status='Diterima';
+        if (order.prepaid) order.status='Menunggu konfirmasi';
         delete p.qr;
       } else if (['expire','deny','cancel','failure'].includes(result.transaction_status)) {
         p.status='Kedaluwarsa';delete p.qr;

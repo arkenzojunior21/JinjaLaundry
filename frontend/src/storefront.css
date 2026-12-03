@@ -165,3 +165,16 @@ footer.jinja-footer,body:has(.discovery) footer.jinja-footer{width:100%;display:
 .pay-summary strong,.payment-outcome strong {font-size:clamp(1.25rem,3vw,1.65rem);line-height:1.25}
 .payment-outcome p {margin:4px 0;max-width:56ch}
 .staff-actions button[aria-pressed=true] {background:#245b50;color:white}
+
+.booking-section {background:#244e46}
+.booking-sheet,.booking-dialog {border:1px solid #cbdad2;border-radius:20px}
+.booking-sheet {box-shadow:0 12px 36px #142d2824}
+.booking-form .booking-cart {background:#f5f8f5;border:1px solid #d7e3da}
+.booking-form .pay-summary {background:transparent;color:#1c483c;border:0;border-top:1px solid #c4d6c9;border-radius:0;padding:16px 0 0;font-variant-numeric:tabular-nums}
+.booking-notice {background:#f1f5f3;border-color:#dae4dd}
+.booking-form :is(input,select,textarea) {background:white}
+.booking-actions .jp-button {background:#215749;color:#fff;border:1px solid #215749;box-shadow:none}
+.receipt-phone {margin-top:18px;padding:14px 0;border-block:1px solid var(--line)}
+.receipt-phone summary {cursor:pointer;font-weight:650}
+.receipt-phone p {margin:10px 0 0}
+@media print {.receipt-phone {display:none}}

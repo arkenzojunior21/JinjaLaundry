@@ -68,8 +68,9 @@ try{
  await page.locator('.mapcard').click();
  await page.locator('.shop-booking').waitFor();
  assert.equal(await page.locator('.booking-photo').getAttribute('src'),updated);
- await login('pelanggan');
  await page.goto(receiptUrl);
+ await page.getByRole('button',{name:'Masuk untuk melihat nota'}).click();
+ await confirmLogin('pelanggan');
  await page.getByText(/Pembayaran Rp.*sudah terverifikasi/).waitFor();
  await page.getByLabel('Keluar dari akun').click();
  await login('admin');
