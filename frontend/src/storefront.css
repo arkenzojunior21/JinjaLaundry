@@ -178,3 +178,32 @@ footer.jinja-footer,body:has(.discovery) footer.jinja-footer{width:100%;display:
 .receipt-phone summary {cursor:pointer;font-weight:650}
 .receipt-phone p {margin:10px 0 0}
 @media print {.receipt-phone {display:none}}
+
+/* Store discovery and checkout use a quieter surface for comparing numbers. */
+.discovery .directory {background:#f4f7f5;padding-block:clamp(36px,5vw,72px)}
+.discovery .directory .shopcard {overflow:hidden;border:1px solid #ccd9d3;border-radius:16px;padding:0;box-shadow:0 3px 12px #193e3210}
+.discovery .directory .shopcard::before {content:none}
+.discovery .directory .shopcard:focus-visible {outline-offset:2px}
+.discovery .directory .shopphoto {border:0;border-radius:0;aspect-ratio:1.8}
+.discovery .directory .shopphoto span {background:#fffcf7;color:#23473e;border:0}
+.discovery .directory .shopbody {padding:16px}
+.discovery .directory .shopbody h3 {font:700 1.25rem/1.25 system-ui,sans-serif;letter-spacing:-.035em}
+.discovery .directory .shopbody p {margin:5px 0;color:#455f57}
+.store-eta {display:flex;align-items:center;gap:6px;color:#52665e;margin:0 0 14px}
+.store-filters {display:flex;flex-wrap:wrap;gap:7px;margin:12px 0 22px}
+.store-filters button {min-height:40px;padding:7px 16px;border-radius:24px;background:white;border:1px solid #bfcec6}
+.store-filters button[aria-pressed=true] {background:#215749;color:white;border-color:#215749}
+.booking-form .booking-steps {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;font:600 .84rem/1.35 system-ui,sans-serif}
+.booking-steps li {display:flex;align-items:center;gap:6px;padding:10px 0;border-bottom:2px solid #d1dcd5;color:#54675f}
+.booking-steps li[aria-current] {color:#174e41;border-color:currentColor}
+.booking-steps li span {display:grid;place-items:center;flex:none;width:22px;height:22px;border-radius:50%;background:#eaf0ec}
+.booking-steps li[aria-current] span {background:#215749;color:white}
+@media(max-width:550px){
+ .discovery .directory .cards {grid-template-columns:1fr}
+ .discovery .directory .shopcard {display:grid;grid-template-columns:36% minmax(0,1fr);align-items:stretch}
+ .discovery .directory .shopphoto {aspect-ratio:auto;min-height:140px}
+ .discovery .directory .shopbody {padding:12px}
+ .discovery .directory .cardbottom {font-size:.85rem;gap:4px}
+ .store-eta {margin-bottom:8px}
+ .booking-form .booking-steps {font-size:.75rem}
+}

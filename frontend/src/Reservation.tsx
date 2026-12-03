@@ -31,14 +31,15 @@ export function Reservation({demoMode,storefront,shops,user,login,draft,update}:
  }
  const form=<form className="booking-form" onSubmit={e=>{e.preventDefault();void advance()}}>
    <p className="booking-notice">Serahkan cucian langsung di toko. Tarif kiloan mengikuti berat aktual.</p>
-   <ol className="booking-steps">{['Detail cucian','Identitas','Cek dan kirim'].map((s,i)=><li key={s} aria-current={draft.step===i+1?'step':undefined}>{i+1} · {s}</li>)}</ol>
-   <progress value={draft.step} max={3} aria-label="Langkah reservasi"/>
+   <ol className="booking-steps">{['Detail cucian','Identitas','Cek dan kirim'].map((s,i)=><li key={s} aria-current={draft.step===i+1?'step':undefined}><span aria-hidden="true">{i+1}</span>{s}</li>)}</ol>
+
    {draft.step===1&&<>
      {!storefront&&<label>Toko mitra<select value={shop?.id||''} required onChange={e=>edit({store:e.target.value,amounts:{}})}>{stores.map(s=><option key={s.id} value={s.id}>{s.name} · {s.area}</option>)}</select></label>}
-     <section className="booking-cart"><strong className="cart-title"><ReceiptText size={20}/> Keranjang cucian</strong>{cart.length?cart.map(s=><p key={s.id}>{s.name} · {draft.amounts[s.id]} {s.unit}</p>):<p>Keranjang kosong. Pilih layanan dan isi jumlahnya.</p>}{cart.length>0&&<strong>Estimasi total {rupiah(total)}</strong>}</section>
+
      <fieldset><legend>Pilih jenis layanan</legend>{[['kg','Kiloan'],['pcs','Satuan']].map(([v,label])=><button key={v} type="button" aria-pressed={category===v} onClick={()=>setCategory(v)}>{label}</button>)}
        {services.filter(s=>s.unit===category).map(s=><label className="booking-service" key={s.id}><span className="service-art">{s.unit==='kg'?<Shirt/>:<Layers/>}</span><span><b>{s.name}</b><small>{rupiah(s.price)}/{s.unit} · {s.eta}</small></span><input aria-label={'Jumlah '+s.name} type="number" min="0" max="999" step={s.unit==='kg'?'0.01':'1'} value={draft.amounts[s.id]||''} placeholder="0" onChange={e=>edit({store:shop.id,amounts:{...draft.amounts,[s.id]:Number(e.target.value)}})}/></label>)}
      </fieldset>
+     <section className="booking-cart"><strong className="cart-title"><ReceiptText size={20}/> Keranjang cucian</strong>{cart.length?cart.map(s=><p key={s.id}>{s.name} · {draft.amounts[s.id]} {s.unit}</p>):<p>Keranjang kosong. Pilih layanan dan isi jumlahnya.</p>}{cart.length>0&&<strong>Estimasi total {rupiah(total)}</strong>}</section>
      <div className="booking-fields">{([['valuable','Ada barang berharga?'],['bleeds','Ada yang luntur?'],['bag','Tas cucian kembali?']] as const).map(([k,label])=><label key={k}>{label}<select value={draft[k]} onChange={e=>edit({[k]:e.target.value})}><option value="">Pilih</option><option>Ya</option><option>Tidak</option></select></label>)}
      <label>Item lain<input value={draft.other} maxLength={80} onChange={e=>edit({other:e.target.value})}/></label></div>
      <label>Catatan (opsional)<textarea maxLength={300} placeholder="Misalnya, tanpa parfum" value={draft.note} onChange={e=>edit({note:e.target.value})}/></label>

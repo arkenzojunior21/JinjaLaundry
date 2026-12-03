@@ -53,16 +53,18 @@ export function Receipt({id,shops,demoMode}:{demoMode:boolean;id:string;shops:Sh
     <><span>{order.payment?'Jumlah transfer':'Bayar sekarang'}</span><strong>{rupiah(order.payment?.amount??order.total)}</strong></>}
  </div>
  <p className="receipt-meta">{order.id} · {new Date(order.createdAt).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})} WIB<br/>{order.customerName}</p>
- {order.items.map(item=><div className="line" key={item.serviceId}><span>{item.name}<small>{item.quantity} {item.unit} × {rupiah(item.price)}</small></span><b>{rupiah(Math.round(item.quantity*item.price))}</b></div>)}
- <div className="line"><strong>Total awal</strong><b>{rupiah(order.estimatedTotal)}</b></div>
- {!order.balance&&order.total!==order.estimatedTotal&&<p>Total setelah timbang: {rupiah(order.total)} · {paid>order.total?'Kelebihan bayar':'Kekurangan bayar'} {rupiah(Math.abs(order.total-paid))}. Selesaikan selisih dengan mitra di toko.</p>}
- <p>Status pesanan <strong>{order.status}</strong></p>
+ <p className="receipt-state">Status pesanan <strong>{order.status}</strong></p>
  {order.payment?<><TransferDetails payment={order.payment}/>
    {automatic&&order.payment.status==='Menunggu transfer'&&<p>Pindai QR dengan aplikasi pembayaran, atau pilih tangkapan layar QR dari galeri jika aplikasi mendukungnya. Setelah membayar, kembali ke halaman ini untuk melihat nota.</p>}
    {automatic&&order.payment.status==='Kedaluwarsa'&&<button disabled={busy} onClick={()=>act('invoice','QRIS')}>Buat QRIS baru</button>}</>:<><h2>Pilih metode pembayaran</h2>{demo&&<p>Simulasi toko demo. Jangan mengirim uang.</p>}<div className="receipt-methods">{methods.map(bank=><button disabled={busy} key={bank} onClick={()=>act('invoice',bank)}>{bank==='QRIS'?bank:<img width="66" height="28" style={{objectFit:'contain'}} src={'/images/bank-'+bank.toLowerCase()+'.svg'} alt={bank}/>}</button>)}</div>{!methods.length&&<p>Mitra belum mengatur rekening atau QRIS toko.</p>}</>}
  {!automatic&&order.payment?.status==='Menunggu transfer'&&<button className="primary" disabled={busy} onClick={()=>act('transferred')}>{order.payment.demo?'Simulasikan pembayaran':'Saya sudah membayar'}</button>}
  {order.payment?.reviewNote&&<p role="status"><strong>Periksa kembali transfermu</strong><br/>{order.payment.reviewNote}</p>}
  {order.balance&&<p><strong>{order.balance.amount<0?'Pengembalian dana':'Tambahan pembayaran'} · {rupiah(Math.abs(order.balance.amount))}</strong><br/>{order.balance.closedAt?'Diselesaikan · '+order.balance.reference:'Menunggu penyelesaian'}</p>}
+ <details className="receipt-lines" key={paying?'pay':'receipt'} open={!paying}><summary>Rincian cucian · {order.items.length} layanan</summary>
+ {order.items.map(item=><div className="line" key={item.serviceId}><span>{item.name}<small>{item.quantity} {item.unit} × {rupiah(item.price)}</small></span><b>{rupiah(Math.round(item.quantity*item.price))}</b></div>)}
+ <div className="line"><strong>Total awal</strong><b>{rupiah(order.estimatedTotal)}</b></div>
+ {!order.balance&&order.total!==order.estimatedTotal&&<p>Total setelah timbang: {rupiah(order.total)} · {paid>order.total?'Kelebihan bayar':'Kekurangan bayar'} {rupiah(Math.abs(order.total-paid))}. Selesaikan selisih dengan mitra di toko.</p>}
+ </details>
  {!loopback&&<details className="receipt-phone" onToggle={async e=>{
    if(!e.currentTarget.open || phoneCode)return;
    try {

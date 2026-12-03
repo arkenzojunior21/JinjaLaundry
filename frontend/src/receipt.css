@@ -6,3 +6,7 @@
 .receipt-meta {color:#52655f;font-size:.91rem;overflow-wrap:anywhere}
 .receipt.panel .transfer-details img {display:block;width:min(230px,100%);height:auto;margin:15px auto}
 @media print {.receipt.panel {width:100%;box-shadow:none;margin:0;border:none}.receipt-actions {display:none}}
+.receipt .receipt-state {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;border-bottom:1px solid #d7e3dd;padding-bottom:14px}
+.receipt-state strong {border-radius:16px;padding:4px 10px;background:#edf3ef;font-size:.9rem}
+.receipt-lines {margin:20px 0 0}
+.receipt-lines summary {padding:10px 0;cursor:pointer;font-weight:650}
