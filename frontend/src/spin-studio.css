@@ -1,0 +1,26 @@
+.spin-studio {
+  --ink:#204d48;
+  position:relative; isolation:isolate; overflow:hidden;
+  display:flex; justify-content:center; align-items:center; gap:clamp(36px,8vw,116px);
+  padding:clamp(36px,5vw,70px) 24px; background:#e5eee5; color:var(--ink);
+  border-block:2px solid var(--ink); scroll-margin-top:72px;
+}
+.spin-stage {position:relative; width:270px; height:240px; display:grid; place-items:center}
+.spin-stage::before {content:"";position:absolute;width:226px;height:226px;background:#fed2a3;border-radius:50%}
+.spin-orbit {position:absolute;width:99%;height:83%;border:1px dashed #598579;border-radius:50%;transform:rotate(-22deg)}
+.spin-star {position:absolute;right:2px;top:12px;color:#805d35;width:36px;height:36px}
+.spin-machine {position:relative;width:157px;border:3px solid var(--ink);border-radius:17px;background:#fff7e7;box-shadow:7px 7px 0 #37665c;transform:rotate(-4deg);padding-bottom:16px}
+.spin-panel {height:42px;display:flex;align-items:center;gap:7px;padding:0 12px;border-bottom:2px solid var(--ink)}
+.spin-panel b {font:900 12px/1 system-ui;letter-spacing:.09em;margin-right:auto}
+.spin-panel i {width:21px;height:8px;border-radius:3px;background:#37665c}
+.spin-panel em {width:18px;height:18px;border:2px solid var(--ink);border-radius:50%;background:linear-gradient(135deg,#ffd995 43%,var(--ink) 44% 54%,#ffd995 55%)}
+.spin-window {width:111px;aspect-ratio:1;margin:13px auto 0;border-radius:50%;padding:7px;background:#b1c9b8;border:2px solid var(--ink)}
+.spin-load {position:relative;width:100%;height:100%;border-radius:50%;border:2px solid var(--ink);background:radial-gradient(circle at 22% 43%,#e7fffb 0 3%,transparent 4%),radial-gradient(circle at 74% 30%,#dbffef 0 5%,transparent 6%),linear-gradient(145deg,#497e79 43%,#7bb4a7 44%);animation:jinja-drum 5s linear infinite}
+.spin-load svg {position:absolute;color:#473f50;stroke-width:1.6}
+.spin-load svg:first-child {left:12%;top:12%;width:56%;height:56%;fill:#d1bae1;transform:rotate(-18deg)}
+.spin-load svg:last-child {right:10%;bottom:5%;width:42%;height:42%;fill:#ffd59c;transform:rotate(72deg)}
+.spin-studio[data-playing=false] .spin-load {animation-play-state:paused}
+.spin-caption h2 {font-size:clamp(2rem,4vw,3.8rem);line-height:1.05;margin:0 0 18px;color:var(--ink)}
+.spin-caption button {display:inline-flex;align-items:center;gap:8px;background:#fff9e9;color:var(--ink);border:2px solid var(--ink);border-radius:99px;box-shadow:0 3px var(--ink);padding:9px 18px;font-weight:750}
+@keyframes jinja-drum {to{transform:rotate(360deg)}}
+@media(max-width:620px){.spin-studio{flex-direction:column;gap:12px;text-align:center}.spin-stage{height:220px;max-width:100%}}
