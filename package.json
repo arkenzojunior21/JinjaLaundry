@@ -13,7 +13,11 @@
     "test": "node --env-file-if-exists=.env --test backend/api.test.mjs backend/midtrans.test.mjs",
     "test:browser": "node --env-file-if-exists=.env frontend/tests/run.mjs",
     "admin:create": "node --env-file-if-exists=.env backend/create-admin.mjs",
-    "db:backup": "node --env-file-if-exists=.env backend/backup.mjs"
+    "db:backup": "node --env-file-if-exists=.env backend/backup.mjs",
+    "dev:alternatif": "node --env-file-if-exists=.env node_modules/vite/bin/vite.js --config frontend-alternatif/vite.config.mjs",
+    "build:alternatif": "tsc -p frontend-alternatif && vite build --config frontend-alternatif/vite.config.mjs",
+    "preview:alternatif": "vite preview --config frontend-alternatif/vite.config.mjs",
+    "test:browser:alternatif": "node --env-file-if-exists=.env frontend-alternatif/tests/run.mjs"
   },
   "dependencies": {
     "@fastify/static": "^11.0.0",
