@@ -25,19 +25,26 @@ Tampilan mitra mengutamakan kenyamanan di ponsel. Arah visual yang diusulkan men
 3. Kartu pada peta dan halaman detail menampilkan nama toko serta foto terbaru.
 4. Pelanggan membuka pin toko lain untuk memastikan foto dan identitasnya tetap sesuai dengan mitra pemiliknya.
 
-## Keputusan yang masih terbuka
+## Menjalankan proyek
 
-Stack aplikasi, penyedia peta, database, dan hosting masih berupa pilihan teknis. Aturan berat aktual, pembayaran, komisi, dan antar-jemput memerlukan keputusan produk sebelum diimplementasikan.
+Kode tampilan ada di `frontend/` (React, TypeScript, Vite). Server Fastify, aturan pesanan, skema PostgreSQL, migrasi, dan pengujian API ada di `backend/`. Jalankan perintah dari root dengan Node.js 26 dan PostgreSQL 18.
+
+1. Siapkan database PostgreSQL kosong dan simpan `DATABASE_URL=postgresql://USER:PASSWORD@127.0.0.1:5432/jinja` di file lokal `.env`. Untuk demo lokal tambahkan `JINJA_DEMO=1`.
+2. Jalankan `npm ci`. Untuk memindahkan data lama, jalankan `npm run db:import -- .local/jinja.sqlite` sekali pada database kosong. Untuk demo baru, jalankan `npm run demo:orders`.
+3. Jalankan `npm run dev`. Buka URL yang dicetak Vite. Vite meneruskan permintaan `/api` ke Fastify pada port 3001. Gunakan `API_PORT` untuk mengganti port.
+4. Untuk menjalankan server sendiri gunakan `npm run start:backend`. Untuk menjalankan tampilan sendiri gunakan `npm run dev:frontend`.
+
+Pada mesin Windows proyek ini, jika cluster lokal berhenti, jalankan `pg_ctl -D .local/postgres -l .local/postgres.log -o "-p 55438 -h 127.0.0.1" -w start` sebelum menjalankan aplikasi.
+
+### Pemeriksaan dan operasi
+
+- `npm test` menguji API melalui HTTP. `npm run test:browser` menguji alur pelanggan, mitra, dan admin dengan Chrome terpasang. Keduanya membuat skema PostgreSQL temporer pada database pengujian dan memerlukan izin CREATE SCHEMA.
+- `npm run build` memeriksa TypeScript dan menghasilkan aset di `frontend/dist/`.
+- Untuk staging/produksi, gunakan database terpisah, set `NODE_ENV=production`, hilangkan `JINJA_DEMO`, sajikan aset melalui HTTPS dan teruskan `/api/` ke Fastify dengan hostname publik dipertahankan. `GET /health` memeriksa koneksi database. Log Fastify ditulis ke stdout.
+- Buat admin awal dengan `npm run admin:create` menggunakan variabel lingkungan `ADMIN_USERNAME` dan `ADMIN_PASSWORD` yang disediakan operator. Simpan kredensial di luar Git.
+- Cadangkan database dengan `npm run db:backup`. Salin file dump ke penyimpanan terpisah dan jadwalkan perintah ini melalui scheduler hosting. Uji pemulihan dengan `pg_restore --no-owner --exit-on-error --single-transaction -d NAMA_DATABASE_KOSONG FILE_DUMP` memakai kredensial PostgreSQL tujuan.
 
 ## Dokumentasi proyek
-
-### Menjalankan demo lokal
-
-Demo diuji dengan Node.js 26 dan npm. Jalankan `npm ci` lalu `npm run dev` di root repositori. Buka URL lokal yang ditampilkan Vite. Tombol **Masuk** menyediakan pilihan dua pelanggan, delapan mitra Surabaya dan satu super admin, beserta kata sandi demo yang telah diisi. Seluruh identitas dan foto toko adalah simulasi.
-
-Frontend memakai React, TypeScript, Vite, CSS biasa dan ikon Lucide. Peta memakai Leaflet dengan ubin OpenStreetMap daring. API Node.js berjalan pada middleware lokal. SQLite menyimpan data di direktori `.local/` yang dikecualikan dari Git. Demo mengasumsikan penyerahan cucian langsung di toko.
-
-Jalankan `npm run build` untuk pemeriksaan tipe dan bundel, serta `node --test server/api.test.mjs` untuk pengujian API dengan database temporer. Untuk skenario browser, siapkan instance lokal dengan `JINJA_DATA_DIR` yang terpisah, arahkan `JINJA_TEST_URL` ke instance tersebut dan jalankan `node tests/browser.mjs` dengan Chrome terpasang. Skenario browser membuat pesanan dan mengganti foto demo.
 
 - [Task dan hasil verifikasi MVP](docs/TASK_MVP.md)
 

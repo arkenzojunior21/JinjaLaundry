@@ -2,7 +2,7 @@ import {useEffect,useState} from 'react';
 import {api,errorText,rupiah,type Shop,type Order} from './api';
 import {banks,TransferDetails} from './Banks';
 
-export function Receipt({id,shops}:{id:string;shops:Shop[]}){
+export function Receipt({id,shops,demoMode}:{demoMode:boolean;id:string;shops:Shop[]}){
  const [order,setOrder]=useState<Order|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false);
  const path='/api/orders/'+encodeURIComponent(id);
  useEffect(()=>{
@@ -28,7 +28,7 @@ export function Receipt({id,shops}:{id:string;shops:Shop[]}){
  const shop=shops.find(s=>s.id===order.shopId);
  const methods:string[]=(shop?.accounts||[]).map(a=>a.bank);
  if(shop?.qris)methods.push('QRIS');
- const demo=shop&&!methods.length&&/^[1-8]$/.test(shop.id);
+ const demo=demoMode&&shop&&!methods.length&&/^[1-8]$/.test(shop.id);
  if(demo)methods.push(...banks,'QRIS');
  const paying=order.status==='Menunggu pembayaran';
  const paid=order.payment?.status==='Lunas'?order.payment.amount:0;

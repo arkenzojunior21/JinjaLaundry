@@ -351,7 +351,7 @@ function Workspace({ user, onChange }: { user: User; onChange?: () => void }) {
         setNotice(null); void refresh().catch(error => setNotice({ error: true, text: messageOf(error) }));
       }}>Coba lagi</button>)}
       {admin && tab === "Artikel" && <ArticleEditor/>}
-      {data && tab === "Laporan penjualan" && <SalesReport orders={data.orders} shops={admin?data.shops:undefined}/>}
+      {data && tab === "Laporan penjualan" && <SalesReport shops={admin?data.shops:undefined}/>}
       {data && tab === "Pembayaran" && <section className="staff-column"><h2>Pembayaran</h2>
         {data.orders.filter(order=>order.payment).map(order=><OrderCard key={order.id} order={order} admin={admin} busy={busy} save={guardedSave}/>)}
         {!data.orders.some(order=>order.payment)&&<Empty title="Belum ada tagihan transfer">Tagihan muncul setelah pelanggan memilih rekening pembayaran.</Empty>}

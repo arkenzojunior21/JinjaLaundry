@@ -7,6 +7,7 @@ const browser=await chromium.launch({channel:process.env.JINJA_BROWSER || 'chrom
 try{
  const page=await browser.newPage({viewport:{width:390,height:844}});
  const errors=[];
+ page.on('response',async response=>{if(response.url().includes('/api/') && response.status()>=400) console.error(response.status(),response.url(),await response.text())});
  page.on('pageerror',e=>errors.push(e.message));
  await page.goto(url);
  await page.locator('.shopcard').first().waitFor();
@@ -47,7 +48,7 @@ try{
  }
  await login('mitra1');
  await page.getByRole('button',{name:'Toko saya',exact:true}).click();
- await page.locator('input[type=file]').setInputFiles('public/images/shop-8.webp');
+ await page.locator('input[type=file]').setInputFiles('frontend/public/images/shop-8.webp');
  await page.getByRole('button',{name:'Simpan foto'}).click();
  await page.getByText('Foto sampul toko sudah diperbarui.').waitFor();
  await page.getByLabel('Keluar dari akun').click();

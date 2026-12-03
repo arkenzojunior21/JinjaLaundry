@@ -98,7 +98,7 @@ export function changeOrder(order, user, body) {
     case 'approve':
     case 'decline':
       if (order.status !== 'Diterima' || order.weightStatus !== 'pending') invalid();
-      if (body.proposedTotal !== undefined && body.proposedTotal !== order.proposedTotal) {
+      if (body.proposedTotal !== order.proposedTotal) {
         fail(409, 'Total usulan sudah berubah. Periksa kembali rincian pesanan.');
       }
       order.weightStatus = body.action === 'approve' ? 'approved' : 'declined';

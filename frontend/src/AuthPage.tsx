@@ -2,10 +2,10 @@ import {useState,type FormEvent} from 'react';
 import {Clothesline} from './Clothesline';
 import {api,errorText,type User} from './api';
 
-export function AuthPage({register,partner,merchant,logged}:{register:boolean;partner:boolean;merchant:boolean;logged:(u:User)=>void}){
+export function AuthPage({demo,register,partner,merchant,logged}:{demo:boolean;register:boolean;partner:boolean;merchant:boolean;logged:(u:User)=>void}){
  const [name,setName]=useState('');
- const [username,setUsername]=useState(partner&&!register?'mitra1':'');
- const [password,setPassword]=useState(partner&&!register?'JinjaDemo123!':'');
+ const [username,setUsername]=useState(demo&&partner&&!register?'mitra1':'');
+ const [password,setPassword]=useState(demo&&partner&&!register?'JinjaDemo123!':'');
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState('');
  async function submit(event:FormEvent){
@@ -34,7 +34,7 @@ export function AuthPage({register,partner,merchant,logged}:{register:boolean;pa
      <button className="primary" disabled={busy}>{busy?'Memproses…':register?'Daftar':'Masuk'}</button>
      <p>{register?'Sudah punya akun?':'Belum punya akun?'} <a href={register?'#masuk':'#daftar'}>{register?'Masuk':'Daftar sebagai pelanggan'}</a></p>
      {!merchant&&<a href="#daftar-mitra">Daftarkan toko laundry</a>}
-     {!register&&<details open={partner||undefined}><summary>Coba akun demo</summary><label>Pilih akun demo<select value={username} onChange={e=>{setUsername(e.target.value);setPassword('JinjaDemo123!')}}><option value="">Pilih akun</option>{['pelanggan','pelanggan2',...Array.from({length:8},(_,i)=>'mitra'+(i+1)),'admin'].map(u=><option key={u}>{u}</option>)}</select></label></details>}
+     {demo&&!register&&<details open={partner||undefined}><summary>Coba akun demo</summary><label>Pilih akun demo<select value={username} onChange={e=>{setUsername(e.target.value);setPassword('JinjaDemo123!')}}><option value="">Pilih akun</option>{['pelanggan','pelanggan2',...Array.from({length:8},(_,i)=>'mitra'+(i+1)),'admin'].map(u=><option key={u}>{u}</option>)}</select></label></details>}
    </form>
  </section>
 }

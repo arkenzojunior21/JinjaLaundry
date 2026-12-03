@@ -1,22 +1,26 @@
-import { openDatabase, transaction } from './database.mjs';
+import { connect, migrate, transaction } from './postgres.mjs';
+import {seedDemo} from './demo-fixtures.mjs';
 import { changeOrder, makeOrder } from './domain.mjs';
 
-const db = openDatabase(process.env.JINJA_DATA_DIR || '.local');
+if (process.env.JINJA_DEMO !== '1' || process.env.NODE_ENV === 'production') throw new Error('Aktifkan mode demo lokal terlebih dahulu.');
+const pool = connect();
 const ages = [24, 18, 12, 8, 6, 4, 2, 1, 0, 0, 0];
 const now = Date.now();
 try {
-  const added = transaction(db, () => {
+  await migrate(pool);
+  await seedDemo(pool);
+  const added = await transaction(pool, async db => {
     let added = 0;
-    const insert = db.prepare('INSERT INTO orders VALUES (?,?,?,?,?)');
+
     for (let store = 1; store <= 8; store++) {
-      const shop = JSON.parse(db.prepare('SELECT doc FROM shops WHERE id=?').get(String(store)).doc);
+      const shop = (await db.query('SELECT doc FROM shops WHERE id=$1',[String(store)])).rows[0]?.doc;
+      if (!shop) continue;
       const available = shop.services.filter(s => s.available);
       if (!shop.active || !available.length) continue;
       for (const [index, age] of ages.entries()) {
         const id = 'JL-DEMO-' + store + '-' + String(index + 1).padStart(2, '0');
-        if (db.prepare('SELECT 1 FROM orders WHERE id=?').get(id)) continue;
-        const customer = db.prepare('SELECT id,name,role FROM accounts WHERE username=?')
-          .get(index % 2 ? 'pelanggan2' : 'pelanggan');
+
+        const customer = (await db.query('SELECT id,name,role FROM accounts WHERE username=$1',[index % 2 ? 'pelanggan2' : 'pelanggan'])).rows[0];
         const service = available[(index + store) % available.length];
         const quantity = service.unit === 'kg' ? 2 + (index + store) % 6 : 1 + index % 2;
         const order = makeOrder(customer, shop, {items:[{serviceId:service.id, quantity}]});
@@ -31,11 +35,10 @@ try {
             amount:order.total,status:index === 8 ? 'Menunggu verifikasi' : 'Lunas'};
           if (index < 8) changeOrder(order, partner, {action:'finish'});
         }
-        insert.run(id,shop.id,customer.id,id,JSON.stringify(order));
-        added++;
+        added += (await db.query('INSERT INTO orders(id,shop_id,customer_id,request_id,doc) VALUES ($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING',[id,shop.id,customer.id,id,order])).rowCount;
       }
     }
     return added;
   });
   console.log(added+' pesanan demo ditambahkan.');
-} finally { db.close(); }
+} finally { await pool.end(); }
