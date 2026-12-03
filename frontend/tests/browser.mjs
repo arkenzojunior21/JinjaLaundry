@@ -1,3 +1,5 @@
+import jsQR from 'jsqr';
+import {PNG} from 'pngjs';
 // Use a disposable local instance because this scenario changes its demo data.
 import assert from 'node:assert/strict';
 import {chromium} from '@playwright/test';
@@ -38,6 +40,13 @@ try{
  await page.getByRole('button',{name:'Periksa pesanan'}).click();
  await page.getByRole('button',{name:'Konfirmasi reservasi'}).click();
  await page.getByRole('button',{name:'QRIS',exact:true}).click();
+ const scan=page.getByRole('img',{name:'Kode QR simulasi pesanan'});
+ await scan.waitFor();
+ const pixels=PNG.sync.read(await scan.screenshot());
+ const decoded=jsQR(new Uint8ClampedArray(pixels.data),pixels.width,pixels.height);
+ const orderId=new URL(page.url()).hash.split('/').pop();
+ assert.ok(decoded?.data.startsWith('DEMO JINJA | '+orderId+' | IDR '));
+ assert.ok(Number(decoded.data.split('IDR ')[1])>0);
  await page.getByRole('button',{name:'Simulasikan pembayaran'}).click();
  await page.getByRole('heading',{name:'Nota pesanan'}).waitFor();
  await page.getByText('Toko sedang memeriksa transfermu').waitFor();

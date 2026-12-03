@@ -216,7 +216,7 @@ function OrderCard({ order, admin, busy, save }: { order: Order; admin: boolean;
     {!Number.isNaN(date.getTime()) && <small className="staff-muted">{dateFormat.format(date)} WIB</small>}
     {order.reservation&&<p>{order.reservation.contact} · {order.reservation.phone}<br/>{order.reservation.note}</p>}
     {order.payment?.reportedAt&&<small>Transfer dilaporkan {dateFormat.format(new Date(order.payment.reportedAt))} WIB</small>}
-    {order.payment&&<TransferDetails payment={order.payment}/>}
+    {order.payment&&<TransferDetails orderId={order.id} payment={order.payment}/>}
     {!admin&&order.payment?.status==='Menunggu verifikasi'&&<button disabled={busy} onClick={()=>{if(confirm('Sudah memastikan dana masuk lewat mutasi rekening?'))void action('verify-transfer','Pembayaran terverifikasi.')}}>Verifikasi dana masuk</button>}
     {order.payment?.status==='Menunggu verifikasi'&&!admin&&!order.payment.provider&&<form className="staff-form" onSubmit={e=>{
       e.preventDefault();void action('review-transfer','Pelanggan dapat membaca alasan di nota.',{note:new FormData(e.currentTarget).get('note')});

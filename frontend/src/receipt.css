@@ -10,3 +10,15 @@
 .receipt-state strong {border-radius:16px;padding:4px 10px;background:#edf3ef;font-size:.9rem}
 .receipt-lines {margin:20px 0 0}
 .receipt-lines summary {padding:10px 0;cursor:pointer;font-weight:650}
+
+.transfer-heading,.transfer-facts>div {display:flex;align-items:center;justify-content:space-between;gap:12px}
+.payment-logo,.receipt.panel .transfer-details .payment-logo {display:inline-block;object-fit:contain;width:76px;height:29px;margin:0}
+.transfer-heading strong {font-size:.9rem;color:#275744}
+.scan-code {margin:16px 0;padding:16px;border:1px solid #cfdbd5;border-radius:14px;background:white;text-align:center;color:#193e32}
+.scan-code figcaption {font-weight:700}
+.scan-code .scan-image,.receipt.panel .scan-code .scan-image {display:block;width:min(100%,320px);height:auto;object-fit:contain;margin:12px auto;padding:8px;background:#fff;image-rendering:pixelated}
+.scan-code small {display:block;max-width:42ch;margin:auto;line-height:1.5;color:#475f54}
+.transfer-facts {margin:14px 0 0;font-variant-numeric:tabular-nums}
+.transfer-facts>div {border-top:1px solid #dbe4df;padding:9px 0}
+.transfer-facts dd {margin:0;text-align:right;font-weight:650;overflow-wrap:anywhere}
+.scan-save {display:inline-block;margin-top:8px;padding:8px;color:#215749;font-weight:650}

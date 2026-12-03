@@ -16,7 +16,7 @@ test('QRIS merchant pusat: notifikasi, nota pelanggan, dan pencairan per toko', 
     if (url.endsWith('/charge')) {
       charges++;
       const details = JSON.parse(options.body).transaction_details;
-      transaction = {...details, transaction_id:'sandbox-id', transaction_status:'pending', payment_type:'qris', currency:'IDR'};
+      transaction = {...details, qr_string:'fixture-qr-payload',transaction_id:'sandbox-id', transaction_status:'pending', payment_type:'qris', currency:'IDR'};
     }
     return Response.json(transaction ? {...transaction,status_code:'200'} : {status_code:'404'});
   });
@@ -43,7 +43,7 @@ test('QRIS merchant pusat: notifikasi, nota pelanggan, dan pencairan per toko', 
   assert.equal(invoice.payment.provider,'midtrans');
   await act(other,'sync-qris',{},404);
   await act(buyer,'transferred',{},409);
-  await act(buyer,'sync-qris');
+  assert.equal((await act(buyer,'sync-qris')).payment.qrPayload,'fixture-qr-payload');
   await act(buyer,'sync-qris');
   assert.equal(charges,1);
   const notification = {order_id:transaction.order_id,status_code:'200',gross_amount:order.total.toFixed(2)};
@@ -56,6 +56,7 @@ test('QRIS merchant pusat: notifikasi, nota pelanggan, dan pencairan per toko', 
   await request('midtrans/notification','',notification);
   const receipt=await request(path,buyer);
   assert.equal(receipt.payment.status,'Lunas');
+  assert.equal(receipt.payment.qrPayload,undefined);
   assert.equal(receipt.status,'Menunggu konfirmasi');
   await act(partner,'accept');
   const ledger=await request('reports/sales?days=7&basis=paid',partner);

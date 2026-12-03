@@ -40,10 +40,11 @@ export function midtrans(serverKey = '', live = false, send = fetch) {
       if (result.transaction_status==='settlement' && (!result.fraud_status || result.fraud_status==='accept')) {
         p.status='Lunas';p.verifiedBy='midtrans';p.verifiedAt=new Date().toISOString();
         if (order.prepaid) order.status='Menunggu konfirmasi';
-        delete p.qr;
+        delete p.qr;delete p.qrPayload;
       } else if (['expire','deny','cancel','failure'].includes(result.transaction_status)) {
-        p.status='Kedaluwarsa';delete p.qr;
+        p.status='Kedaluwarsa';delete p.qr;delete p.qrPayload;
       } else if (result.transaction_status==='pending') {
+        if (typeof result.qr_string==='string' && result.qr_string.length>0 && result.qr_string.length<=2048) p.qrPayload=result.qr_string;
         const action=result.actions?.find(a=>a.name==='generate-qr-code-v2') || result.actions?.find(a=>a.name==='generate-qr-code');
         p.qr=action?.url?.startsWith(base+'/')?action.url:p.qr||base+'/v2/qris/'+encodeURIComponent(p.transactionId)+'/qr-code';
       }
