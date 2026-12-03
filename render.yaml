@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: jinja-laundry-staging
+    runtime: node
+    plan: free
+    branch: main
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: node backend/index.ts
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: NODE_ENV
+        value: production
+      - key: API_HOST
+        value: 0.0.0.0
+      - key: SERVE_FRONTEND
+        value: "1"
+      - key: JINJA_DEMO
+        value: "0"
+      - key: DATABASE_URL
+        sync: false

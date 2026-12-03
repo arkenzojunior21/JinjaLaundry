@@ -44,6 +44,13 @@ Pada mesin Windows proyek ini, jika cluster lokal berhenti, jalankan `pg_ctl -D 
 - Buat admin awal dengan `npm run admin:create` menggunakan variabel lingkungan `ADMIN_USERNAME` dan `ADMIN_PASSWORD` yang disediakan operator. Simpan kredensial di luar Git.
 - Cadangkan database dengan `npm run db:backup`. Salin file dump ke penyimpanan terpisah dan jadwalkan perintah ini melalui scheduler hosting. Uji pemulihan dengan `pg_restore --no-owner --exit-on-error --single-transaction -d NAMA_DATABASE_KOSONG FILE_DUMP` memakai kredensial PostgreSQL tujuan.
 
+### Staging publik dengan Render dan Neon
+
+1. Buat project PostgreSQL terpisah pada paket Neon Free. Salin connection string dengan TLS dari dashboard Neon.
+2. Di Render pilih **New → Blueprint**, hubungkan repositori JinjaLaundry, lalu pilih cabang `main`. Blueprint `render.yaml` menyiapkan satu web service Free. Masukkan connection string Neon sebagai secret `DATABASE_URL` di Render.
+3. Setelah deploy, buka URL HTTPS layanan. Periksa `/health` dan pastikan `/api/me` menampilkan `demo: false`. Frontend hasil build, API, dan sesi menggunakan domain yang sama.
+4. Daftarkan pelanggan dan mitra khusus staging. Untuk pengujian pembayaran, gunakan data sintetis. Untuk membuat admin, jalankan skrip `backend/create-admin.mjs` sekali dengan environment database staging dan kredensial admin yang dipilih operator.
+
 ## Dokumentasi proyek
 
 - [Task dan hasil verifikasi MVP](docs/TASK_MVP.md)
