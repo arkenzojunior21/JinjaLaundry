@@ -275,6 +275,14 @@ function OrderCard({ order, admin, busy, save }: { order: Order; admin: boolean;
   </article>;
 }
 
+function OrderEntry({order,title,children}:{order:Order;title:string;children:ReactNode}){
+  return <details className="work-entry">
+    <summary><span><strong>{title}</strong><small>{order.id}</small></span>
+      <span>{order.status}</span><b>{rupiah(order.total)}</b></summary>
+    {children}
+  </details>;
+}
+
 function OrderList({ orders, admin, busy, save }: { orders: Order[]; admin: boolean; busy: boolean; save: Mutation }) {
   const [filter, setFilter] = useState("Semua");
   const [query, setQuery] = useState("");
@@ -286,7 +294,8 @@ function OrderList({ orders, admin, busy, save }: { orders: Order[]; admin: bool
       <Field label="Status pesanan"><select value={filter} onChange={event => setFilter(event.target.value)}>
         {["Semua", "Menunggu pembayaran","Menunggu konfirmasi","Diterima","Diproses","Siap diambil","Sudah diserahkan","Selesai","Ditolak"].map(s => <option key={s}>{s}</option>)}
       </select></Field></div>
-    {results.map(order => <OrderCard key={order.id} order={order} admin={admin} busy={busy} save={save}/>)}
+    {results.map(order => <OrderEntry key={order.id} order={order} title={admin?order.shopName:order.customerName}>
+      <OrderCard order={order} admin={admin} busy={busy} save={save}/></OrderEntry>)}
     {!results.length && <Empty title={orders.length ? "Pesanan tidak ditemukan" : "Belum ada pesanan"}>
       {orders.length ? "Coba ganti kata pencarian atau pilihan status." : admin ? "Pesanan yang dibuat pelanggan akan tampil di sini." : "Pesanan pelanggan untuk toko Anda akan tampil di sini."}
     </Empty>}
@@ -327,7 +336,7 @@ export default function Staff({ user, onChange }: { user: User; onChange?: () =>
 function Workspace({ user, onChange }: { user: User; onChange?: () => void }) {
   const admin = user.role === "admin";
   const [pendingOnly,setPendingOnly]=useState(true);
-  const [tab, setTab] = useState(admin ? "Mitra laundry" : "Pesanan");
+  const [tab, setTab] = useState(admin ? "Pencairan QRIS" : "Pesanan");
   const [data, setData] = useState<{ shops: Shop[]; orders: Order[] } | null>(null);
   const [notice, setNotice] = useState<{ error: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -387,14 +396,15 @@ function Workspace({ user, onChange }: { user: User; onChange?: () => void }) {
   return <section className="staff" data-role={admin ? "admin" : "mitra"}>
     <header className="staff-hero"><div>
       <span className="staff-role">{admin ? "Super Admin" : "Ruang Mitra"}</span>
-      <h1>{admin ? "Mitra Surabaya" : shop?.name || "Toko saya"}</h1>
+      <h1>{admin ? "Operasional JINJA" : shop?.name || "Toko saya"}</h1>
       {data && <div className="staff-stats">{admin ? <>
         <span>{data.shops.filter(s => s.active).length} mitra aktif</span><button onClick={openPayments}>Transfer menunggu ({waiting.length})</button></> :
         <><span>{shop?.area || "Surabaya"}</span><button onClick={openPayments}>Periksa transfer ({waiting.length})</button></>}</div>}
-    </div><div className="staff-emblem" aria-hidden="true">
-      {admin ? <MapPinned/> : <WashingMachine/>}
-      <span>{admin ? "SBY" : "JINJA"}</span>
-    </div></header>
+    </div>{data&&<div className="work-shortcuts">
+      {admin?<button onClick={()=>setTab("Pencairan QRIS")}><ReceiptText size={18}/>Pencairan QRIS</button>:
+      <button onClick={()=>setTab("Meja timbang")}><Scale size={18}/>Meja timbang</button>}
+      <button onClick={()=>setTab("Laporan penjualan")}><ChartNoAxesColumn size={18}/>Laporan penjualan</button>
+    </div>}</header>
     <div className="staff-layout"><nav className="staff-nav" aria-label={admin ? "Navigasi admin" : "Navigasi mitra"}>
       {sections.map(([name,Icon]) =>
         <button key={name} aria-current={tab === name ? "page" : undefined} onClick={() => { setTab(name); setNotice(null); }}><Icon size={19} aria-hidden="true"/>{name}</button>)}

@@ -21,7 +21,7 @@ export function ExploreNav({route,staff,children}:{children:React.ReactNode;rout
 }
 
 const revealTargets = [
-  '.hero-copy', '.wash-scene', '.why h2', '.why a', '.garment-gallery li',
+  '.linen-copy', '.linen-photo', '.why h2', '.why a', '.garment-gallery li',
   '.pricing h2', '.jp-sheet', '.jp-photo', '.order-guide li', '.order-guide figure',
   '.service-shelf', '.directory .sectionhead', '.shopcard', '.jp-benefits article',
   '.jp-partner', '.reviews blockquote', '.payment', '.spin-stage', '#faq details'
@@ -36,9 +36,10 @@ export function useExploreReveal(active:boolean, ready:boolean){
    const observer = new IntersectionObserver(entries=>{
      for(const {target,isIntersecting} of entries){
        if(!isIntersecting || motion.matches || animations.has(target)) continue;
+       observer.unobserve(target);
        const animation = target.animate([
-         {opacity:0.15, translate:'0 24px', scale:'0.98'},
-         {opacity:1, translate:'0 0', scale:'1'}
+         {opacity:0.5, translate:'0 12px'},
+         {opacity:1, translate:'0 0'}
        ],{duration:560,easing:'cubic-bezier(.18,.72,.25,1)'});
        animations.set(target, animation);
        animation.onfinish = ()=>animations.delete(target);

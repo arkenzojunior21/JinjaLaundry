@@ -4,11 +4,11 @@ export const extraLinks=[['keunggulan','Kenapa Jinja?'],['pembayaran','Pembayara
 
 export function Benefits(){
  const items=[
-  {Icon:MapPin,q:'Ada toko dekat rumah?',a:'Buka peta Surabaya, lalu pilih pin untuk melihat toko dan alamatnya.',to:'toko-jinja'},
-  {Icon:Scale,q:'Berapa biaya cucianku?',a:'Bandingkan tarif per kilogram atau per item sebelum memilih mitra.',to:'harga'},
-  {Icon:ShoppingBag,q:'Cucianku sudah selesai?',a:'Masukkan nomor pesanan dari akunmu untuk melihat progres terbaru.',to:'lacak'}
+  {Icon:MapPin,q:'Cari toko di peta',a:'Buka peta Surabaya, lalu pilih pin untuk melihat toko dan alamatnya.',to:'toko-jinja'},
+  {Icon:Scale,q:'Bandingkan tarif',a:'Bandingkan tarif per kilogram atau per item sebelum memilih mitra.',to:'harga'},
+  {Icon:ShoppingBag,q:'Lacak cucian',a:'Masukkan nomor pesanan dari akunmu untuk melihat progres terbaru.',to:'lacak'}
  ];
- return <section id="keunggulan" className="explore-info why"><h2>Kenapa pilih Jinja?</h2><div>{items.map(({Icon,q,a,to})=><a href={'#'+to} key={q}><Icon/><span><strong>{q}</strong><small>{a}</small></span></a>)}</div></section>
+ return <section id="keunggulan" className="explore-info why"><h2>Sebelum memesan</h2><div>{items.map(({Icon,q,a,to})=><a href={'#'+to} key={q}><Icon/><span><strong>{q}</strong><small>{a}</small></span></a>)}</div></section>
 }
 export function PaymentAndReviews({demo}:{demo:boolean}){
  return <><section id="pembayaran" className="explore-info payment"><Banknote aria-hidden="true"/><div><h2>Pembayaran cucian</h2><p>Cek estimasi biaya saat memesan. Untuk cucian kiloan, tinjau total setelah ditimbang. Pilih metode bayar saat checkout.</p><BankLogos/><small>Bayar lewat bank atau QRIS yang disediakan toko. Status pembayaran dapat dilihat di Pesanan saya.</small></div></section>

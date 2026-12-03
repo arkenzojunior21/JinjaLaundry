@@ -83,7 +83,7 @@ try{
  await page.getByText(/Pembayaran Rp.*sudah terverifikasi/).waitFor();
  await page.getByLabel('Keluar dari akun').click();
  await login('admin');
- await page.getByRole('heading',{name:'Mitra laundry',exact:true}).waitFor();
+ await page.getByRole('heading',{name:'Pencairan QRIS',exact:true}).waitFor();
  await page.getByRole('button',{name:'Log aktivitas',exact:true}).click();
  await page.getByText(/Pembayaran QRIS diverifikasi/).waitFor();
  assert.deepEqual(errors,[]);

@@ -1,5 +1,5 @@
 import {useMemo,useState} from 'react';
-import {Search,LocateFixed,MapPin,Map,List,ChevronRight,Navigation,Store,Shirt,Clock3} from 'lucide-react';
+import {Search,LocateFixed,MapPin,Map,List,ChevronRight,Navigation,Store,ArrowUpRight,Clock3} from 'lucide-react';
 import '@fontsource-variable/baloo-2';
 import './discovery.css';
 import {Benefits} from './ExploreExtras';
@@ -9,7 +9,7 @@ function distance(lat:number,lng:number,s:Shop){
  const rad=Math.PI/180, a=Math.sin((s.lat-lat)*rad/2)**2+Math.cos(lat*rad)*Math.cos(s.lat*rad)*Math.sin((s.lng-lng)*rad/2)**2;
  return 12742*Math.asin(Math.sqrt(a));
 }
-export default function Directory({demo,shops,open,children}:{demo:boolean;children:React.ReactNode;shops:Shop[];open:(s:Shop)=>void}){
+export default function Directory({staff,demo,shops,open,children}:{staff:boolean;demo:boolean;children:React.ReactNode;shops:Shop[];open:(s:Shop)=>void}){
  const [query,setQuery]=useState(''),[filter,setFilter]=useState('Semua layanan'),[map,setMap]=useState(false);
  const [coords,setCoords]=useState<[number,number]|null>(null),[note,setNote]=useState('');
  const results=useMemo(()=>shops.filter(s=>s.active&&[s.name,s.area,s.address].join(' ').toLowerCase().includes(query.trim().toLowerCase())&&(filter==='Semua layanan'||s.services.some(v=>v.available&&v.unit===(filter==='Kiloan'?'kg':'pcs')))).sort((a,b)=>coords?distance(...coords,a)-distance(...coords,b):0),[shops,query,filter,coords]);
@@ -18,23 +18,15 @@ export default function Directory({demo,shops,open,children}:{demo:boolean;child
  setNote('Mencari lokasi Anda…');navigator.geolocation.getCurrentPosition(p=>{setCoords([p.coords.latitude,p.coords.longitude]);setNote('Diurutkan dari lokasi Anda.')},()=>setNote('Lokasi belum tersedia. Anda tetap bisa mencari area.'),{timeout:10000});
  }
  function showMap(){setMap(true);document.getElementById('toko-jinja')?.scrollIntoView({block:'start'})}
- return <div className="discovery"><section className="hero"><div className="hero-copy">
-   <span className="location"><MapPin size={17}/> Halo, Surabaya!</span>
-   <h1>Temukan laundry<br/>pilihanmu di<br/>Surabaya.</h1>
-   <p>Bandingkan layanan dan harga mitra JINJA, lalu pesan di toko yang cocok untuk cucianmu.</p>
-   <div className="hero-actions"><a href="#reservasi">Reservasi laundry</a><a href="#toko-jinja" onClick={showMap}>Cari toko terdekat</a></div>
-   <div className="hero-facts"><span><b>{shops.filter(shop=>shop.active).length}</b>toko mitra{demo?" demo":""}</span><span><b>Kiloan</b>harga per kg</span><span><b>Satuan</b>harga per item</span></div>
- </div><div className="wash-scene">
- <div className="sun-disc"/><span className="soap-bubbles" aria-hidden="true"><i/><i/><i/><i/><i/></span><img className="hero-person" src="/images/jinja-laundry-hero.webp" alt="" width="720" height="794"/>
- <span className="wash-label"><Shirt/><span><b>Kiloan &amp; satuan</b><small>Pilih sesuai cucian</small></span></span>
- <button className="pin-sticker" onClick={showMap}><MapPin/><span><b>Toko terdekat</b><small>Lihat peta Surabaya</small></span></button></div></section>
- <div className="laundry-ribbon" aria-hidden="true">
-   <div className="ribbon-track">
-     {[0,1].map(copy=><div className="ribbon-group" key={copy}>
-       {Array.from({length:5},(_,i)=><span key={i}>✦　 Cuci lipat　　 ✦　 Laundry satuan　　 ✦　 Cuci setrika　　 </span>)}
-     </div>)}
-   </div>
- </div>
+ return <div className="discovery"><section className="linen-hero">
+ <div className="linen-copy"><span className="linen-area"><MapPin size={16}/> Surabaya, Jawa Timur</span>
+ <h1>Laundry di sekitar <em>rumahmu.</em></h1>
+ <p>Temukan toko, bandingkan tarif, dan pantau cucianmu sampai siap diambil.</p>
+ <form className="linen-search" onSubmit={e=>{e.preventDefault();location.hash='toko-jinja';document.getElementById('toko-jinja')?.scrollIntoView({block:'start'})}}>
+ <Search size={20}/><input type="search" aria-label="Area atau nama laundry" placeholder="Nama toko atau area" value={query} onChange={e=>setQuery(e.target.value)}/><button>Cari toko</button></form>
+ <div className="linen-links"><a href={staff?"#ruang":"#pesanan"}>{staff?"Ruang kerja":"Pesanan saya"} <ArrowUpRight size={15}/></a><button onClick={showMap}><Map size={16}/> Buka peta</button></div></div>
+ <figure className="linen-photo"><img src="/images/hero.webp" alt="Handuk bersih terlipat dalam keranjang laundry" fetchPriority="high"/></figure>
+ </section>
  <section id="toko-jinja" className="directory"><div className="sectionhead"><div><h2>Jelajahi toko laundry</h2><p>{results.length} toko{demo?" demo":""} di Surabaya</p></div><div className="switch"><button aria-pressed={!map} onClick={()=>setMap(false)}><List size={16}/>Daftar</button><button aria-pressed={map} onClick={()=>setMap(true)}><Map size={16}/>Peta</button></div></div>
  <div className="directory-search"><label className="search"><Search size={20}/><input aria-label="Cari nama toko atau area" placeholder="Cari nama toko atau area…" value={query} onChange={e=>setQuery(e.target.value)}/>{query&&<button aria-label="Hapus pencarian" onClick={()=>setQuery('')}>×</button>}</label><button className="locate" onClick={locate}><LocateFixed size={16}/> Gunakan lokasi saya</button>{note&&<small role="status">{note}</small>}</div>
  <div className="store-filters" role="group" aria-label="Filter layanan">{['Semua layanan','Kiloan','Satuan'].map(name=><button type="button" key={name} aria-pressed={filter===name} onClick={()=>setFilter(name)}>{name}</button>)}</div>
