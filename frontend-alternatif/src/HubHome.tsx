@@ -1,7 +1,7 @@
 import {ArrowUpRight,ClipboardCheck,MapPin,ReceiptText,Shirt,Store,Wallet} from 'lucide-react';
 
 import {useRef} from 'react';
-import type {Shop} from './api';
+import {rupiah,type Shop} from './api';
 
 export function HubHome({shops}:{shops:Shop[]}){
  const outlets=shops.filter(shop=>shop.active);
@@ -24,6 +24,15 @@ export function HubHome({shops}:{shops:Shop[]}){
    </div></section>
    {outlets.length>0&&<section className="hub-outlets"><header><h2>Outlet di Surabaya</h2><div><button onClick={()=>slide(-1)} aria-label="Outlet sebelumnya">←</button><button onClick={()=>slide(1)} aria-label="Outlet berikutnya">→</button></div></header>
    <div ref={rail} className="hub-rail">{outlets.map(shop=><a key={shop.id} href={'#toko/'+shop.id}><img src={shop.photo} alt="" loading="lazy"/><strong>{shop.name}</strong><small>{shop.area}</small></a>)}</div></section>}
+   {outlets.some(s=>s.services.some(v=>v.available&&v.unit==='kg'))&&<section className="home-rates">
+     <div><h2>Tarif kiloan di Surabaya</h2><p>Bandingkan layanan termurah per kilogram di tiap outlet.</p><a href="#harga">Lihat semua tarif <ArrowUpRight size={16}/></a></div>
+     <table><caption>Tarif awal per outlet</caption><thead><tr><th>Outlet</th><th>Estimasi</th><th>Per kg</th></tr></thead><tbody>
+       {outlets.flatMap(shop=>{
+         const service=shop.services.filter(item=>item.available&&item.unit==='kg').sort((a,b)=>a.price-b.price)[0];
+         return service?[{shop,service}]:[];
+       }).sort((a,b)=>a.service.price-b.service.price).slice(0,3).map(({shop,service})=><tr key={shop.id}><th><a href={'#toko/'+shop.id}>{shop.name}</a></th><td>{service.eta}</td><td>{rupiah(service.price)}</td></tr>)}
+     </tbody></table>
+   </section>}
  </div>;
 }
 

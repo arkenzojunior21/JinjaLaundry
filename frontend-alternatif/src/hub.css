@@ -66,3 +66,40 @@
 .atelier .hub-footer{display:block;border:0;border-radius:0;box-shadow:none}
 @media(max-width:680px){.atelier .hub-document .order-guide{grid-template-columns:1fr}}
 @media print{.hub-footer{display:none!important}}
+/* Type and data displays for both the storefront and the operational pages. */
+html.atelier{--sans:"Inter Variable",system-ui,sans-serif;--serif:"Plus Jakarta Sans Variable",var(--sans)}
+.atelier body,.atelier body:has(.discovery),.atelier :is(.staff,.booking-form,.receipt,.orders,.auth-page,.jp){font-family:var(--sans);line-height:1.55}
+.atelier main :is(h1,h2,h3),.atelier .hub-home h2,.atelier .discovery h2,.atelier .staff .staff-hero h1{font-family:var(--serif);letter-spacing:-.038em;line-height:1.17;font-weight:700}
+.atelier .hub-banner h1{font-family:var(--serif);letter-spacing:-.06em}
+.atelier .hub-banner h1 em{font-family:inherit;font-weight:650}
+.atelier :is(input,button,select,textarea,table),.atelier .jp :is(label,b,strong){font-family:var(--sans)}
+.home-rates{margin:0 auto clamp(40px,6vw,85px);width:min(94%,1240px);display:grid;grid-template-columns:1fr 1.12fr;align-items:center;gap:clamp(20px,5vw,72px);background:#f2f8fd;border:1px solid #dae8f2;border-radius:16px;padding:clamp(20px,4vw,48px);color:#0b2540}
+.atelier .home-rates h2{text-align:left;margin-bottom:12px}.home-rates p{color:#50677c}
+.home-rates div>a,.related-route{display:inline-flex;gap:5px;align-items:center;font-weight:650;color:#075f99}
+.home-rates table{width:100%;border-collapse:collapse;text-align:left;background:#fff;font-size:.9rem;font-variant-numeric:tabular-nums}
+.home-rates caption{text-align:left;font-weight:650;background:white;padding:12px;border-bottom:1px solid #d6e2ec}
+.home-rates :is(th,td){padding:10px;border-bottom:1px solid #e4ecf3}
+.home-rates th:last-child,.home-rates td:last-child{text-align:right}.home-rates thead th{font-size:.78rem;color:#526b81}.home-rates th a{color:#0b4f7d}
+.atelier .rates-page,.route-message{width:min(100%,920px);margin:0 auto;padding:clamp(24px,5vw,68px) clamp(8px,3vw,40px)}
+.atelier .rates-page .jp{border:0;box-shadow:none;background:#fff;text-align:left;padding:0;border-radius:0}
+.atelier .rates-page h2,.atelier .hub-document .jp h2{margin:0 0 10px;font:700 clamp(1.75rem,3vw,2.65rem)/1.16 var(--serif);letter-spacing:-.04em}
+.atelier .rates-page .pricing>p{margin:0 0 24px;color:#526980}
+.atelier .rates-page .rate-controls{width:100%;margin:0 0 20px}
+.atelier .rates-page .price-table{margin:0 0 22px;width:100%;padding:0 18px;border-radius:12px;background:#fff;border:1px solid #cbdbe7;overflow:hidden}
+.rate-columns,.rates-page .price-table .jp-row{display:flex;justify-content:space-between;align-items:center;text-align:left;gap:10px}
+.rate-columns{margin:0 -18px;padding:10px 18px;background:#f2f7fb;font-size:.8rem;font-weight:650;color:#51687b}
+.atelier .rates-page .jp-row{margin:0;padding:14px 0;border:0;border-bottom:1px solid #e4ecf3;font-variant-numeric:tabular-nums}
+.atelier .rates-page .jp-row:last-child{border:0}.related-route{margin:18px 0 0}
+.atelier .rates-page .garment-gallery ul{justify-content:start;margin-inline:0}.atelier .rates-page .garment-gallery strong{font-family:var(--sans)}
+.atelier .booking-section .booking-steps li{font:600 .82rem/1.35 var(--sans)}.atelier .booking-heading h2{margin:0}
+.atelier .booking-form label,.atelier .staff-field{font-size:.94rem}
+@media(max-width:720px){.home-rates{grid-template-columns:1fr}.home-rates :is(th,td){padding:8px 6px}.atelier .booking-section .booking-picture{margin:10px 0}.atelier .booking-section .booking-photo{height:100px;object-fit:cover}.atelier .booking-section{gap:18px}}
+@media (max-width: 380px) {
+  .atelier .topbar .navinner { gap: 6px; }
+  .atelier .topbar .brand { gap: 5px; }
+  .atelier .brand .hub-brand-name { font-size: 1rem; }
+  .atelier .brand .hub-brand-icon { width: 29px; height: 29px; }
+  .atelier .topbar .explore-nav { gap: 4px; }
+  .atelier .topbar .explore-nav .account,
+  .atelier .topbar .explore-nav .nav-toggle { padding: 8px; min-width: 0; }
+}
