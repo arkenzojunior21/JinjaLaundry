@@ -2,7 +2,7 @@ import {useEffect,useRef,useState} from 'react';
 import {Menu,X} from 'lucide-react';
 import './explore-nav.css';
 
-const shortcuts=[['toko-jinja','Toko'],['harga','Tarif'],['lacak','Lacak'],['kemitraan','Untuk mitra']];
+const shortcuts=[['','Beranda'],['layanan','Layanan'],['toko-jinja','Outlet'],['faq','Pusat laundry'],['kemitraan','Kemitraan']];
 
 export function ExploreNav({route,staff,children}:{children:React.ReactNode;route:string;staff:string|undefined}){
  const [expanded,setExpanded]=useState(false);

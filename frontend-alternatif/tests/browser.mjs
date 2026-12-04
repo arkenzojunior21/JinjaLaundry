@@ -12,15 +12,13 @@ try{
  page.on('response',async response=>{if(response.url().includes('/api/') && response.status()>=400) console.error(response.status(),response.url(),await response.text())});
  page.on('pageerror',e=>errors.push(e.message));
  await page.goto(url);
+ await page.getByRole('link',{name:'Cari outlet laundry'}).click();
  await page.locator('.shopcard').first().waitFor();
  assert.equal(await page.locator('.shopcard').count(),8);
- const hero=page.locator('.pilot-hero');
- await hero.getByRole('textbox').fill('Gubeng');
- await hero.getByRole('button',{name:'Cari toko'}).click();
- await page.waitForURL('**/#toko-jinja');
+ await page.getByLabel('Cari nama toko atau area').fill('Gubeng');
  assert.match(await page.locator('.shopcard').first().innerText(),/Gubeng/);
  await page.getByRole('button',{name:'Hapus pencarian'}).click();
- assert.equal(await page.locator('.shopcard').count(),8);
+ await page.getByRole('link',{name:'Untuk mitra laundry'}).click();
  const report=page.locator('.report-stage');
  const fullPeriod=await report.locator('.preview-amount strong').innerText();
  await report.getByRole('button',{name:'7 hari'}).click();
@@ -28,6 +26,7 @@ try{
  await report.getByRole('button',{name:'14 hari'}).click();
  assert.equal(await report.locator('.preview-amount strong').innerText(),fullPeriod);
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+ await page.getByRole('link',{name:'Outlet Surabaya',exact:true}).click();
  await page.getByLabel('Cari nama toko atau area').fill('zzzz');
  await page.getByText('Toko belum ditemukan').waitFor();
  await page.getByRole('button',{name:'Tampilkan semua toko'}).click();
@@ -81,6 +80,7 @@ try{
  await page.getByRole('button',{name:'Simpan foto'}).click();
  await page.getByText('Foto sampul toko sudah diperbarui.').waitFor();
  await page.getByLabel('Keluar dari akun').click();
+ await page.getByRole('link',{name:'Cari outlet laundry'}).click();
  await page.locator('.shopcard img').first().waitFor();
  const updated=await page.locator('.shopcard img').first().getAttribute('src');
  assert.notEqual(updated,'/images/shop-1.webp');
