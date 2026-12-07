@@ -47,3 +47,49 @@ html body:has(.laundry-front) .explore-sections h2 {font-family:var(--body);font
   .cycle-cover img {animation:laundry-arrival .8s ease-out}
   @keyframes laundry-arrival {from{opacity:.3;transform:translateY(10px)}}
 }
+
+/* Shared customer-facing type, surfaces and controls. */
+html body:has(.laundry-front) {--rule:#dfe3e8;--green:#075cc6;--bronze:#34455c;--resort-cream:#f6f7f9}
+body:has(.laundry-front) main :is(h1,h2,h3,h4,p,li,dt,dd,button,input,select,textarea,label,small,strong) {font-family:var(--body)}
+.fold-question p {margin:16px 0 0}
+.fold-estimate {padding:24px;border-top:3px solid #075cc6;background:#f4f7fb}
+.fold-estimate label {display:flex;justify-content:space-between;align-items:center;font-weight:600}
+.fold-estimate label strong {color:#075cc6}
+.fold-estimate input {width:100%;height:36px;margin:6px 0 12px;accent-color:#075cc6;cursor:pointer}
+.fold-estimate span,.fold-estimate output {display:block}
+.fold-estimate span {color:#48535e;font-size:.86rem}
+.fold-estimate output {margin:2px 0 14px;font-size:clamp(1.45rem,2.3vw,2.1rem);font-weight:750;letter-spacing:-.045em;font-variant-numeric:tabular-nums}
+.fold-estimate a {color:#075cc6}
+.fold-intro {width:min(1120px,100%);padding-block:34px}
+#toko-jinja .sectionhead h2 {font:800 clamp(2.6rem,5vw,4.8rem)/1 var(--body);letter-spacing:-.055em}
+#toko-jinja .sectionhead {align-items:end}
+#toko-jinja .directory-search {padding-top:20px;border-top:1px solid var(--rule)}
+#toko-jinja .search {border:1px solid #aab4c0;border-radius:5px}
+#toko-jinja .locate {color:#075cc6}
+#toko-jinja .cards {grid-template-columns:repeat(auto-fit,minmax(min(235px,100%),1fr));gap:14px}
+#toko-jinja .shopcard {display:flex;flex-direction:column;align-items:stretch;background:#f6f7f9;border:1px solid #e1e5ea;border-radius:6px;overflow:hidden;color:#171e28}
+#toko-jinja .shopcard:hover {border-color:#86a9d6;background:#f1f6fc}
+#toko-jinja .shop-area {display:flex;gap:6px;align-items:center;padding:18px 18px 0;color:#425775;font-size:.84rem;font-weight:600}
+#toko-jinja .shopbody {padding:10px 18px 18px}
+#toko-jinja .shopbody h3 {font:750 clamp(1.25rem,2vw,1.65rem)/1.12 var(--body);letter-spacing:-.04em}
+#toko-jinja .cardbottom {margin-top:12px;border-color:#d5dbe3}
+#toko-jinja .cardbottom > svg {background:#deebff;color:#075cc6}
+#toko-jinja .switch {border:1px solid #d3dbe6;background:#f4f6fa}
+#toko-jinja .store-filters button,.pricing .price-filters button {border-color:#bec8d6;color:#263448;background:white}
+#toko-jinja .store-filters button[aria-pressed=true],html body .pricing .price-filters button[aria-pressed=true] {background:#075cc6;border-color:#075cc6;color:white}
+html body .discovery .why,html body .discovery .care-index,html body .explore-sections :is(.jp-tracking,.reviews,.customer-faq,.payment),html body #ketentuan > .jp {background:#f5f7fa;color:#18202c}
+html body .explore-sections .reviews blockquote {background:white;border-color:var(--rule)}
+html body .discovery #reservasi .booking-section {background:#eaf2fc;color:#172435}
+#reservasi .booking-photo {transform:none;box-shadow:none;border:0;border-radius:5px}
+html body #reservasi .jp-button,html body .pricing .jp-button {background:#075cc6;color:white}
+@media(max-width:720px){
+  .fold-intro .fold-question {grid-column:1}
+  .fold-estimate {grid-column:1/-1}
+  #toko-jinja .sectionhead {align-items:start;flex-wrap:wrap}
+}
+@media(prefers-reduced-motion:no-preference){
+  .fold-intro img {transition:transform .32s ease-out}
+}
+@media(prefers-reduced-motion:reduce){
+  .fold-intro img {transform:none!important}
+}

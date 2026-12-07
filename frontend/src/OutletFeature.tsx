@@ -1,10 +1,13 @@
 import {useRef, useState} from 'react';
 import {ArrowLeft, ArrowRight, Expand, X, MapPin, Tags, ClipboardCheck} from 'lucide-react';
-import type {Shop} from './api';
+import {rupiah, type Shop} from './api';
 
 export function OutletFeature({shops, demo}: {shops: Shop[]; demo: boolean}) {
   const outlets = shops.filter(shop => shop.active);
   const [index, setIndex] = useState(0);
+  const [weight, setWeight] = useState(3);
+  const rates = outlets.flatMap(outlet => outlet.services.filter(service => service.available && service.unit === 'kg').map(service => service.price));
+  const lowestRate = rates.length ? Math.min(...rates) : null;
   const dialog = useRef<HTMLDialogElement>(null);
   const current = outlets.length ? index % outlets.length : 0;
   const shop = outlets[current];
@@ -22,13 +25,19 @@ export function OutletFeature({shops, demo}: {shops: Shop[]; demo: boolean}) {
       <img src="/images/wash-cycle.webp" alt="Tiga pintu mesin cuci dengan pakaian berwarna di dalam drum" width="1500" height="500" fetchPriority="high"/>
       <h1>Laundry di Surabaya</h1>
       <p>Temukan mitra untuk cucian sehari-hari.</p>
-      <a className="cycle-action" href="#reservasi">Reservasi laundry <ArrowRight size={16}/></a>
+      <a className="cycle-action" href="#cerita-jinja">Coba estimasi cucian <ArrowRight size={16}/></a>
     </section>
     <section id="cerita-jinja" className="fold-story">
       <div className="fold-intro">
-        <h2>Perawatan<br/>pakaian.</h2>
-        <img src="/images/folded-laundry.webp" alt="Tumpukan pakaian bersih yang sudah dilipat" width="900" height="900"/>
-        <div><p>Kiloan atau satuan, pilih layanan sesuai isi keranjangmu.</p><a href="#layanan">Lihat layanan <ArrowRight size={16}/></a></div>
+        <div className="fold-question"><h2>Berapa isi keranjangmu?</h2><p>Geser berat cucian untuk mencoba tarif kiloan mitra Surabaya.</p></div>
+        <img style={{transform:`translateY(${2-weight}px) rotate(${(weight-3)*0.5}deg)`}} src="/images/folded-laundry.webp" alt="Tumpukan pakaian bersih yang sudah dilipat" width="900" height="900"/>
+        <div className="fold-estimate">
+          <label htmlFor="laundry-weight">Berat cucian <strong>{weight} kg</strong></label>
+          <input id="laundry-weight" type="range" min="1" max="10" value={weight} aria-valuetext={weight+' kilogram'} onChange={event=>setWeight(Number(event.target.value))}/>
+          <span>Estimasi mulai dari</span>
+          <output htmlFor="laundry-weight">{lowestRate === null ? 'Tarif belum tersedia' : rupiah(lowestRate * weight)}</output>
+          <a href="#harga">Lihat rincian tarif <ArrowRight size={16}/></a>
+        </div>
       </div>
       <nav className="fold-links" aria-label="Panduan pelanggan">
         <a href="#toko-jinja"><MapPin/>Temukan toko</a>
