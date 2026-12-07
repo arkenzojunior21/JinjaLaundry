@@ -31,10 +31,26 @@ html body .ledger-entries h3 {font:550 1.05rem var(--body);margin:0 0 12px}
 .revenue-line span {font:500 .7rem var(--body);font-variant-numeric:tabular-nums}
 .revenue-line svg,.sales-graph .revenue-line svg {display:block;width:100%;height:140px;background:none}
 .revenue-dates {grid-column:2;display:flex;justify-content:space-between}
-html body .bank-logos img {filter:grayscale(1)}
+
 @media(max-width:720px){
  .studio-intro,.ledger-body {grid-template-columns:minmax(0,1fr)}
  .studio-intro img {aspect-ratio:2.35}
  .ledger-entries {border:0;padding:0}
  .revenue-line svg,.sales-graph .revenue-line svg {height:118px}
+}
+.partner-benefits {margin-top:clamp(32px,5vw,70px);scroll-margin-top:84px;border-top:2px solid #193253;padding-top:24px}
+.partner-benefits > h3,.terms-guide h2 {margin:0;font:750 clamp(1.65rem,3vw,2.65rem)/1.08 var(--body);letter-spacing:-.045em}
+.terms-guide {max-width:1280px;margin:auto;padding:clamp(40px,6vw,84px) 5%}
+.illustrated-list {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(16px,3vw,42px);padding:0;margin:24px 0 0;list-style:none}
+.illustrated-list img {display:block;width:100%;height:clamp(100px,10vw,145px);object-fit:contain;object-position:left bottom;margin-bottom:18px}
+.illustrated-list h3 {border-top:1px solid #bdc8d3;padding-top:14px;margin:0 0 7px;font-size:1.13rem;letter-spacing:-.025em}
+.illustrated-list p {margin:0;color:#495769;max-width:38ch;line-height:1.5}
+.terms-guide .illustrated-list {grid-template-columns:repeat(5,minmax(0,1fr));gap:20px}
+.terms-guide .illustrated-list img {height:80px}
+@media(max-width:900px){.terms-guide .illustrated-list {grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:620px){
+ .partner-benefits .illustrated-list,.terms-guide .illustrated-list {grid-template-columns:1fr;gap:0}
+ .illustrated-list li {display:grid;grid-template-columns:76px 1fr;gap:4px 16px;align-items:center;padding:14px 0;border-top:1px solid #c9d1da}
+ .illustrated-list li img {width:76px;height:72px;margin:0;grid-row:span 2;object-position:center}
+ .illustrated-list h3 {border:0;margin:0;padding:0}
 }

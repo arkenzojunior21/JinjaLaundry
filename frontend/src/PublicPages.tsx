@@ -1,5 +1,4 @@
 import {ServiceIcon} from './ServiceIcon';
-import {PartnerPreview} from './PartnerPreview';
 import './partner-studio.css';
 import {GarmentGallery} from './GarmentGallery';
 import {useState} from 'react';
@@ -42,17 +41,28 @@ function Tracking({user,login}:{user:User|null;login:()=>void}){
  return <section className="jp jp-tracking"><PackageSearch size={48}/><h2>Lacak cucianmu</h2><p>Gunakan nomor pesanan JINJA dari halaman Pesanan saya.</p><form className="jp-sheet" onSubmit={async e=>{e.preventDefault();if(!user){login();return}setBusy(true);setOrder(null);setErr('');try{setOrder(await api<Order>('/api/orders/'+encodeURIComponent(id.trim().toUpperCase())))}catch(e){setErr(errorText(e))}finally{setBusy(false)}}}><label>Nomor pesanan<input placeholder="JL-…" value={id} required disabled={busy} onChange={e=>{setId(e.target.value);setOrder(null);setErr('')}}/></label><button className="jp-button" disabled={busy}>{busy?'Mencari…':user?'Lacak pesanan':'Masuk untuk melacak'}</button>{err&&<p role="alert">{err}</p>}{order&&<div role="status" className="jp-row"><span><strong>{order.shopName}</strong><small>{order.id}</small></span><b>{order.status}</b></div>}</form></section>
 }
 
-const rules=[
- ['Pilihan toko','Setiap pesanan berisi layanan dari satu mitra. Periksa nama dan alamat toko sebelum mengonfirmasi.'],
- ['Tarif layanan','Tarif per kg atau per item terlihat sebelum pemesanan. Tarif yang tersimpan pada pesanan mengikuti harga saat dikonfirmasi.'],
- ['Penimbangan','Jumlah kiloan saat memesan adalah estimasi. Pelanggan dapat meninjau dan menyetujui perubahan total setelah mitra menimbang cucian.'],
- ['Serah terima','Pelanggan membawa cucian langsung ke toko yang dipilih.'],
- ['Status pesanan','Mitra dapat menerima atau menolak pesanan. Lihat progres dan alasan penolakan melalui akun pelanggan.'],
+const rules = [
+ ['outlet','Satu toko per pesanan','Periksa nama dan alamat mitra sebelum konfirmasi.'],
+ ['tariff','Cek tarif','Harga per kg atau per potong mengikuti tarif saat pesanan dikonfirmasi.'],
+ ['scale','Berat awal adalah estimasi','Jika hasil timbang mengubah total, periksa dan setujui selisihnya.'],
+ ['handover','Antar langsung','Bawa cucian ke toko yang tertera di pesanan.'],
+ ['orders','Pantau keputusan mitra','Lihat progres atau alasan penolakan di Pesanan saya.'],
 ];
+const benefits = [
+ ['outlet','Toko Anda mudah ditemukan','Pelanggan bisa mencari toko lewat nama, area, atau pin di peta Surabaya.'],
+ ['tariff','Anda menentukan tarif','Atur layanan kiloan dan satuan, harga, serta lama pengerjaan untuk toko Anda.'],
+ ['orders','Pesanan terkumpul di satu tempat','Periksa pesanan masuk, catat berat aktual, lalu perbarui status cucian.'],
+];
+function IllustratedList({items}:{items:string[][]}) {
+ return <ul className="illustrated-list">{items.map(([object,title,description])=><li key={object}>
+   <img src={`/images/guide-${object}.webp`} width="150" height="110" alt="" loading="lazy"/>
+   <h3>{title}</h3><p>{description}</p>
+ </li>)}</ul>;
+}
 export function PublicPage({demo,route,shops,user,login,partnerLogin}:{demo:boolean;route:string;shops:Shop[];user:User|null;login:()=>void;partnerLogin:()=>void}){
  if(route==='layanan')return <GarmentGallery/>;
  if(route==='lacak')return <Tracking key={user?.id} user={user} login={login}/>;
- if(route==='ketentuan')return <section className="jp"><h2>Ketentuan pemesanan</h2><p>Panduan transaksi di JINJA LAUNDRY.</p><dl className="jp-sheet">{rules.map(([t,d])=><div key={t}><dt>{t}</dt><dd>{d}</dd></div>)}</dl></section>;
+ if(route==='ketentuan')return <section className="terms-guide"><h2>Ketentuan pemesanan</h2><IllustratedList items={rules}/></section>;
  if(route==='kemitraan')return <section className="partner-studio">
    <header className="studio-intro">
      <div><h2>Kemitraan laundry</h2><p>Tampilkan toko Anda di peta Surabaya, tentukan tarif, dan kelola pesanan pelanggan.</p>
@@ -60,7 +70,7 @@ export function PublicPage({demo,route,shops,user,login,partnerLogin}:{demo:bool
      </div>
      <img src="/images/courtyard.webp" alt="Interior studio laundry modern" loading="lazy"/>
    </header>
-   <PartnerPreview key={user?.shopId || 'example'} shopId={user?.role==='partner'?user.shopId||undefined:undefined}/>
+   <section id="putar" className="partner-benefits"><h3>Yang Anda dapatkan sebagai mitra</h3><IllustratedList items={benefits}/></section>
  </section>;
  return <Catalog shops={shops}/>;
 }
