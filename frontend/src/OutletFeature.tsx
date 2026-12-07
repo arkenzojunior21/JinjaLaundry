@@ -18,8 +18,11 @@ export function OutletFeature({shops}: {shops: Shop[]}) {
     </section>
     <section id="cerita-jinja" className="fold-story">
       <div className="fold-intro">
-        <div className="fold-question"><h2>Berapa isi keranjangmu?</h2><p>Geser berat cucian untuk mencoba tarif kiloan mitra Surabaya.</p></div>
-        <img style={{transform:`translateY(${2-weight}px) rotate(${(weight-3)*0.5}deg)`}} src="/images/folded-laundry.webp" alt="Tumpukan pakaian bersih yang sudah dilipat" width="900" height="900"/>
+        <div className="fold-question"><h2>Berapa berat cucianmu?</h2><p>Geser berat cucian untuk mencoba tarif kiloan mitra Surabaya.</p></div>
+        <figure className="laundry-pile" aria-label={`Ilustrasi tumpukan cucian untuk ${weight} kilogram`}>
+          {Array.from({length:weight},(_,index)=><img key={index} alt="" src={`/images/fold-layer-${index%4}.webp`}
+            style={{bottom:`${5+index*7.3}%`,left:`${5+[0,1.4,-.6,1][index%4]}%`}}/>)}
+        </figure>
         <div className="fold-estimate">
           <label htmlFor="laundry-weight">Berat cucian <strong>{weight} kg</strong></label>
           <input id="laundry-weight" type="range" min="1" max="10" value={weight} aria-valuetext={weight+' kilogram'} onChange={event=>setWeight(Number(event.target.value))}/>

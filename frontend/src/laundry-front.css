@@ -19,7 +19,9 @@ html body .cycle-cover h1 {font-size:clamp(2.55rem,5vw,5.2rem);margin:12px 0}
 .laundry-front .cycle-action:hover {background:#034da9}
 .fold-story {padding:0 6vw 4vw;scroll-margin-top:70px}
 .fold-intro,.fold-links {width:min(930px,100%);margin:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;gap:30px}
-.fold-intro img {width:100%;height:auto;mix-blend-mode:multiply;margin-top:-12%;position:relative}
+.laundry-pile {position:relative;width:100%;aspect-ratio:1.12;margin:0;isolation:isolate}
+.laundry-pile::before {content:'';position:absolute;left:9%;right:9%;bottom:3%;height:6%;background:#24365029;filter:blur(5px);border-radius:50%}
+.laundry-pile img {position:absolute;width:90%;height:27%;object-fit:contain;object-position:bottom}
 html body .fold-intro h2,html body .garment-band h2 {font-size:clamp(2.2rem,4.1vw,4.2rem);margin:0}
 .fold-intro p,.garment-band p {max-width:37ch}
 .fold-intro a,.fold-links a {color:inherit;text-decoration:none;font-weight:700;display:inline-flex;gap:10px;align-items:center}
@@ -99,11 +101,10 @@ html body #reservasi .jp-button,html body .pricing .jp-button {background:#075cc
   #toko-jinja .sectionhead {align-items:start;flex-wrap:wrap}
 }
 @media(prefers-reduced-motion:no-preference){
-  .fold-intro img {transition:transform .32s ease-out}
+  .laundry-pile img {animation:pile-arrive .25s ease-out both}
+  @keyframes pile-arrive {from{opacity:.3;transform:translateY(-9px)}}
 }
-@media(prefers-reduced-motion:reduce){
-  .fold-intro img {transform:none!important}
-}
+
 
 /* A wall-mounted rail: the hanger is the pivot for both touch and keyboard motion. */
 .garment-band {display:block;text-align:center;padding:clamp(32px,5vw,76px) 6vw;background:linear-gradient(165deg,#eff0fb,#f0f6fa 48%,white)}
@@ -177,4 +178,16 @@ html body .discovery .handoff-guide h2 {font:760 clamp(2.45rem,4.25vw,4.3rem)/1.
   @keyframes load-settle {0%,100%{transform:scale(1)}50%{transform:translateY(2px) scale(1.035,1.055)}}
   @keyframes load-rock {0%,100%{transform:rotate(-4deg) scale(1.08)}50%{transform:rotate(4deg) scale(1.08)}}
   @keyframes drum-spin {to{transform:rotate(1turn)}}
+}
+
+.fold-intro > * {min-width:0}
+html body .fold-intro .fold-question h2 {font-size:clamp(2.05rem,3.6vw,3.65rem);line-height:1.05;letter-spacing:-.045em;text-wrap:balance}
+@media (max-width:880px) {
+  .fold-intro {grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .fold-intro .fold-question {grid-column:1/-1}
+  .fold-intro .fold-estimate {grid-column:2}
+}
+@media (max-width:500px) {
+  .fold-intro .laundry-pile {grid-column:1/-1;width:min(62%,220px);justify-self:center}
+  .fold-intro .fold-estimate {grid-column:1/-1}
 }
