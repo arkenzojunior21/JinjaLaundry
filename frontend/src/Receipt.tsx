@@ -46,7 +46,7 @@ export function Receipt({id,shops,demoMode}:{demoMode:boolean;id:string;shops:Sh
  const automatic=order.payment?.provider==='midtrans';
  const paid=order.payment?.status==='Lunas'?order.payment.amount:0;
  return <section className="receipt panel">
- <header><img width="44" src="/images/jinja-mark.svg" alt="JINJA"/><div><h1>{paying?'Pembayaran':'Nota pesanan'}</h1><strong>{order.shopName}</strong></div></header>
+ <header><strong className="receipt-wordmark">JINJA</strong><div><h1>{paying?'Pembayaran':'Nota pesanan'}</h1><strong>{order.shopName}</strong></div></header>
  <div className="payment-outcome" role="status">
    {order.payment?.status==='Menunggu verifikasi'?<><strong>Toko sedang memeriksa transfermu</strong><p>Konfirmasi sudah terkirim. Simpan nota ini dan tunggu hasil verifikasi. Kamu tidak perlu membayar lagi.</p></>:
     order.payment?.status==='Lunas'?<><strong>Pembayaran {rupiah(order.payment.amount)} sudah terverifikasi</strong><p>{order.status==='Menunggu konfirmasi'?'Menunggu toko menerima pesananmu.':'Pantau progres cucian melalui Pesanan saya.'}</p></>:

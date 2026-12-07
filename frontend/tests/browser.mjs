@@ -70,13 +70,13 @@ try{
  await page.getByRole('button',{name:'Verifikasi dana masuk'}).click();
  await page.getByText('Semua transfer sudah diperiksa').waitFor();
  await page.getByRole('button',{name:'Toko saya',exact:true}).click();
- await page.locator('input[type=file]').setInputFiles('frontend/public/images/shop-8.webp');
+ await page.locator('input[type=file]').setInputFiles('frontend/public/images/pressing.webp');
  await page.getByRole('button',{name:'Simpan foto'}).click();
  await page.getByText('Foto sampul toko sudah diperbarui.').waitFor();
  await page.getByLabel('Keluar dari akun').click();
  await page.locator('.shopcard img').first().waitFor();
  const updated=await page.locator('.shopcard img').first().getAttribute('src');
- assert.notEqual(updated,'/images/shop-1.webp');
+ assert.notEqual(updated,'/images/courtyard.webp');
  await page.getByRole('button',{name:'Peta',exact:true}).click();
  await page.locator('.shop-map-marker').first().click();
  assert.equal(await page.locator('.mapcard img').getAttribute('src'),updated);

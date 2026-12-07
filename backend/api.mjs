@@ -12,6 +12,14 @@ function userView(row) {
   return row && { id: row.id, name: row.name, role: row.role, shopId: row.shop_id, username: row.username };
 }
 
+// Older shop documents store the retired bundled photos; keep uploaded photos intact.
+function currentShop(doc) {
+  if (/^\/images\/(shop-[1-8]\.webp|jinja-mark\.svg)$/.test(doc.photo)) {
+    return {...doc, photo:'/images/courtyard.webp'};
+  }
+  return doc;
+}
+
 function ensureRole(user, role) {
   if (!user) fail(401, 'Silakan masuk terlebih dahulu.');
   if (role && user.role !== role) fail(403, 'Akses ditolak.');
@@ -30,7 +38,7 @@ async function route(client, req, reply, segments, body, demo, gateway) {
   async function getShop(id) {
     const row = await one('SELECT doc FROM shops WHERE id=$1' + readLock, id);
     if (!row) fail(404, 'Toko tidak ditemukan.');
-    return row.doc;
+    return currentShop(row.doc);
   }
   async function getOrder(id, user) {
     ensureRole(user);
@@ -121,7 +129,7 @@ async function route(client, req, reply, segments, body, demo, gateway) {
         shopId = randomUUID();
         const shop = {id:shopId,name:cleanText(body.store,'nama toko'),area:cleanText(body.area,'area'),
           address:cleanText(body.address,'alamat',160),hours:cleanText(body.hours,'jam buka'),lat,lng,
-          photo:'/images/jinja-mark.svg',active:true,services:[]};
+          photo:'/images/courtyard.webp',active:true,services:[]};
         await query('INSERT INTO shops(id,doc) VALUES ($1,$2)', shopId,JSON.stringify(shop));
       }
       const salt = randomBytes(16).toString('hex');
@@ -146,7 +154,7 @@ async function route(client, req, reply, segments, body, demo, gateway) {
   }
   if (collection === 'shops') {
     if (!id && method === 'GET') {
-      return (await all('SELECT doc FROM shops ORDER BY sequence')).map(row => ({...row.doc,automaticQris:gateway.enabled}))
+      return (await all('SELECT doc FROM shops ORDER BY sequence')).map(row => ({...currentShop(row.doc),automaticQris:gateway.enabled}))
         .filter(shop => shop.active || user?.role === 'admin' || user?.shopId === shop.id);
     }
     if (id) {

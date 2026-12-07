@@ -1,25 +1,20 @@
-import {useEffect,useRef,useState} from 'react';
-import {Menu,X} from 'lucide-react';
+import {useEffect,useRef} from 'react';
+import {ConciergeBell,Menu,X} from 'lucide-react';
 import './explore-nav.css';
 
-const shortcuts=[['layanan','Layanan'],['harga','Harga'],['toko-jinja','Toko'],['kemitraan','Kemitraan'],['lacak','Cek status'],['putar','Putaran']];
+const shortcuts=[['layanan','Layanan'],['harga','Harga'],['toko-jinja','Toko'],['kemitraan','Kemitraan'],['lacak','Cek status'],['putar','Di meja perawatan']];
 
 export function ExploreNav({route,staff,children}:{children:React.ReactNode;route:string;staff:string|undefined}){
- const [expanded,setExpanded]=useState(false);
- const nav=useRef<HTMLElement>(null);
- const toggle=useRef<HTMLButtonElement>(null);
- useEffect(()=>{
-  const dismiss=(e:PointerEvent)=>{if(!nav.current?.contains(e.target as Node))setExpanded(false)};
-  document.addEventListener('pointerdown',dismiss);
-  return ()=>document.removeEventListener('pointerdown',dismiss);
- },[]);
- return <nav className="explore-nav" ref={nav} aria-label="Menu utama" onKeyDown={e=>{if(e.key==='Escape'){setExpanded(false);toggle.current?.focus()}}}>
- <button className="nav-toggle" ref={toggle} aria-controls="jinja-links" aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>{expanded?<X size={18}/>:<Menu size={18}/>} Menu</button>
- <div id="jinja-links" className="nav-links" data-open={expanded} onClick={()=>setExpanded(false)}>
- {shortcuts.map(([path,label])=><a key={path} href={'#'+path} aria-current={route===path?'location':undefined}>{label}</a>)}
- <a href={staff?'#ruang':'#pesanan'}>{staff?'Ruang '+staff:'Pesanan saya'}</a><a href="#reservasi" className="book-link" aria-current={route==='reservasi'?'location':undefined}>Reservasi</a></div>{children}</nav>
+ const dialog=useRef<HTMLDialogElement>(null);
+ const links=[...shortcuts,[staff?'ruang':'pesanan',staff?'Ruang '+staff:'Pesanan saya'],['faq','Bantuan']];
+ return <nav className="resort-nav" aria-label="Menu utama">
+  <a href="#reservasi" aria-label="Reservasi laundry"><ConciergeBell size={16}/><span>Reservasi</span></a>{children}
+  <button className="resort-menu-trigger" aria-label="Buka menu" onClick={()=>dialog.current?.showModal()}><Menu/></button>
+  <dialog className="resort-menu" ref={dialog} aria-label="Navigasi JINJA">
+   <div className="resort-menu-head"><strong>J I N J A</strong><button aria-label="Tutup menu" onClick={()=>dialog.current?.close()}><X/></button></div>
+   <div className="resort-menu-grid">{links.map(([path,label],i)=><a key={path} href={'#'+path} aria-current={route===path?'location':undefined} onClick={()=>dialog.current?.close()}><small>{String(i+1).padStart(2,'0')}</small>{label}</a>)}</div>
+  </dialog></nav>
 }
-
 const revealTargets = [
   '.hero-copy', '.wash-scene', '.why h2', '.why a', '.garment-gallery li',
   '.pricing h2', '.jp-sheet', '.jp-photo', '.order-guide li', '.order-guide figure',
