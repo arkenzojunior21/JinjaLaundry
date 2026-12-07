@@ -69,12 +69,3 @@ Simpan `MIDTRANS_SERVER_KEY` merchant di environment privat backend. Gunakan `MI
 Pelanggan membuka nota melalui Pesanan saya atau tautan nota setelah masuk. Halaman memeriksa status ketika dibuka kembali dan setiap lima detik selama pembayaran berlangsung. Pindai QR pembayaran atau pilih gambar QR dari galeri aplikasi pembayaran yang mendukungnya. Webhook mengonfirmasi pembayaran saat halaman ditutup. Uji sandbox dengan satu pesanan, cocokkan nominal dan referensi di dashboard merchant, lalu buka nota pada perangkat kedua.
 
 Dana QRIS diterima merchant JINJA. Setelah serah terima cucian dan penyelesaian selisih timbang, admin mencatat nominal serta referensi transfer yang telah dilakukan ke mitra. Pencatatan ini tidak mengirim uang. Rekening toko dan QRIS statis menggunakan verifikasi mitra.
-
-## Dua versi frontend
-
-- `frontend/` berisi UI utama yang digunakan staging dan produksi.
-- `frontend-alternatif/` adalah tempat eksperimen UI/UX. Komponen, CSS, gambar, tes browser, dan hasil build berada di foldernya sendiri. Versi awalnya menyalin UI utama agar perbandingan dimulai dari kondisi yang sama.
-
-Jalankan `npm run dev` dari root untuk membuka UI utama dan backend. Di terminal kedua, jalankan `npm run dev:alternatif` untuk membuka UI alternatif di http://127.0.0.1:5174. Jika hanya membutuhkan UI alternatif, jalankan `npm run start:backend` di terminal pertama. Kedua UI memakai API dan database yang sama, sehingga pesanan yang dibuat di salah satunya juga muncul di versi lain.
-
-Gunakan `npm run build:alternatif` dan `npm run test:browser:alternatif` untuk memeriksa versi eksperimen. Perintah `npm run build` tetap membangun versi utama.
