@@ -12,7 +12,7 @@ html body .discovery > .laundry-front {width:100%;max-width:none;margin:0;color:
 .laundry-front {font-family:"DM Sans Variable",Arial,sans-serif}
 html body .laundry-front :is(h1,h2) {font-family:inherit;font-weight:800;letter-spacing:-.055em;line-height:.99;color:inherit}
 .cycle-cover {text-align:center;background:#f6f7f9;padding:clamp(20px,3vw,55px) 16px clamp(58px,6vw,96px)}
-.cycle-cover img {width:min(1030px,95%);height:auto;display:block;margin:0 auto;mix-blend-mode:multiply;mask-image:linear-gradient(to right,transparent,#000 7%,#000 93%,transparent),linear-gradient(to bottom,transparent,#000 12%,#000 88%,transparent);mask-composite:intersect}
+.washer-cycle {width:min(1030px,95%);height:auto;display:block;margin:0 auto;mix-blend-mode:multiply;mask-image:linear-gradient(to right,transparent,#000 7%,#000 93%,transparent),linear-gradient(to bottom,transparent,#000 12%,#000 88%,transparent);mask-composite:intersect}
 html body .cycle-cover h1 {font-size:clamp(2.55rem,5vw,5.2rem);margin:12px 0}
 .cycle-cover p {margin:0 0 20px;color:#505862}
 .laundry-front .cycle-action {display:inline-flex;align-items:center;gap:16px;background:#075cc6;color:white;padding:12px 21px;border-radius:3px;font-weight:700;text-decoration:none}
@@ -41,10 +41,10 @@ html body:has(.laundry-front) .explore-sections h2 {font-family:var(--body);font
   .fold-intro p {margin-bottom:8px}
   .fold-links {gap:8px;align-items:start}
   .garment-band {grid-template-columns:1fr;padding:30px 7vw 40px;gap:20px}
-  .cycle-cover img {width:100%}
+  .washer-cycle {width:100%}
 }
 @media(prefers-reduced-motion:no-preference){
-  .cycle-cover img {animation:laundry-arrival .8s ease-out}
+  .washer-cycle {animation:laundry-arrival .8s ease-out}
   @keyframes laundry-arrival {from{opacity:.3;transform:translateY(10px)}}
 }
 
@@ -162,4 +162,19 @@ html body .discovery .handoff-guide h2 {font:760 clamp(2.45rem,4.25vw,4.3rem)/1.
 @media(max-width:720px){
  html body .discovery > .handoff-guide {grid-template-columns:minmax(0,1fr)}
  .handoff-guide header {gap:16px;padding-bottom:6px}
+}
+
+@media (prefers-reduced-motion:no-preference) {
+  .washer-settle {transform-origin:166px 186px;animation:load-settle 4.2s ease-in-out infinite}
+  .washer-rock {transform-origin:398px 125px;animation:load-rock 3.8s ease-in-out -1.4s infinite}
+  .washer-rotate {transform-origin:632px 122px;animation:drum-spin 2.7s linear infinite}
+  .hanger-pivot {display:block;transform-origin:50% 2%;animation:hanger-sway 4.1s ease-in-out -1s infinite alternate}
+  .rail-item:nth-child(2) .hanger-pivot {animation-duration:3.2s;animation-delay:-2.8s}
+  .rail-item:nth-child(3) .hanger-pivot {animation-duration:3.7s;animation-delay:-.2s}
+  .rail-item:nth-child(4) .hanger-pivot {animation-duration:3.4s;animation-delay:-2s}
+  .rail-item:active .hanger-pivot {animation-play-state:paused}
+  @keyframes hanger-sway {from{rotate:-2.8deg}to{rotate:2.8deg}}
+  @keyframes load-settle {0%,100%{transform:scale(1)}50%{transform:translateY(2px) scale(1.035,1.055)}}
+  @keyframes load-rock {0%,100%{transform:rotate(-4deg) scale(1.08)}50%{transform:rotate(4deg) scale(1.08)}}
+  @keyframes drum-spin {to{transform:rotate(1turn)}}
 }

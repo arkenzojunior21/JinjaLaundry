@@ -1,3 +1,4 @@
+import {WasherCycle} from './WasherCycle';
 import {ClothesRail} from './ClothesRail';
 import {useState} from 'react';
 import {ArrowRight, MapPin, Tags, ClipboardCheck} from 'lucide-react';
@@ -10,7 +11,7 @@ export function OutletFeature({shops}: {shops: Shop[]}) {
   const lowestRate = rates.length ? Math.min(...rates) : null;
   return <div className="laundry-front">
     <section className="cycle-cover">
-      <img src="/images/wash-cycle.webp" alt="Tiga pintu mesin cuci dengan pakaian berwarna di dalam drum" width="1500" height="500" fetchPriority="high"/>
+      <WasherCycle/>
       <h1>Laundry di Surabaya</h1>
       <p>Temukan mitra untuk cucian sehari-hari.</p>
       <a className="cycle-action" href="#cerita-jinja">Coba estimasi cucian <ArrowRight size={16}/></a>

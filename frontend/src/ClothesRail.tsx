@@ -31,7 +31,7 @@ export function ClothesRail() {
           if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
             event.currentTarget.querySelector('img')?.animate([{rotate:'0deg'},{rotate:'7deg'},{rotate:'-4deg'},{rotate:'0deg'}],{duration:620,easing:'ease-out'});
         }}>
-        <img src={'/images/hanger-'+i+'.webp'} alt="" loading="lazy" draggable="false"/>
+        <span className="hanger-pivot"><img src={'/images/hanger-'+i+'.webp'} alt="" loading="lazy" draggable="false"/></span>
       </button><a href={'#'+links[i][1]}>{links[i][0]}</a></div>)}
     </div>
     <figcaption>Geser atau ketuk gantungan baju.</figcaption>
