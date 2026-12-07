@@ -99,12 +99,12 @@ footer.jinja-footer,body:has(.discovery) footer.jinja-footer{width:100%;display:
  @keyframes hero-disc{from{border-radius:50%}to{border-radius:46% 54% 48% 52%}}
 }
 .bank-logos{display:flex;gap:12px;flex-wrap:wrap;margin:15px 0}.bank-logos span{display:grid;place-items:center;width:94px;height:46px;background:white;border:2px solid #244d47;border-radius:10px}.bank-logos img{width:72px;max-height:30px;object-fit:contain}.transfer-details{background:#edf5ed;padding:15px;border-radius:12px}
-.booking-section{padding:clamp(32px,5vw,76px) max(4%,calc((100% - 1180px)/2));background:#26756c;color:white;display:grid;grid-template-columns:2fr 3fr;align-items:start;gap:clamp(20px,4vw,64px)}
+.booking-section{padding:clamp(32px,5vw,76px) max(4%,calc((100% - 1180px)/2));background:#075cc6;color:white;display:grid;grid-template-columns:2fr 3fr;align-items:start;gap:clamp(20px,4vw,64px)}
 .booking-section h2{font-size:clamp(2rem,4vw,3.2rem);margin:0}.booking-photo{width:96%;aspect-ratio:1;object-fit:cover;border:3px solid #183c38;border-radius:22px;transform:rotate(-2deg);margin:22px 0;box-shadow:5px 6px #183c38}
-.booking-sheet,.booking-dialog{border:2px solid #244d47;border-radius:24px;background:white;color:#193d38;padding:clamp(16px,2vw,32px)}.booking-sheet{box-shadow:7px 8px #ffce91}.booking-expand{display:block;margin-left:auto}
-.booking-form{display:grid;gap:16px}.booking-notice,.booking-cart,.booking-form fieldset{margin:0;border:1px solid #ceded4;border-radius:14px;padding:14px}.booking-notice{background:#fff3d5;margin-top:12px}.booking-cart p{margin:6px 0}
-.booking-steps{list-style:none;display:flex;justify-content:space-between;gap:6px;margin:0;padding:0;font-weight:700;font-size:.92rem}.booking-steps [aria-current]{color:#216a5e}.booking-form progress{width:100%;height:8px;accent-color:#26756c}
-.booking-form label{display:grid;gap:4px;font-weight:650}.booking-form :is(input,select,textarea){width:100%;min-width:0;padding:10px;border:1px solid #accbc4;border-radius:10px;background:#f5faf8;font:inherit}.booking-form fieldset label{margin-top:10px}.booking-form button[aria-pressed=true]{background:#24594d;color:white}.booking-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}.booking-actions{display:flex;gap:10px;justify-content:flex-end}.booking-dialog{width:min(650px,95vw);max-height:90dvh;overflow:auto}.booking-dialog::backdrop{background:#132b37a8}.booking-dialog header{display:flex;align-items:center;justify-content:space-between}
+.booking-sheet,.booking-dialog{border:2px solid #c4ceda;border-radius:24px;background:white;color:#182739;padding:clamp(16px,2vw,32px)}.booking-sheet{box-shadow:7px 8px #ffce91}.booking-expand{display:block;margin-left:auto}
+.booking-form{display:grid;gap:16px}.booking-notice,.booking-cart,.booking-form fieldset{margin:0;border:1px solid #d3dbe6;border-radius:14px;padding:14px}.booking-notice{background:#fff3d5;margin-top:12px}.booking-cart p{margin:6px 0}
+.booking-steps{list-style:none;display:flex;justify-content:space-between;gap:6px;margin:0;padding:0;font-weight:700;font-size:.92rem}.booking-steps [aria-current]{color:#075cc6}.booking-form progress{width:100%;height:8px;accent-color:#075cc6}
+.booking-form label{display:grid;gap:4px;font-weight:650}.booking-form :is(input,select,textarea){width:100%;min-width:0;padding:10px;border:1px solid #b9c5d5;border-radius:10px;background:#ffffff;font:inherit}.booking-form fieldset label{margin-top:10px}.booking-form button[aria-pressed=true]{background:#075cc6;color:white}.booking-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}.booking-actions{display:flex;gap:10px;justify-content:flex-end}.booking-dialog{width:min(650px,95vw);max-height:90dvh;overflow:auto}.booking-dialog::backdrop{background:#132b37a8}.booking-dialog header{display:flex;align-items:center;justify-content:space-between}
 @media(max-width:720px){.booking-section{grid-template-columns:1fr}.booking-photo{max-height:160px;aspect-ratio:auto}.booking-fields{grid-template-columns:1fr}}
 .receipt{max-width:620px;margin:24px auto;background:#fffdf8;padding:clamp(20px,4vw,48px);border-top:6px solid #24594d}.receipt header,.receipt-methods,.receipt-actions{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.receipt h1{margin:0}.receipt .line{border-top:1px dashed #abc4b7;padding:12px 0}.receipt .line small{display:block}.receipt .primary,.receipt-actions{margin-top:18px}.receipt-methods button{min-height:48px}.transfer-details img{display:block;max-width:100%}
 @media print{body:has(.receipt) :is(.topbar,.jinja-footer,.receipt-actions){display:none}.receipt{box-shadow:none;max-width:none}}
@@ -125,7 +125,7 @@ footer.jinja-footer,body:has(.discovery) footer.jinja-footer{width:100%;display:
 .booking-expand {font:inherit;font-size:.84rem}
 .booking-form .booking-cart {background:#fff8e9;border:1px dashed #bca477;border-left:5px solid #edb25e}
 .booking-cart .cart-title {margin-bottom:.4rem}
-.booking-service {grid-template-columns:42px 1fr minmax(52px,18%);align-items:center;padding:10px;background:#f4f8f5;border-radius:14px}
+.booking-service {grid-template-columns:42px 1fr minmax(52px,18%);align-items:center;padding:10px;background:#f4f6f9;border-radius:14px}
 .booking-service small {display:block;font-weight:500}
 .service-art {display:grid;place-items:center;background:#e9ebed;width:36px;height:36px;border-radius:12px;color:#393e42}
 @media(max-width:720px){.shop-booking .booking-picture {max-width:320px;margin:20px auto 10px}.shop-booking .booking-photo {max-height:140px}.booking-heading{flex-wrap:wrap}}
@@ -165,14 +165,14 @@ footer.jinja-footer,body:has(.discovery) footer.jinja-footer{width:100%;display:
 .payment-outcome p {margin:4px 0;max-width:56ch}
 .staff-actions button[aria-pressed=true] {background:#245b50;color:white}
 
-.booking-section {background:#244e46}
-.booking-sheet,.booking-dialog {border:1px solid #cbdad2;border-radius:20px}
-.booking-sheet {box-shadow:0 12px 36px #142d2824}
-.booking-form .booking-cart {background:#f5f8f5;border:1px solid #d7e3da}
-.booking-form .pay-summary {background:transparent;color:#1c483c;border:0;border-top:1px solid #c4d6c9;border-radius:0;padding:16px 0 0;font-variant-numeric:tabular-nums}
-.booking-notice {background:#f1f5f3;border-color:#dae4dd}
+.booking-section {background:#193253}
+.booking-sheet,.booking-dialog {border:1px solid #d5dce5;border-radius:20px}
+.booking-sheet {box-shadow:0 12px 36px #14274012}
+.booking-form .booking-cart {background:#f4f6f9;border:1px solid #d6dce5}
+.booking-form .pay-summary {background:transparent;color:#172943;border:0;border-top:1px solid #cbd4df;border-radius:0;padding:16px 0 0;font-variant-numeric:tabular-nums}
+.booking-notice {background:#f0f5fd;border-color:#d5e2f6}
 .booking-form :is(input,select,textarea) {background:white}
-.booking-actions .jp-button {background:#215749;color:#fff;border:1px solid #215749;box-shadow:none}
+.booking-actions .jp-button {background:#075cc6;color:#fff;border:1px solid #075cc6;box-shadow:none}
 .receipt-phone {margin-top:18px;padding:14px 0;border-block:1px solid var(--line)}
 .receipt-phone summary {cursor:pointer;font-weight:650}
 .receipt-phone p {margin:10px 0 0}
@@ -193,10 +193,10 @@ footer.jinja-footer,body:has(.discovery) footer.jinja-footer{width:100%;display:
 .store-filters button {min-height:40px;padding:7px 16px;border-radius:24px;background:white;border:1px solid #bfcec6}
 .store-filters button[aria-pressed=true] {background:#215749;color:white;border-color:#215749}
 .booking-form .booking-steps {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;font:600 .84rem/1.35 system-ui,sans-serif}
-.booking-steps li {display:flex;align-items:center;gap:6px;padding:10px 0;border-bottom:2px solid #d1dcd5;color:#54675f}
-.booking-steps li[aria-current] {color:#174e41;border-color:currentColor}
-.booking-steps li span {display:grid;place-items:center;flex:none;width:22px;height:22px;border-radius:50%;background:#eaf0ec}
-.booking-steps li[aria-current] span {background:#215749;color:white}
+.booking-steps li {display:flex;align-items:center;gap:6px;padding:10px 0;border-bottom:2px solid #d7dee8;color:#546276}
+.booking-steps li[aria-current] {color:#075cc6;border-color:currentColor}
+.booking-steps li span {display:grid;place-items:center;flex:none;width:22px;height:22px;border-radius:50%;background:#e9edf3}
+.booking-steps li[aria-current] span {background:#075cc6;color:white}
 @media(max-width:550px){
  .discovery .directory .cards {grid-template-columns:1fr}
  .discovery .directory .shopcard {display:grid;grid-template-columns:36% minmax(0,1fr);align-items:stretch}
@@ -206,3 +206,9 @@ footer.jinja-footer,body:has(.discovery) footer.jinja-footer{width:100%;display:
  .store-eta {margin-bottom:8px}
  .booking-form .booking-steps {font-size:.75rem}
 }
+.booking-section {--ink:#182739;--green:#075cc6;--line:#cbd4df}
+.booking-section :is(.booking-expand,.booking-form button:not([aria-pressed=true]):not(.jp-button),.booking-dialog header button) {border-color:#c4cfde;color:#30425a;background:white}
+.booking-form :is(input,select,textarea,button):focus-visible {outline:2px solid #075cc6;outline-offset:2px}
+.booking-form :is(input,select,textarea) {color:#1b293d}
+.booking-form .booking-service:focus-within {background:#edf3fc}
+.booking-section .booking-cart strong,.booking-section .booking-heading h2 {color:#182739}

@@ -132,3 +132,23 @@ html body .rate-inner h2 {font:800 clamp(2.3rem,4vw,4rem)/1.05 var(--body);lette
 @media(hover:hover) and (prefers-reduced-motion:no-preference){
  .rail-item button:hover:not(:active) img {transform:rotate(-4deg)}
 }
+html body .discovery > .handoff-guide {width:min(1180px,92%);margin:clamp(28px,5vw,76px) auto;display:grid;grid-template-columns:.94fr 1.06fr;background:#152d52;color:white}
+.handoff-guide header {display:flex;flex-direction:column;align-items:start;justify-content:space-between;padding:clamp(24px,4vw,60px);gap:32px}
+html body .discovery .handoff-guide h2 {font:760 clamp(2.45rem,4.25vw,4.3rem)/1.01 var(--body);letter-spacing:-.063em;margin:0}
+.handoff-guide h2 em {color:#b6d4ff;font-weight:520}
+.handoff-guide a {display:inline-flex;align-items:center;gap:12px;font-size:.9rem;font-weight:650;text-underline-offset:4px}
+.handoff-guide header a {color:white;padding-block:6px}
+.handoff-paper {position:relative;margin:clamp(16px,2.4vw,32px);padding:4px clamp(16px,3vw,38px);background:#fbfcff;color:#182739;border-left:4px solid #89b6ff}
+.handoff-paper details {padding:19px 0}
+.handoff-paper details+details {border-top:1px dashed #b3c0cf}
+.handoff-paper summary {display:flex;list-style:none;align-items:center;gap:12px;cursor:pointer;font-size:clamp(1.05rem,1.5vw,1.35rem);font-weight:730;letter-spacing:-.03em}
+.handoff-paper summary::-webkit-details-marker {display:none}
+.handoff-paper summary svg {width:19px;color:#075cc6;flex:none}
+.handoff-paper summary::after {content:'+';margin-left:auto;color:#4c6485;font-weight:450}
+.handoff-paper details[open] summary::after {content:'−'}
+.handoff-paper p {margin:9px 0 8px;font-size:.94rem;line-height:1.55;color:#445368}
+.handoff-paper a {color:#075cc6}
+@media(max-width:720px){
+ html body .discovery > .handoff-guide {grid-template-columns:minmax(0,1fr)}
+ .handoff-guide header {gap:16px;padding-bottom:6px}
+}

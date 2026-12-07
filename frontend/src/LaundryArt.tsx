@@ -1,7 +1,20 @@
-import {ClipboardCheck,MapPin,ShoppingBag,Store} from 'lucide-react';
-import './laundry-art.css';
+import {ArrowDownRight, ArrowUpRight, Monitor, Store} from 'lucide-react';
 
 export function OrderGuide(){
- const steps=[{Icon:MapPin,title:'Temukan toko'},{Icon:ShoppingBag,title:'Pilih layanan'},{Icon:ClipboardCheck,title:'Konfirmasi pesanan'},{Icon:Store,title:'Bawa cucian ke toko'}];
- return <section className="order-guide"><div><h2>Cara pesan di Jinja</h2><ol>{steps.map(({Icon,title})=><li key={title}><Icon aria-hidden="true"/>{title}</li>)}</ol></div><figure><img src="/images/pressing.webp" alt="Perawatan jaket dengan steamer" loading="lazy"/></figure></section>
+ return <section className="handoff-guide" aria-labelledby="handoff-title">
+   <header>
+     <h2 id="handoff-title">Pesan di web.<br/><em>Serahkan di toko.</em></h2>
+     <a href="#reservasi">Mulai reservasi <ArrowDownRight size={20}/></a>
+   </header>
+   <div className="handoff-paper">
+     <details open><summary><Monitor aria-hidden="true"/><span>Sebelum berangkat</span></summary>
+       <p>Pilih toko dan layanan. Untuk kiloan, masukkan perkiraan berat. Untuk satuan, masukkan jumlah potong. Periksa rincian sebelum mengonfirmasi pesanan.</p>
+       <a href="#harga">Periksa tarif toko <ArrowUpRight size={15}/></a>
+     </details>
+     <details open><summary><Store aria-hidden="true"/><span>Saat menyerahkan cucian</span></summary>
+       <p>Bawa cucian ke toko yang kamu pilih. Mitra akan menimbang cucian kiloan. Jika totalnya berubah, kamu bisa memeriksa dan menyetujuinya di Pesanan saya.</p>
+       <a href="#lacak">Lacak pesanan <ArrowUpRight size={15}/></a>
+     </details>
+   </div>
+ </section>
 }
