@@ -1,4 +1,5 @@
-import {SpinStudio} from './SpinStudio';
+import {PartnerPreview} from './PartnerPreview';
+import './partner-studio.css';
 import {GarmentGallery} from './GarmentGallery';
 import {useState} from 'react';
 import {BedDouble, ClipboardList, Layers, MapPin, PackageSearch, Shirt, Store, Tickets, WashingMachine} from 'lucide-react';
@@ -43,6 +44,14 @@ export function PublicPage({demo,route,shops,user,login,partnerLogin}:{demo:bool
  if(route==='layanan')return <GarmentGallery/>;
  if(route==='lacak')return <Tracking key={user?.id} user={user} login={login}/>;
  if(route==='ketentuan')return <section className="jp"><h2>Ketentuan pemesanan</h2><p>Panduan transaksi di JINJA LAUNDRY.</p><dl className="jp-sheet">{rules.map(([t,d])=><div key={t}><dt>{t}</dt><dd>{d}</dd></div>)}</dl></section>;
- if(route==='kemitraan')return <section className="jp"><div className="jp-partner"><div><Store size={42}/><h2>Ruang untuk mitra laundry Surabaya.</h2><p>Tampilkan layanan tokomu dan kelola pesanan pelanggan dari satu tempat.</p>{user?.role==='partner'?<a className="jp-button" href="#ruang">Buka ruang mitra</a>:<><a className="jp-button" href="#daftar-mitra">Daftar menjadi mitra</a> {demo&&<button onClick={partnerLogin}>Coba akun demo</button>}</>}</div><img src="/images/courtyard.webp" alt="Contoh toko mitra di Surabaya"/></div><SpinStudio shopId={user?.role==='partner'?user.shopId||undefined:undefined}/><div className="jp-benefits">{[{Icon:MapPin,t:'Tampil di peta',d:'Pelanggan menemukan toko berdasarkan area dan foto sampul.'},{Icon:Tickets,t:'Atur tarif sendiri',d:'Kelola harga, satuan, serta estimasi pengerjaan.'},{Icon:ClipboardList,t:'Tangani pesanan',d:'Terima cucian, catat berat aktual, dan perbarui progres.'}].map(({Icon,t,d})=><article key={t}><Icon/><h2>{t}</h2><p>{d}</p></article>)}</div></section>;
+ if(route==='kemitraan')return <section className="partner-studio">
+   <header className="studio-intro">
+     <div><h2>Kemitraan laundry</h2><p>Tampilkan toko Anda di peta Surabaya, tentukan tarif, dan kelola pesanan pelanggan.</p>
+       <div className="studio-actions">{user?.role==='partner'?<a href="#ruang">Buka ruang mitra →</a>:<><a href="#daftar-mitra">Daftar menjadi mitra →</a>{demo&&<button onClick={partnerLogin}>Coba akun demo</button>}</>}</div>
+     </div>
+     <img src="/images/courtyard.webp" alt="Interior studio laundry modern" loading="lazy"/>
+   </header>
+   <PartnerPreview key={user?.shopId || 'example'} shopId={user?.role==='partner'?user.shopId||undefined:undefined}/>
+ </section>;
  return <Catalog shops={shops}/>;
 }

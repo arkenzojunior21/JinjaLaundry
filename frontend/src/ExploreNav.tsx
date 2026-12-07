@@ -2,7 +2,7 @@ import {useEffect,useRef} from 'react';
 import {ConciergeBell,Menu,X} from 'lucide-react';
 import './explore-nav.css';
 
-const shortcuts=[['layanan','Layanan'],['harga','Harga'],['toko-jinja','Toko'],['kemitraan','Kemitraan'],['lacak','Cek status'],['putar','Di meja perawatan']];
+const shortcuts=[['layanan','Layanan'],['harga','Harga'],['toko-jinja','Toko'],['kemitraan','Kemitraan'],['lacak','Cek status'],['putar','Penjualan mitra']];
 
 export function ExploreNav({route,staff,children}:{children:React.ReactNode;route:string;staff:string|undefined}){
  const dialog=useRef<HTMLDialogElement>(null);

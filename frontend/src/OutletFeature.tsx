@@ -18,12 +18,12 @@ export function OutletFeature({shops, demo}: {shops: Shop[]; demo: boolean}) {
     <button type="button" aria-label="Outlet berikutnya" onClick={() => next(1)}><ArrowRight/></button>
   </div>;
   return <><section className="resort-hero" aria-label="Laundry Surabaya">
-    <img className="resort-cover" src="/images/courtyard.webp" alt="Atelier perawatan pakaian dengan halaman tropis" fetchPriority="high"/>
+    <img className="resort-cover" src="/images/courtyard.webp" alt="Studio laundry modern dengan mesin baja nirkarat" fetchPriority="high"/>
     <div className="resort-title"><h1>Rawat <span>pakaian</span> Anda</h1><a href="#cerita-jinja">Jelajahi Jinja</a></div>
   </section>
   <section id="cerita-jinja" className="resort-story"><span aria-hidden="true">J.</span><h2>Perawatan pakaian sehari-hari, bersama mitra laundry di lingkungan Anda.</h2></section>
   <section className="resort-editorial">
-    <img src="/images/pressing.webp" alt="Kemeja disetrika dengan uap" loading="lazy"/>
+    <img src="/images/pressing.webp" alt="Perawatan jaket dengan steamer" loading="lazy"/>
     <div><small>Perawatan pakaian</small><h2>Dari tangan mitra.</h2><p>Pilih toko di Surabaya, bandingkan tarif kiloan dan satuan, lalu ikuti perjalanan cucian Anda.</p>
     <a href="#toko-jinja">Temukan toko →</a>
     {shop && <button className="folio-expand" onClick={()=>dialog.current?.showModal()}><Expand size={16}/>Galeri outlet</button>}</div>

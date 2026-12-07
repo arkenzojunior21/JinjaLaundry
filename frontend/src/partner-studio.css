@@ -1,0 +1,40 @@
+.partner-studio {
+  --graphite: #292d2c;
+  --hairline: #d5d8d4;
+  margin: 0 auto;
+  width: min(100%, 1440px);
+  background: #fcfcfa;
+  color: var(--graphite);
+  padding: clamp(28px,5vw,80px);
+}
+.studio-intro {display:grid;grid-template-columns:minmax(0,4fr) minmax(0,5fr);gap:clamp(24px,6vw,100px);align-items:center}
+.studio-intro img {display:block;width:100%;aspect-ratio:2.1;object-fit:cover}
+html body .studio-intro h2 {font:500 clamp(2.8rem,5vw,5.8rem)/.98 var(--display);letter-spacing:-.035em;margin:0}
+.studio-intro p {max-width:42ch;margin:18px 0 26px;color:#515755}
+.studio-actions {display:flex;align-items:center;flex-wrap:wrap;gap:16px}
+.studio-actions a,.studio-actions button {color:inherit;font:550 .92rem var(--body);text-underline-offset:.35em}
+.studio-actions a {padding:12px 17px;background:#2d3230;color:white;text-decoration:none}
+.studio-actions button {background:none;border:0;border-radius:0;text-decoration:underline}
+.partner-ledger {margin-top:clamp(40px,6vw,88px);scroll-margin-top:80px;border-top:1px solid var(--graphite)}
+.partner-ledger header {display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:22px 0;border-bottom:1px solid var(--hairline)}
+html body .partner-ledger h2 {font:500 clamp(2rem,3.4vw,3.6rem)/1.08 var(--display);margin:0}
+.partner-ledger header small,.partner-ledger figcaption,.ledger-entries small,.revenue-line span {color:#575e5b}
+.ledger-body {display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:clamp(24px,5vw,80px);padding-top:28px}
+.ledger-body figure {margin:0;min-width:0}
+.ledger-body figure>strong {display:block;margin:4px 0 20px;font:500 clamp(2rem,3vw,3.8rem)/1.2 var(--body);letter-spacing:-.055em;font-variant-numeric:tabular-nums}
+.ledger-entries {border-left:1px solid var(--hairline);padding-left:clamp(20px,3vw,50px)}
+html body .ledger-entries h3 {font:550 1.05rem var(--body);margin:0 0 12px}
+.ledger-entries>div {display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0;border-top:1px solid var(--hairline)}
+.ledger-entries small {display:block}.ledger-entries b {white-space:nowrap;font-weight:550;font-variant-numeric:tabular-nums}
+.revenue-line {display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 12px;color:#353c39}
+.revenue-line .revenue-scale {display:flex;flex-direction:column;justify-content:space-between;padding:3px 0;text-align:right}
+.revenue-line span {font:500 .7rem var(--body);font-variant-numeric:tabular-nums}
+.revenue-line svg,.sales-graph .revenue-line svg {display:block;width:100%;height:140px;background:none}
+.revenue-dates {grid-column:2;display:flex;justify-content:space-between}
+html body .bank-logos img {filter:grayscale(1)}
+@media(max-width:720px){
+ .studio-intro,.ledger-body {grid-template-columns:minmax(0,1fr)}
+ .studio-intro img {aspect-ratio:2.35}
+ .ledger-entries {border:0;padding:0}
+ .revenue-line svg,.sales-graph .revenue-line svg {height:118px}
+}
