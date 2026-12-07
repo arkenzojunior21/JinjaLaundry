@@ -1,25 +1,13 @@
-import {useRef, useState} from 'react';
-import {ArrowLeft, ArrowRight, Expand, X, MapPin, Tags, ClipboardCheck} from 'lucide-react';
+import {ClothesRail} from './ClothesRail';
+import {useState} from 'react';
+import {ArrowRight, MapPin, Tags, ClipboardCheck} from 'lucide-react';
 import {rupiah, type Shop} from './api';
 
-export function OutletFeature({shops, demo}: {shops: Shop[]; demo: boolean}) {
+export function OutletFeature({shops}: {shops: Shop[]}) {
   const outlets = shops.filter(shop => shop.active);
-  const [index, setIndex] = useState(0);
   const [weight, setWeight] = useState(3);
   const rates = outlets.flatMap(outlet => outlet.services.filter(service => service.available && service.unit === 'kg').map(service => service.price));
   const lowestRate = rates.length ? Math.min(...rates) : null;
-  const dialog = useRef<HTMLDialogElement>(null);
-  const current = outlets.length ? index % outlets.length : 0;
-  const shop = outlets[current];
-  const photo = shop?.photo || '/images/courtyard.webp';
-  function next(direction: number) {
-    setIndex((current + direction + outlets.length) % outlets.length);
-  }
-  const controls = outlets.length > 1 && <div className="folio-controls">
-    <button type="button" aria-label="Outlet sebelumnya" onClick={() => next(-1)}><ArrowLeft/></button>
-    <span>{String(current + 1).padStart(2, '0')} / {String(outlets.length).padStart(2, '0')}</span>
-    <button type="button" aria-label="Outlet berikutnya" onClick={() => next(1)}><ArrowRight/></button>
-  </div>;
   return <div className="laundry-front">
     <section className="cycle-cover">
       <img src="/images/wash-cycle.webp" alt="Tiga pintu mesin cuci dengan pakaian berwarna di dalam drum" width="1500" height="500" fetchPriority="high"/>
@@ -46,17 +34,10 @@ export function OutletFeature({shops, demo}: {shops: Shop[]; demo: boolean}) {
       </nav>
     </section>
     <section className="garment-band">
-      <img src="/images/garment-rail.webp" loading="lazy" width="1350" height="900" alt="Deretan kemeja pada rak pakaian modern"/>
-      <div><h2>Pilih toko<br/>laundrymu.</h2>
-      <p>Cari berdasarkan area, periksa harga per kilogram atau per potong, lalu serahkan cucian ke toko pilihanmu.</p>
-      <a className="cycle-action" href="#toko-jinja">Jelajahi toko <ArrowRight size={16}/></a>
-      {shop && <button className="folio-expand" onClick={()=>dialog.current?.showModal()}><Expand size={15}/>Galeri outlet</button>}</div>
-    <dialog ref={dialog} className="folio-dialog" aria-label="Galeri outlet laundry" onClick={e=>{if(e.target===e.currentTarget)dialog.current?.close()}}>
-      <div className="folio-dialog-inner"><button className="folio-close" aria-label="Tutup galeri" onClick={()=>dialog.current?.close()}><X/></button>
-        <img key={photo} src={photo} alt={shop?.name || 'Outlet laundry'}/>
-        <div className="folio-dialog-caption"><div><small>{demo?'Outlet demo':'Outlet mitra'} · {shop?.area}</small><h2>{shop?.name}</h2></div>{controls}</div>
-        {shop && <a href={'#toko/'+shop.id} onClick={()=>dialog.current?.close()}>Lihat layanan toko →</a>}
+      <div><h2>Pilih toko laundrymu.</h2>
+        <p>Temukan mitra di Surabaya atau pilih layanan lewat gantungan di bawah.</p>
+        <a className="cycle-action" href="#toko-jinja">Jelajahi toko <ArrowRight size={16}/></a>
       </div>
-    </dialog>
-  </section></div>;
+      <ClothesRail/>
+    </section></div>;
 }

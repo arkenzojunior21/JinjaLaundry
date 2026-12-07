@@ -93,3 +93,42 @@ html body #reservasi .jp-button,html body .pricing .jp-button {background:#075cc
 @media(prefers-reduced-motion:reduce){
   .fold-intro img {transform:none!important}
 }
+
+/* A wall-mounted rail: the hanger is the pivot for both touch and keyboard motion. */
+.garment-band {display:block;text-align:center;padding:clamp(32px,5vw,76px) 6vw;background:linear-gradient(165deg,#eff0fb,#f0f6fa 48%,white)}
+.garment-band p {margin:14px auto 20px;max-width:52ch}
+.clothes-rail {width:min(860px,100%);margin:44px auto 0}
+.rail-frame {position:relative;display:flex;justify-content:center;padding:0 5%;isolation:isolate}
+.rail-frame::before {content:'';position:absolute;top:3px;left:0;right:0;height:9px;border-radius:4px;background:linear-gradient(#627084,#e5eaf1 33%,#93a3b7 54%,#4c596a);box-shadow:0 5px 8px #29304026}
+.rail-item {width:25%;position:relative}
+.rail-item button {display:block;width:100%;padding:0;background:none;border:0;box-shadow:none;touch-action:pan-y;cursor:grab}
+.rail-item button:active {cursor:grabbing}
+.rail-item img {width:100%;height:auto;aspect-ratio:3/4;object-fit:contain;object-position:top;display:block;transform-origin:50% 3%;user-select:none;transform:translateX(var(--slide,0px)) rotate(var(--tilt,0deg));transition:transform .4s ease-out}
+.rail-item button:active img {transition:none}
+.rail-item a {position:absolute;top:20%;right:-4%;z-index:1;background:white;color:#243044;border:1px solid #cbd3dd;border-radius:3px;padding:5px 8px;font:650 clamp(.68rem,1.2vw,.9rem) var(--body);text-decoration:none;transform:rotate(-6deg)}
+.rail-item a:hover,.rail-item a:focus-visible {color:#075cc6;text-decoration:underline}
+.clothes-rail figcaption {font-size:.83rem;color:#536175;margin-top:16px}
+.rate-inner {max-width:1060px;margin:auto;padding:clamp(40px,6vw,90px) 5%}
+html body .rate-inner h2 {font:800 clamp(2.3rem,4vw,4rem)/1.05 var(--body);letter-spacing:-.05em;margin:0 0 30px}
+.rate-layout {display:grid;grid-template-columns:minmax(210px,.78fr) minmax(0,1.45fr);gap:clamp(24px,5vw,64px)}
+.rate-controls {display:grid;gap:18px;align-content:start}
+.rate-controls label,.rate-controls legend {font-size:.9rem;font-weight:650}
+.rate-controls select {display:block;margin-top:7px;width:100%;padding:11px;background:white;border:1px solid #bdc7d3;border-radius:5px}
+.rate-controls fieldset {margin:0;padding:0;border:0}
+.rate-controls fieldset div {display:flex;gap:4px;margin-top:7px}
+.rate-controls button {padding:9px 12px;font-size:.85rem;border-radius:4px}
+.rate-controls button[aria-pressed=true],.rate-order {color:white;background:#075cc6;border-color:#075cc6}
+.rate-results {border-top:2px solid #202833;padding-top:16px}
+.rate-results h3 {font-size:1.5rem;margin:0}
+.rate-results ul {list-style:none;padding:0;margin:12px 0 20px}
+.rate-results li {display:grid;grid-template-columns:48px 1fr auto;gap:12px;align-items:center;border-bottom:1px solid #dce1e6;padding:13px 0}
+.rate-results li > span:last-child {text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.rate-results small {display:block;font-size:.82rem;color:#505c6a;font-weight:450}
+.rate-order {display:inline-block;padding:12px 17px;border-radius:4px;text-decoration:none;font-weight:650}
+.service-art img {display:block;width:100%;height:100%;object-fit:contain}
+.rate-results .service-art {width:48px;height:48px;background:#f3f5f7;padding:3px;border-radius:7px}
+@media(max-width:680px){.rate-layout {grid-template-columns:minmax(0,1fr)}.rail-frame{padding:0}.rail-item a{top:66%;padding:4px}.rate-inner {padding-inline:5vw}}
+@media(prefers-reduced-motion:reduce){.rail-item img{transition:none;transform:translateX(var(--slide,0px))}}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+ .rail-item button:hover:not(:active) img {transform:rotate(-4deg)}
+}

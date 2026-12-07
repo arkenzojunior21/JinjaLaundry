@@ -1,3 +1,4 @@
+import {ServiceIcon} from './ServiceIcon';
 import {PartnerPreview} from './PartnerPreview';
 import './partner-studio.css';
 import {GarmentGallery} from './GarmentGallery';
@@ -16,15 +17,23 @@ function Catalog({shops}:{shops:Shop[]}){
  const stores=shops.filter(s=>s.active), selected=stores.find(s=>s.id===choice)||stores[0];
  const offers=(selected?.services||[]).filter(v=>v.available&&(unit==='semua'||v.unit===unit));
  const durations=[...new Set(offers.map(v=>v.eta))];
- return <section className="jp pricing">
-   <h2>Layanan dan harga</h2><p>Pilih toko, jenis cucian, lalu waktu pengerjaan.</p>
-   <div className="price-filters" role="group" aria-label="Toko mitra">{stores.map(shop=><button key={shop.id} aria-pressed={selected?.id===shop.id} onClick={()=>{setChoice(shop.id);setEta('')}}>{shop.name}</button>)}</div>
-   <div className="price-filters units" role="group" aria-label="Jenis layanan">{[['semua','Semua layanan'],['kg','Kiloan'],['pcs','Satuan']].map(([key,label])=><button key={key} aria-pressed={unit===key} onClick={()=>{setUnit(key);setEta('')}}>{label}</button>)}</div>
-   <div className="jp-sheet price-table"><div className="price-filters"><strong>Durasi</strong>{['',...durations].map(d=><button key={d} aria-pressed={eta===d} onClick={()=>setEta(d)}>{d||'Semua'}</button>)}</div>
-   {offers.filter(o=>!eta||eta===o.eta).map(o=><div className="jp-row" key={o.id}><strong>{o.name}</strong><b>{rupiah(o.price)}/{o.unit}</b></div>)}
-   {!offers.length&&<p>Belum ada layanan tersedia.</p>}</div>
-   {selected&&offers.length>0&&<a className="jp-button" href={'#toko/'+selected.id}>Pesan di {selected.name}</a>}
- </section>;
+ const duration=durations.includes(eta)?eta:'';
+ const visible=offers.filter(offer=>!duration||offer.eta===duration);
+ return <section className="rate-catalog" aria-labelledby="rate-title"><div className="rate-inner">
+   <h2 id="rate-title">Layanan dan harga</h2>
+   <div className="rate-layout"><div className="rate-controls">
+     <label>Toko mitra<select value={selected?.id||''} disabled={!stores.length} onChange={e=>{setChoice(e.target.value);setEta('')}}>
+       {!stores.length&&<option value="">Belum ada toko</option>}
+       {stores.map(store=><option value={store.id} key={store.id}>{store.name} · {store.area}</option>)}
+     </select></label>
+     <fieldset><legend>Jenis layanan</legend><div>{[['semua','Semua'],['kg','Kiloan'],['pcs','Satuan']].map(([key,label])=><button key={key} aria-pressed={unit===key} onClick={()=>{setUnit(key);setEta('')}}>{label}</button>)}</div></fieldset>
+     <label>Waktu pengerjaan<select value={duration} onChange={e=>setEta(e.target.value)}><option value="">Semua durasi</option>{durations.map(d=><option key={d}>{d}</option>)}</select></label>
+   </div><div className="rate-results">
+     <h3>{selected?.name||'Daftar layanan'}</h3>
+     <ul>{visible.map(service=><li key={service.id}><ServiceIcon service={service}/><div><strong>{service.name}</strong><small>{service.eta}</small></div><span>{rupiah(service.price)}<small>per {service.unit==='kg'?'kg':'potong'}</small></span></li>)}</ul>
+     {!visible.length&&<p role="status">Belum ada layanan untuk pilihan ini.</p>}
+     {selected&&visible.length>0&&<a className="rate-order" href={'#toko/'+selected.id}>Pesan di {selected.name} →</a>}
+   </div></div></div></section>;
 
 }
 

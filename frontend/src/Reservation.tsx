@@ -1,4 +1,5 @@
-import {Shirt,Layers,ReceiptText,MapPin,Clock3} from 'lucide-react';
+import {ServiceIcon} from './ServiceIcon';
+import {ReceiptText,MapPin,Clock3} from 'lucide-react';
 import {useEffect,useRef,useState} from 'react';
 import {api,errorText,rupiah,type Shop,type User} from './api';
 
@@ -37,7 +38,7 @@ export function Reservation({demoMode,storefront,shops,user,login,draft,update}:
      {!storefront&&<label>Toko mitra<select value={shop?.id||''} required onChange={e=>edit({store:e.target.value,amounts:{}})}>{stores.map(s=><option key={s.id} value={s.id}>{s.name} · {s.area}</option>)}</select></label>}
 
      <fieldset><legend>Pilih jenis layanan</legend>{[['kg','Kiloan'],['pcs','Satuan']].map(([v,label])=><button key={v} type="button" aria-pressed={category===v} onClick={()=>setCategory(v)}>{label}</button>)}
-       {services.filter(s=>s.unit===category).map(s=><label className="booking-service" key={s.id}><span className="service-art">{s.unit==='kg'?<Shirt/>:<Layers/>}</span><span><b>{s.name}</b><small>{rupiah(s.price)}/{s.unit} · {s.eta}</small></span><input aria-label={'Jumlah '+s.name} type="number" min="0" max="999" step={s.unit==='kg'?'0.01':'1'} value={draft.amounts[s.id]||''} placeholder="0" onChange={e=>edit({store:shop.id,amounts:{...draft.amounts,[s.id]:Number(e.target.value)}})}/></label>)}
+       {services.filter(s=>s.unit===category).map(s=><label className="booking-service" key={s.id}><ServiceIcon service={s}/><span><b>{s.name}</b><small>{rupiah(s.price)}/{s.unit} · {s.eta}</small></span><input aria-label={'Jumlah '+s.name} type="number" min="0" max="999" step={s.unit==='kg'?'0.01':'1'} value={draft.amounts[s.id]||''} placeholder="0" onChange={e=>edit({store:shop.id,amounts:{...draft.amounts,[s.id]:Number(e.target.value)}})}/></label>)}
      </fieldset>
      <section className="booking-cart"><strong className="cart-title"><ReceiptText size={20}/> Keranjang cucian</strong>{cart.length?cart.map(s=><p key={s.id}>{s.name} · {draft.amounts[s.id]} {s.unit}</p>):<p>Keranjang kosong. Pilih layanan dan isi jumlahnya.</p>}{cart.length>0&&<strong>Estimasi total {rupiah(total)}</strong>}</section>
      <div className="booking-fields">{([['valuable','Ada barang berharga?'],['bleeds','Ada yang luntur?'],['bag','Tas cucian kembali?']] as const).map(([k,label])=><label key={k}>{label}<select value={draft[k]} onChange={e=>edit({[k]:e.target.value})}><option value="">Pilih</option><option>Ya</option><option>Tidak</option></select></label>)}

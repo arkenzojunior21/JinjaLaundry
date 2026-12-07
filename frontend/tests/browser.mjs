@@ -15,12 +15,12 @@ try{
  await page.locator('.shopcard').first().waitFor();
  assert.equal(await page.locator('.shopcard').count(),8);
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
- await page.locator('.folio-expand').click();
- const gallery=page.getByRole('dialog',{name:'Galeri outlet laundry'});
- await gallery.getByRole('button',{name:'Outlet berikutnya'}).click();
- await gallery.getByRole('heading',{name:'Lipat Rapi'}).waitFor();
- await page.keyboard.press('Escape');
- assert.equal(await gallery.isVisible(),false);
+ await page.getByRole('button',{name:'Ayunkan kemeja denim'}).click();
+ await page.locator('.rail-item').getByRole('link',{name:'Harga'}).click();
+ await page.locator('.rate-controls').getByRole('combobox',{name:'Toko mitra'}).selectOption('2');
+ await page.locator('.rate-controls').getByRole('button',{name:'Satuan'}).click();
+ await page.locator('.rate-results').getByText('Selimut',{exact:true}).waitFor();
+ assert.equal(await page.locator('.rate-order').getAttribute('href'),'#toko/2');
  await page.getByLabel('Cari nama toko atau area').fill('zzzz');
  await page.getByText('Toko belum ditemukan').waitFor();
  await page.getByRole('button',{name:'Tampilkan semua toko'}).click();
@@ -98,3 +98,4 @@ try{
  assert.deepEqual(errors,[]);
  console.log('PASS: directory, map, checkout, customer history, partner photo, admin on mobile.');
 }finally{await browser.close()}
+
