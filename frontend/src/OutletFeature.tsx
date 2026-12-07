@@ -6,7 +6,7 @@ import {rupiah, type Shop} from './api';
 
 export function OutletFeature({shops}: {shops: Shop[]}) {
   const outlets = shops.filter(shop => shop.active);
-  const [weight, setWeight] = useState(3);
+  const [weight, setWeight] = useState(7);
   const rates = outlets.flatMap(outlet => outlet.services.filter(service => service.available && service.unit === 'kg').map(service => service.price));
   const lowestRate = rates.length ? Math.min(...rates) : null;
   return <div className="laundry-front">

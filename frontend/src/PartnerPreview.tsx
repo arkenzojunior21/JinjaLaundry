@@ -1,54 +1,33 @@
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useState} from 'react';
 import {RevenueLine} from './RevenueLine';
-import {api,errorText,rupiah,type Order} from './api';
+import {api,errorText,rupiah} from './api';
 
-type Day = {amount:number;day?:string};
-type Entry = {name:string;bank:string;amount:number};
-type Snapshot = {days:Day[];entries:Entry[]};
-const sample:Snapshot = {
-  days:[45,68,54,82,74,110,98,121,142,132,166,180,159,204].map(n=>({amount:n*1000})),
-  entries:[
-    {name:'Cuci lipat',bank:'QRIS',amount:15000},
-    {name:'Cuci setrika',bank:'BNI',amount:27000},
-    {name:'Selimut',bank:'Mandiri',amount:18000}
-  ]
-};
+type Day = {day:string;amount:number};
+const sample:Day[] = [90000,120000,105000,150000,130000,210000,175000]
+  .map((amount,index)=>({day:'2026-11-'+(23+index),amount}));
+const dayLabel=new Intl.DateTimeFormat('id-ID',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'});
 
 export function PartnerPreview({shopId}:{shopId?:string}){
-  const [sales,setSales]=useState<Snapshot|null>(shopId?null:sample);
+  const [days,setDays]=useState<Day[]|null>(shopId?null:sample);
   const [error,setError]=useState('');
-  const [visible,setVisible]=useState(false);
-  const card=useRef<HTMLElement>(null);
   useEffect(()=>{
-    const observer=new IntersectionObserver(([entry])=>setVisible(entry.isIntersecting));
-    if(card.current)observer.observe(card.current);
-    return ()=>observer.disconnect();
-  },[]);
-  useEffect(()=>{
-    if(!shopId || !visible)return;
+    if(!shopId)return;
     let active=true;
-    Promise.all([api<Day[]>('/api/reports/sales?days=30&basis=paid'),api<Order[]>('/api/orders')])
-      .then(([days,orders])=>{
-        const entries=orders.filter(o=>o.payment?.status==='Lunas')
-          .sort((a,b)=>(b.payment?.verifiedAt||b.createdAt).localeCompare(a.payment?.verifiedAt||a.createdAt))
-          .slice(0,3).map(o=>({name:o.items.map(i=>i.name).join(', '),bank:o.payment!.bank,amount:o.payment!.amount}));
-        if(active){setSales({days,entries});setError('')}
-      }).catch(e=>{if(active)setError(errorText(e))});
+    api<Day[]>('/api/reports/sales?days=7&basis=paid')
+      .then(rows=>{if(active)setDays(rows)})
+      .catch(e=>{if(active)setError(errorText(e))});
     return ()=>{active=false};
-  },[shopId,visible]);
-  const days=sales?.days||[];
-  const dates=days.map((d,i)=>d.day?new Intl.DateTimeFormat('id-ID',{day:'numeric',month:'short',timeZone:'UTC'}).format(new Date(d.day+'T00:00:00Z')):'Hari '+(i+1));
-  return <section id="putar" ref={card} className="partner-ledger" aria-label="Grafik penjualan mitra">
-    <header><h2>Penjualan mitra</h2><small>{shopId?'Toko saya':'Contoh data'}</small></header>
-    {error?<p role="alert">{error}</p>:!sales?<p role="status">Memuat penjualan toko…</p>:<div className="ledger-body">
-      <figure><figcaption>Pembayaran lunas · {days.length} hari</figcaption>
-        <strong>{rupiah(days.reduce((sum,d)=>sum+d.amount,0))}</strong>
-        <RevenueLine values={days.map(d=>d.amount)} labels={dates}/>
-      </figure>
-      <section className="ledger-entries"><h3>Transaksi terakhir</h3>
-        {sales.entries.map((entry,index)=><div key={index}><span>{entry.name}<small>{entry.bank}</small></span><b>{rupiah(entry.amount)}</b></div>)}
-        {!sales.entries.length&&<p>Belum ada pembayaran lunas.</p>}
-      </section>
-    </div>}
-  </section>;
+  },[shopId]);
+  if(error)return <p role="alert">{error}</p>;
+  if(!days)return <p role="status">Memuat laporan toko…</p>;
+  const labels=days.map(row=>dayLabel.format(new Date(row.day+'T00:00:00Z')));
+  const values=days.map(row=>row.amount);
+  const peak=Math.max(0,...values);
+  return <figure className="benefit-chart">
+    <figcaption><h4>Pembayaran lunas per hari</h4><small>{shopId?'Toko Anda · 7 hari terakhir':'Contoh laporan · 7 hari'}</small></figcaption>
+    <div className="benefit-stats"><div><span>Total periode ini</span><strong>{rupiah(values.reduce((sum,n)=>sum+n,0))}</strong></div>
+      {peak>0&&<div><span>Hari tertinggi · {labels[values.indexOf(peak)]}</span><strong>{rupiah(peak)}</strong></div>}</div>
+    <RevenueLine values={values} labels={labels}/>
+    <details><summary>Lihat nominal tiap hari</summary><dl>{days.map((row,i)=><div key={row.day}><dt>{labels[i]}</dt><dd>{rupiah(row.amount)}</dd></div>)}</dl></details>
+  </figure>;
 }

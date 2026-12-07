@@ -54,3 +54,19 @@ html body .ledger-entries h3 {font:550 1.05rem var(--body);margin:0 0 12px}
  .illustrated-list li img {width:76px;height:72px;margin:0;grid-row:span 2;object-position:center}
  .illustrated-list h3 {border:0;margin:0;padding:0}
 }
+.benefit-spread {display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(22px,4vw,56px);margin-top:24px}
+.benefit-chart {min-width:0;margin:0;background:#fff;border:1px solid #d6dce4;padding:clamp(16px,2.4vw,32px);align-self:start}
+.benefit-chart h4 {margin:0;font-size:1.3rem;letter-spacing:-.025em}
+.benefit-chart small,.benefit-stats span,.benefit-index dd {color:#495769}
+.benefit-stats {display:flex;flex-wrap:wrap;gap:12px 32px;margin:24px 0}
+.benefit-stats span,.benefit-stats strong {display:block}
+.benefit-stats strong {font-size:1.35rem;font-variant-numeric:tabular-nums}
+.benefit-chart .revenue-line {color:#075cc6}
+.benefit-chart details {margin-top:16px;font-size:.9rem}
+.benefit-chart summary {cursor:pointer;color:#075cc6}
+.benefit-chart dl div {display:flex;justify-content:space-between;border-bottom:1px solid #d6dce4;padding:5px 0}
+.benefit-index {margin:0}
+.benefit-index div {border-top:1px solid #bac5d1;padding:12px 0}
+.benefit-index dt {font-weight:750}
+.benefit-index dd {margin:3px 0 0}
+@media(max-width:760px){.benefit-spread {grid-template-columns:1fr}}

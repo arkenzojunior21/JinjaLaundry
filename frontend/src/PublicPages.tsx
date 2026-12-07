@@ -1,3 +1,4 @@
+import {PartnerPreview} from './PartnerPreview';
 import {ServiceIcon} from './ServiceIcon';
 import './partner-studio.css';
 import {GarmentGallery} from './GarmentGallery';
@@ -49,9 +50,10 @@ const rules = [
  ['orders','Pantau keputusan mitra','Lihat progres atau alasan penolakan di Pesanan saya.'],
 ];
 const benefits = [
- ['outlet','Toko Anda mudah ditemukan','Pelanggan bisa mencari toko lewat nama, area, atau pin di peta Surabaya.'],
- ['tariff','Anda menentukan tarif','Atur layanan kiloan dan satuan, harga, serta lama pengerjaan untuk toko Anda.'],
- ['orders','Pesanan terkumpul di satu tempat','Periksa pesanan masuk, catat berat aktual, lalu perbarui status cucian.'],
+ ['Profil dan tarif toko','Tampilkan toko di peta dan tentukan harga kiloan atau satuan.'],
+ ['Pesanan dan penimbangan','Terima pesanan, catat berat aktual, dan ajukan perubahan total kepada pelanggan.'],
+ ['Pembayaran dan pencairan QRIS','Periksa status pembayaran dan pantau pencatatan dana QRIS yang dicairkan ke toko.'],
+ ['Riwayat pesanan','Temukan kembali pesanan yang selesai atau ditolak.'],
 ];
 function IllustratedList({items}:{items:string[][]}) {
  return <ul className="illustrated-list">{items.map(([object,title,description])=><li key={object}>
@@ -70,7 +72,10 @@ export function PublicPage({demo,route,shops,user,login,partnerLogin}:{demo:bool
      </div>
      <img src="/images/courtyard.webp" alt="Interior studio laundry modern" loading="lazy"/>
    </header>
-   <section id="putar" className="partner-benefits"><h3>Yang Anda dapatkan sebagai mitra</h3><IllustratedList items={benefits}/></section>
+   <section id="putar" className="partner-benefits"><h3>Yang Anda dapatkan sebagai mitra</h3><div className="benefit-spread">
+       <PartnerPreview key={user?.shopId||'sample'} shopId={user?.role==='partner'?user.shopId||undefined:undefined}/>
+       <dl className="benefit-index">{benefits.map(([name,description])=><div key={name}><dt>{name}</dt><dd>{description}</dd></div>)}</dl>
+     </div></section>
  </section>;
  return <Catalog shops={shops}/>;
 }
