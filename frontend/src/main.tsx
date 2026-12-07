@@ -16,6 +16,7 @@ import {api,errorText,type User,type Shop} from './api';
 import './theme.css';
 import './storefront.css';
 import './atelier.css';
+import './laundry-front.css';
 
 function App(){
  const [scrolled,setScrolled]=useState(false);
@@ -43,7 +44,7 @@ function App(){
  useExploreReveal(explore,ready);
  const staff=user&&user.role!=='customer';
  const shop=route.startsWith('toko/')?shops.find(s=>s.id===route.slice(5)&&s.active):undefined;
- return <>{explore && <aside className="resort-banner"><a href="#harga">Temukan layanan laundry dan bandingkan tarif mitra di Surabaya.</a></aside>}<header className={scrolled?"topbar is-scrolled":"topbar"}><div className="navinner"><a href="#" className="brand"><span className="resort-wordmark">JINJA<b>LAUNDRY</b></span></a><ExploreNav route={route} staff={staff?(user.role==='admin'?'admin':'mitra'):undefined}>{user?<button className="account" aria-label="Keluar dari akun" onClick={async()=>{try{await api('/api/logout','POST',{});setUser(null);setReservation(emptyReservation());setDraft(emptyReservation());location.hash='';await refresh()}catch(e){setErr(errorText(e))}}}><LogOut size={16}/>Keluar</button>:<button className="account" onClick={()=>openLogin()}><UserRound size={16}/>Masuk</button>}</ExploreNav></div></header>
+ return <><header className={scrolled?"topbar is-scrolled":"topbar"}><div className="navinner"><a href="#" className="brand"><span className="resort-wordmark">JINJA<b>LAUNDRY</b></span></a><ExploreNav route={route} staff={staff?(user.role==='admin'?'admin':'mitra'):undefined}>{user?<button className="account" aria-label="Keluar dari akun" onClick={async()=>{try{await api('/api/logout','POST',{});setUser(null);setReservation(emptyReservation());setDraft(emptyReservation());location.hash='';await refresh()}catch(e){setErr(errorText(e))}}}><LogOut size={16}/>Keluar</button>:<button className="account" onClick={()=>openLogin()}><UserRound size={16}/>Masuk</button>}</ExploreNav></div></header>
  <main>{err&&<div role="alert" className="notice">{err} <button onClick={refresh}>Coba lagi</button></div>}{!ready?<p>Memuat…</p>:['masuk','daftar','daftar-mitra'].includes(route)?<AuthPage demo={demo} key={route} register={route!=='masuk'} merchant={route==='daftar-mitra'} partner={initialAccount==='mitra1'} logged={u=>{
    setUser(u);setInitialAccount('');if(user&&user.id!==u.id)setDraft(emptyReservation());
    location.hash=u.role==='customer'?(returnRoute.current||'pesanan'):'ruang';returnRoute.current='';void refresh();

@@ -8,6 +8,7 @@ export function ExploreNav({route,staff,children}:{children:React.ReactNode;rout
  const dialog=useRef<HTMLDialogElement>(null);
  const links=[...shortcuts,[staff?'ruang':'pesanan',staff?'Ruang '+staff:'Pesanan saya'],['faq','Bantuan']];
  return <nav className="resort-nav" aria-label="Menu utama">
+  <div className="front-shortcuts"><a href="#layanan">Layanan</a><a href="#harga">Harga</a><a href="#toko-jinja">Toko</a></div>
   <a href="#reservasi" aria-label="Reservasi laundry"><ConciergeBell size={16}/><span>Reservasi</span></a>{children}
   <button className="resort-menu-trigger" aria-label="Buka menu" onClick={()=>dialog.current?.showModal()}><Menu/></button>
   <dialog className="resort-menu" ref={dialog} aria-label="Navigasi JINJA">

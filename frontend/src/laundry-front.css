@@ -1,0 +1,49 @@
+body:has(.laundry-front) {
+  --display:"DM Sans Variable",Arial,sans-serif;
+  --pine:#1b2027;
+  --paper:white;
+  --resort-green:#20242a;
+}
+html body .topbar:has(+main .discovery) {height:64px;background:#fff}
+html body .topbar:has(+main .discovery) .navinner,
+html body .topbar.is-scrolled:has(+main .discovery) .navinner {height:64px;color:#181c22;background:#fff;border-bottom:1px solid #e8eaed}
+.front-shortcuts {display:flex;align-items:center;gap:26px}
+html body .discovery > .laundry-front {width:100%;max-width:none;margin:0;color:#181b20;background:white}
+.laundry-front {font-family:"DM Sans Variable",Arial,sans-serif}
+html body .laundry-front :is(h1,h2) {font-family:inherit;font-weight:800;letter-spacing:-.055em;line-height:.99;color:inherit}
+.cycle-cover {text-align:center;background:#f6f7f9;padding:clamp(20px,3vw,55px) 16px clamp(58px,6vw,96px)}
+.cycle-cover img {width:min(1030px,95%);height:auto;display:block;margin:0 auto;mix-blend-mode:multiply;mask-image:linear-gradient(to right,transparent,#000 7%,#000 93%,transparent),linear-gradient(to bottom,transparent,#000 12%,#000 88%,transparent);mask-composite:intersect}
+html body .cycle-cover h1 {font-size:clamp(2.55rem,5vw,5.2rem);margin:12px 0}
+.cycle-cover p {margin:0 0 20px;color:#505862}
+.laundry-front .cycle-action {display:inline-flex;align-items:center;gap:16px;background:#075cc6;color:white;padding:12px 21px;border-radius:3px;font-weight:700;text-decoration:none}
+.laundry-front .cycle-action:hover {background:#034da9}
+.fold-story {padding:0 6vw 4vw;scroll-margin-top:70px}
+.fold-intro,.fold-links {width:min(930px,100%);margin:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;gap:30px}
+.fold-intro img {width:100%;height:auto;mix-blend-mode:multiply;margin-top:-12%;position:relative}
+html body .fold-intro h2,html body .garment-band h2 {font-size:clamp(2.2rem,4.1vw,4.2rem);margin:0}
+.fold-intro p,.garment-band p {max-width:37ch}
+.fold-intro a,.fold-links a {color:inherit;text-decoration:none;font-weight:700;display:inline-flex;gap:10px;align-items:center}
+.fold-links {padding:24px 0;border-top:1px solid #eaebed;text-align:center}
+.fold-links a {flex-direction:column;justify-content:center;font-size:.92rem}
+.fold-links svg {width:32px;height:32px;stroke-width:1.4}
+.garment-band {display:grid;grid-template-columns:1.1fr 1fr;align-items:center;background:#f582a1;gap:clamp(24px,6vw,100px);padding:clamp(32px,4vw,64px) 8vw}
+.garment-band > img {width:100%;height:auto;mask-image:linear-gradient(to right,transparent,#000 8%,#000 92%,transparent),linear-gradient(to bottom,transparent,#000 8%,#000 92%,transparent);mask-composite:intersect}
+.garment-band p {margin:16px 0 22px}
+.garment-band .folio-expand {color:#242026;margin-top:12px}
+html body:has(.laundry-front) .jinja-footer {background:#ffc05c;color:#261c10}
+html body:has(.laundry-front) .jinja-footer :is(a,p,small,strong) {color:inherit}
+html body:has(.laundry-front) .discovery :is(.sectionhead,.jp,.booking-section,.order-guide) :is(h1,h2),
+html body:has(.laundry-front) .explore-sections h2 {font-family:var(--body);font-weight:750;letter-spacing:-.045em}
+@media(max-width:720px){
+  .front-shortcuts {display:none}
+  .fold-intro {grid-template-columns:1fr 1fr;gap:14px;padding:20px 0}
+  .fold-intro > div {grid-column:1/-1}
+  .fold-intro p {margin-bottom:8px}
+  .fold-links {gap:8px;align-items:start}
+  .garment-band {grid-template-columns:1fr;padding:30px 7vw 40px;gap:20px}
+  .cycle-cover img {width:100%}
+}
+@media(prefers-reduced-motion:no-preference){
+  .cycle-cover img {animation:laundry-arrival .8s ease-out}
+  @keyframes laundry-arrival {from{opacity:.3;transform:translateY(10px)}}
+}
