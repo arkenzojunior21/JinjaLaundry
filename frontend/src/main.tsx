@@ -15,6 +15,7 @@ import {CustomerOrders} from './Customer';
 import {api,errorText,type User,type Shop} from './api';
 import './theme.css';
 import './storefront.css';
+import './atelier.css';
 
 function App(){
  const [demo,setDemo]=useState(false);

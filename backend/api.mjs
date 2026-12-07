@@ -165,8 +165,11 @@ async function route(client, req, reply, segments, body, demo, gateway) {
         if (shop.active !== body.active) await recordActivity(id,body.active?'Toko diaktifkan':'Toko dinonaktifkan');
         return saveShop({ ...shop, active: body.active });
       }
-      ensureRole(user, 'partner');
-      if (user.shopId !== id) fail(403, 'Anda hanya dapat mengelola toko sendiri.');
+      const adminCatalog = user?.role === 'admin' && resource === 'services' && ['POST','PUT'].includes(method);
+      if (!adminCatalog) {
+        ensureRole(user, 'partner');
+        if (user.shopId !== id) fail(403, 'Anda hanya dapat mengelola toko sendiri.');
+      }
       if (segments.length === 2 && method === 'PATCH') {
         for (const key of ['name','area','address','hours']) {
           if (body[key] !== undefined) shop[key] = cleanText(body[key], key, 160);
@@ -197,12 +200,14 @@ async function route(client, req, reply, segments, body, demo, gateway) {
       }
       if (resource === 'services' && segments.length === 3 && method === 'POST') {
         shop.services.push(checkedService(body, randomUUID()));
+        if (adminCatalog) await recordActivity(id, 'Layanan ditambahkan oleh super admin');
         return saveShop(shop);
       }
       if (resource === 'services' && segments.length === 4 && method === 'PUT') {
         const i = shop.services.findIndex(s => s.id === resourceId);
         if (i < 0) fail(404, 'Layanan tidak ditemukan.');
         shop.services[i] = checkedService(body, resourceId);
+        if (adminCatalog) await recordActivity(id, 'Layanan diperbarui oleh super admin');
         return saveShop(shop);
       }
     }

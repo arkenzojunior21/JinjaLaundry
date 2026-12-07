@@ -15,6 +15,12 @@ try{
  await page.locator('.shopcard').first().waitFor();
  assert.equal(await page.locator('.shopcard').count(),8);
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+ await page.locator('.folio-expand').click();
+ const gallery=page.getByRole('dialog',{name:'Galeri outlet laundry'});
+ await gallery.getByRole('button',{name:'Outlet berikutnya'}).click();
+ await gallery.getByRole('heading',{name:'Lipat Rapi'}).waitFor();
+ await page.keyboard.press('Escape');
+ assert.equal(await gallery.isVisible(),false);
  await page.getByLabel('Cari nama toko atau area').fill('zzzz');
  await page.getByText('Toko belum ditemukan').waitFor();
  await page.getByRole('button',{name:'Tampilkan semua toko'}).click();
@@ -84,6 +90,9 @@ try{
  await page.getByLabel('Keluar dari akun').click();
  await login('admin');
  await page.getByRole('heading',{name:'Mitra laundry',exact:true}).waitFor();
+ await page.getByRole('button',{name:'Katalog mitra',exact:true}).click();
+ await page.getByLabel('Pilih toko').selectOption('2');
+ await page.getByRole('button',{name:'Tambah layanan'}).waitFor();
  await page.getByRole('button',{name:'Log aktivitas',exact:true}).click();
  await page.getByText(/Pembayaran QRIS diverifikasi/).waitFor();
  assert.deepEqual(errors,[]);

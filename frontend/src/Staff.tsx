@@ -1,7 +1,7 @@
 import type {Balance,Payout} from './api';
 import {SalesReport} from './SalesReport';
 import {banks,TransferDetails,type Payment,type Destination} from './Banks';
-import { Store, ReceiptText, ClipboardList, Scale, Tags, History, ChartNoAxesColumn, MapPinned, WashingMachine} from "lucide-react";
+import { Store, ReceiptText, ClipboardList, Scale, Tags, History, ChartNoAxesColumn, ArrowUpRight} from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ChangeEvent, FormEvent, ReactNode } from "react";
 import "./staff.css";
@@ -275,8 +275,8 @@ function OrderCard({ order, admin, busy, save }: { order: Order; admin: boolean;
   </article>;
 }
 
-function OrderList({ orders, admin, busy, save }: { orders: Order[]; admin: boolean; busy: boolean; save: Mutation }) {
-  const [filter, setFilter] = useState("Semua");
+function OrderList({ orders, admin, busy, save, filter, setFilter }: { filter:string; setFilter:(s:string)=>void; orders: Order[]; admin: boolean; busy: boolean; save: Mutation }) {
+
   const [query, setQuery] = useState("");
   const results = orders.filter(o => (filter === "Semua" || o.status === filter) &&
     [o.id, o.customerName, o.shopName].join(" ").toLocaleLowerCase("id").includes(query.trim().toLocaleLowerCase("id")));
@@ -326,6 +326,7 @@ export default function Staff({ user, onChange }: { user: User; onChange?: () =>
 
 function Workspace({ user, onChange }: { user: User; onChange?: () => void }) {
   const admin = user.role === "admin";
+  const [orderFilter,setOrderFilter]=useState("Semua");
   const [pendingOnly,setPendingOnly]=useState(true);
   const [tab, setTab] = useState(admin ? "Mitra laundry" : "Pesanan");
   const [data, setData] = useState<{ shops: Shop[]; orders: Order[] } | null>(null);
@@ -376,11 +377,13 @@ function Workspace({ user, onChange }: { user: User; onChange?: () => void }) {
   const payments = (data?.orders || []).filter(o=>o.payment);
   const waiting = payments.filter(o=>o.payment?.status==='Menunggu verifikasi').sort((a,b)=>
     (a.payment?.reportedAt || a.createdAt).localeCompare(b.payment?.reportedAt || b.createdAt));
+  const [catalogShop,setCatalogShop]=useState("");
+  const managedShop=data?.shops.find(s=>s.id===catalogShop) ?? data?.shops[0];
   const [payoutStore,setPayoutStore]=useState('');
   const centralPayments=payments.filter(o=>o.payment?.provider==='midtrans' && o.payment.status==='Lunas' && (!payoutStore || o.shopId===payoutStore));
   const openPayments=()=>{setPendingOnly(true);setTab("Pembayaran")};
   const sections = admin
-    ? [["Mitra laundry", Store], ["Pesanan", ClipboardList], ["Rekap toko", ChartNoAxesColumn], ["Log aktivitas", ClipboardList], ["Pembayaran", ReceiptText], ["Pencairan QRIS", ReceiptText], ["Laporan penjualan", ChartNoAxesColumn], ["Riwayat", History]] as const
+    ? [["Mitra laundry", Store], ["Katalog mitra", Tags], ["Pesanan", ClipboardList], ["Rekap toko", ChartNoAxesColumn], ["Log aktivitas", ClipboardList], ["Pembayaran", ReceiptText], ["Pencairan QRIS", ReceiptText], ["Laporan penjualan", ChartNoAxesColumn], ["Riwayat", History]] as const
     : [["Pesanan", ClipboardList], ["Meja timbang", Scale], ["Layanan dan harga", Tags], ["Toko saya", Store], ["Pembayaran", ReceiptText], ["Pencairan QRIS", ReceiptText], ["Laporan penjualan", ChartNoAxesColumn], ["Riwayat", History]] as const;
   const weighing = data?.orders.filter(order => order.status === "Diterima" && order.items.some(item => item.unit === "kg")) ?? [];
   const history = data?.orders.filter(order => ["Selesai","Sudah diserahkan", "Ditolak"].includes(order.status)) ?? [];
@@ -391,13 +394,21 @@ function Workspace({ user, onChange }: { user: User; onChange?: () => void }) {
       {data && <div className="staff-stats">{admin ? <>
         <span>{data.shops.filter(s => s.active).length} mitra aktif</span><button onClick={openPayments}>Transfer menunggu ({waiting.length})</button></> :
         <><span>{shop?.area || "Surabaya"}</span><button onClick={openPayments}>Periksa transfer ({waiting.length})</button></>}</div>}
-    </div><div className="staff-emblem" aria-hidden="true">
-      {admin ? <MapPinned/> : <WashingMachine/>}
-      <span>{admin ? "SBY" : "JINJA"}</span>
     </div></header>
+    {data && <div className="work-priorities" aria-label="Akses cepat">
+      {(admin ? [
+        {name:"Toko aktif", value:data.shops.filter(s=>s.active).length, to:"Mitra laundry"},
+        {name:"Transfer perlu verifikasi",value:waiting.length,to:"Pembayaran"},
+        {name:"Pesanan masuk",value:data.orders.length,to:"Pesanan"}
+      ] : [
+        {name:"Pesanan menunggu konfirmasi",value:data.orders.filter(o=>o.status==="Menunggu konfirmasi").length,to:"Pesanan"},
+        {name:"Siap ditimbang",value:weighing.length,to:"Meja timbang"},
+        {name:"Transfer perlu verifikasi",value:waiting.length,to:"Pembayaran"}
+      ]).map(item=><button key={item.name} onClick={()=>{setPendingOnly(true);setTab(item.to);setNotice(null);setOrderFilter(!admin && item.to==="Pesanan"?"Menunggu konfirmasi":"Semua")}}><span>{item.name}</span><strong>{item.value}</strong><ArrowUpRight size={17}/></button>)}
+    </div>}
     <div className="staff-layout"><nav className="staff-nav" aria-label={admin ? "Navigasi admin" : "Navigasi mitra"}>
       {sections.map(([name,Icon]) =>
-        <button key={name} aria-current={tab === name ? "page" : undefined} onClick={() => { setTab(name); setNotice(null); }}><Icon size={19} aria-hidden="true"/>{name}</button>)}
+        <button key={name} aria-current={tab === name ? "page" : undefined} onClick={() => { setOrderFilter("Semua"); setTab(name); setNotice(null); }}><Icon size={19} aria-hidden="true"/>{name}</button>)}
     </nav><div className="staff-column">
       {notice && <p className="staff-notice" role={notice.error ? "alert" : "status"}>{notice.text}</p>}
       {!data && (!notice ? <p role="status">Memuat ruang kerja…</p> : <button className="staff-secondary" onClick={() => {
@@ -438,8 +449,9 @@ function Workspace({ user, onChange }: { user: User; onChange?: () => void }) {
         {tab === "Riwayat" && !history.length && <Empty title="Belum ada riwayat">Pesanan selesai dan ditolak akan tersimpan di sini.</Empty>}
         {tab === "Meja timbang" && !weighing.length && <Empty title="Meja timbang kosong">Pesanan kiloan muncul di sini setelah kamu menerimanya.</Empty>}
       </section>}
-      {data && tab === "Pesanan" && <OrderList orders={data.orders} admin={admin} busy={busy} save={guardedSave}/>}
+      {data && tab === "Pesanan" && <OrderList filter={orderFilter} setFilter={setOrderFilter} orders={data.orders} admin={admin} busy={busy} save={guardedSave}/>}
       {admin && data && tab === "Mitra laundry" && <Partners shops={data.shops} busy={busy} save={guardedSave}/>}
+      {admin && data && tab === "Katalog mitra" && <section className="staff-column"><h2>Katalog mitra</h2><Field label="Pilih toko"><select value={managedShop?.id || ""} onChange={e=>setCatalogShop(e.target.value)}>{data.shops.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></Field>{managedShop && <Catalog key={managedShop.id} shop={managedShop} busy={busy} save={guardedSave}/>}</section>}
       {shop && tab === "Toko saya" && <ShopProfile key={shop.id} shop={shop} busy={busy} save={guardedSave}/>}
       {shop && tab === "Layanan dan harga" && <Catalog shop={shop} busy={busy} save={guardedSave}/>}
     </div></div>

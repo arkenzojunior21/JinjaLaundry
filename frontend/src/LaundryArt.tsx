@@ -10,5 +10,5 @@ export function LaundryArt({name}:{name:string}){
 }
 export function OrderGuide(){
  const steps=[{Icon:MapPin,title:'Temukan toko'},{Icon:ShoppingBag,title:'Pilih layanan'},{Icon:ClipboardCheck,title:'Konfirmasi pesanan'},{Icon:Store,title:'Bawa cucian ke toko'}];
- return <section className="order-guide"><div><h2>Cara pesan di Jinja</h2><ol>{steps.map(({Icon,title})=><li key={title}><Icon aria-hidden="true"/>{title}</li>)}</ol></div><figure aria-hidden="true"><div className="guide-sun"/><div className="guide-phone"><i/><MapPin/><b/><b/></div><div className="guide-store"><Store/></div><span className="guide-basket"><LaundryArt name="Keranjang"/></span></figure></section>
+ return <section className="order-guide"><div><h2>Cara pesan di Jinja</h2><ol>{steps.map(({Icon,title})=><li key={title}><Icon aria-hidden="true"/>{title}</li>)}</ol></div><figure><img src="/images/hero.webp" alt="Handuk bersih yang dilipat dalam keranjang rotan" loading="lazy"/></figure></section>
 }

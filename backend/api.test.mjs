@@ -57,6 +57,14 @@ test('isolasi toko, foto, transaksi pesanan, penimbangan dan penyimpanan setelah
   assert.equal(after[0].photo, updated.photo);
   assert.deepEqual(after.slice(1), shops.slice(1));
   const item = store.services[0];
+  const catalogPath = '/shops/1/services';
+  await request('POST',catalogPath,customer,item,403);
+  await request('PUT',catalogPath+'/'+item.id,partner2,item,403);
+  const managed = await request('POST',catalogPath,admin,{...item,name:'Setrika linen'});
+  const added = managed.services.find(service=>service.name==='Setrika linen');
+  const changed = await request('PUT',catalogPath+'/'+added.id,admin,{...added,price:12500});
+  assert.equal(changed.services.find(service=>service.id===added.id).price,12500);
+  await request('PATCH','/shops/1',admin,{qris:'https://example.com/qr.png'},403);
   const cart = { shopId: store.id, requestId: 'uji-pesanan', items: [{serviceId:item.id, quantity:2.5}] };
   await request('POST','/orders',customer,{...cart,expectedTotal:1},409);
   const [order,retry] = await Promise.all([1,2].map(()=>request('POST','/orders',customer,cart)));
