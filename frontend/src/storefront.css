@@ -127,8 +127,7 @@ footer.jinja-footer,body:has(.discovery) footer.jinja-footer{width:100%;display:
 .booking-cart .cart-title {margin-bottom:.4rem}
 .booking-service {grid-template-columns:42px 1fr minmax(52px,18%);align-items:center;padding:10px;background:#f4f8f5;border-radius:14px}
 .booking-service small {display:block;font-weight:500}
-.service-art {display:grid;place-items:center;background:#c9e7db;width:36px;height:36px;border-radius:12px;color:#20594d}
-.booking-service:nth-of-type(even) .service-art {background:#efdfed;color:#66436b}
+.service-art {display:grid;place-items:center;background:#e9ebed;width:36px;height:36px;border-radius:12px;color:#393e42}
 @media(max-width:720px){.shop-booking .booking-picture {max-width:320px;margin:20px auto 10px}.shop-booking .booking-photo {max-height:140px}.booking-heading{flex-wrap:wrap}}
 
 .soap-bubbles {position:absolute;inset:0;pointer-events:none}

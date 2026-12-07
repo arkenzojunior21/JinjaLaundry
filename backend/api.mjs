@@ -12,11 +12,12 @@ function userView(row) {
   return row && { id: row.id, name: row.name, role: row.role, shopId: row.shop_id, username: row.username };
 }
 
-// Older shop documents store the retired bundled photos; keep uploaded photos intact.
+// Restore the individual demo covers for shops seeded with the shared placeholder.
 function currentShop(doc) {
-  if (/^\/images\/(shop-[1-8]\.webp|jinja-mark\.svg)$/.test(doc.photo)) {
-    return {...doc, photo:'/images/courtyard.webp'};
+  if (doc.photo === '/images/courtyard.webp' && /^[1-8]$/.test(doc.id)) {
+    return {...doc, photo:`/images/shop-${doc.id}.webp`};
   }
+  if (doc.photo === '/images/jinja-mark.svg') return {...doc, photo:'/images/courtyard.webp'};
   return doc;
 }
 

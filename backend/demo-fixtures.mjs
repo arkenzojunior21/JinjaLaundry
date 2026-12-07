@@ -33,7 +33,7 @@ export async function seedDemo(pool) {
         { id: id + '-selimut', name: 'Selimut', unit: 'pcs', price: 18000 + 500 * i, eta: '3 hari', available: true },
       ];
       const shop = { id, name, area, lat, lng, address: area + ', Surabaya',
-        hours: '08.00–19.00', active: true, photo: '/images/courtyard.webp', services };
+        hours: '08.00–19.00', active: true, photo: `/images/shop-${id}.webp`, services };
       await db.query('INSERT INTO shops(id,doc) VALUES ($1,$2)', [id,shop]);
       await addAccount('mitra' + id, name, 'partner', id);
     }
