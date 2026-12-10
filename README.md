@@ -29,14 +29,20 @@ Tampilan mitra mengutamakan kenyamanan di ponsel. Arah visual yang diusulkan men
 
 Kode tampilan ada di `frontend/` (React, TypeScript, Vite). Server Fastify, aturan pesanan, skema PostgreSQL, migrasi, dan pengujian API ada di `backend/`. Jalankan perintah dari root dengan Node.js 26 dan PostgreSQL 18.
 
-1. Siapkan database PostgreSQL kosong dan simpan `DATABASE_URL=postgresql://USER:PASSWORD@127.0.0.1:5432/jinja` di file lokal `.env`. Untuk demo lokal tambahkan `JINJA_DEMO=1`.
-2. Jalankan `npm ci`. Untuk memindahkan data lama, jalankan `npm run db:import -- .local/jinja.sqlite` sekali pada database kosong. Untuk demo baru, jalankan `npm run demo:orders`.
+1. Siapkan database PostgreSQL khusus aplikasi dan simpan `DATABASE_URL=postgresql://USER:PASSWORD@127.0.0.1:5432/jinja` serta `JINJA_DEMO=0` di file lokal `.env`.
+2. Jalankan `npm ci`. Jika perlu memindahkan data lama, jalankan `npm run db:import -- .local/jinja.sqlite` sekali pada database kosong. Untuk aplikasi baru, skema disiapkan saat server dimulai.
 3. Jalankan `npm run dev`. Buka URL yang dicetak Vite. Vite meneruskan permintaan `/api` ke Fastify pada port 3001. Gunakan `API_PORT` untuk mengganti port.
 4. Untuk menjalankan server sendiri gunakan `npm run start:backend`. Untuk menjalankan tampilan sendiri gunakan `npm run dev:frontend`.
 
 Pada mesin Windows proyek ini, jika cluster lokal berhenti, jalankan `pg_ctl -D .local/postgres -l .local/postgres.log -o "-p 55438 -h 127.0.0.1" -w start` sebelum menjalankan aplikasi.
 
 ### Pemeriksaan dan operasi
+
+Untuk penggunaan operasional, pilih database khusus aplikasi, jalankan dengan `JINJA_DEMO=0`, dan buat admin pertama melalui `npm run admin:create`. Pelanggan dan mitra mendaftar melalui formulir masing-masing. Saat publikasi gunakan `NODE_ENV=production` dan `PUBLIC_ORIGIN` berupa origin HTTPS persis seperti yang dibuka pengguna, tanpa garis miring di akhir.
+
+Akun baru memakai kata sandi minimal 15 karakter. Pengguna dapat menggantinya melalui tautan **Ganti kata sandi** di footer. Jika pengguna lupa, operator yang sudah memverifikasi kepemilikan akun dapat menjalankan `npm run account:recovery -- NAMA_PENGGUNA` pada database tujuan dan menyampaikan kode langsung kepada pemilik. Kode berlaku 15 menit, sekali pakai, dan kode baru menggantikan kode sebelumnya. Pengguna memasukkannya melalui **Lupa kata sandi?**. Perubahan dan pemulihan mencabut seluruh sesi akun.
+
+Batas percobaan login dan registrasi disimpan di PostgreSQL. Di belakang reverse proxy, atur `TRUSTED_PROXY_CIDRS` hanya ke IP atau CIDR proxy tepercaya yang mengelola header penerusan. Tanpa konfigurasi ini, pembatasan per IP menggunakan alamat koneksi langsung. Konfirmasi kata sandi mitra diperlukan untuk menyimpan rekening atau QRIS toko.
 
 - `npm test` menguji API melalui HTTP. `npm run test:browser` menguji alur pelanggan, mitra, dan admin dengan Chrome terpasang. Keduanya membuat skema PostgreSQL temporer pada database pengujian dan memerlukan izin CREATE SCHEMA.
 - `npm run build` memeriksa TypeScript dan menghasilkan aset di `frontend/dist/`.
@@ -62,10 +68,18 @@ Pada mesin Windows proyek ini, jika cluster lokal berhenti, jalankan `pg_ctl -D 
 - [Strategi deployment](architecture-planning/DEPLOYMENT_STRATEGY.md)
 - [Roadmap awal rekonstruksi](architecture-planning/IMPLEMENTATION_ROADMAP.md)
 
-### QRIS dengan merchant pusat JINJA
+### Pembayaran simulasi di HP
 
-Simpan `MIDTRANS_SERVER_KEY` merchant di environment privat backend. Gunakan `MIDTRANS_MODE=sandbox` untuk pengujian dan arahkan **Payment Notification URL** di dashboard Midtrans ke `https://DOMAIN-JINJA/api/midtrans/notification`. Untuk transaksi nyata gunakan kredensial merchant produksi, `MIDTRANS_MODE=production`, dan `JINJA_DEMO=0`.
+Atur `MIDTRANS_MODE=sandbox` dan `MIDTRANS_SERVER_KEY` di environment backend. Gunakan Server Key Sandbox dengan izin Core API Write. Di staging, isi `PUBLIC_ORIGIN` dengan origin HTTPS frontend dan arahkan Payment Notification URL ke `/api/midtrans/notification` pada domain tersebut. Untuk pengembangan, buka frontend dari alamat IP LAN komputer pada Wi-Fi yang sama dengan HP.
 
-Pelanggan membuka nota melalui Pesanan saya atau tautan nota setelah masuk. Halaman memeriksa status ketika dibuka kembali dan setiap lima detik selama pembayaran berlangsung. Pindai QR pembayaran atau pilih gambar QR dari galeri aplikasi pembayaran yang mendukungnya. Webhook mengonfirmasi pembayaran saat halaman ditutup. Uji sandbox dengan satu pesanan, cocokkan nominal dan referensi di dashboard merchant, lalu buka nota pada perangkat kedua.
+Checkout juga menyediakan GoPay langsung di tab yang sama, VA BNI, BCA dan BRI, serta Mandiri Bill. Untuk VA BCA, total minimal Rp10.000. Pilih bank untuk memperoleh nomor pembayaran, lalu buka simulator bank di tab baru. Untuk Mandiri, masukkan kode perusahaan dan nomor pembayaran. Nota memeriksa status pembayaran melalui Midtrans Sandbox.
 
-Dana QRIS diterima merchant JINJA. Setelah serah terima cucian dan penyelesaian selisih timbang, admin mencatat nominal serta referensi transfer yang telah dilakukan ke mitra. Pencatatan ini tidak mengirim uang. Rekening toko dan QRIS statis menggunakan verifikasi mitra.
+Pilih pembayaran QR di nota dan pindai dengan kamera HP. Tautan membuka halaman JINJA untuk satu pesanan. Tekan **Bayar (simulasi)**, lalu konfirmasikan di simulator GoPay Midtrans. Setelah backend mencocokkan status settlement, referensi, mata uang dan nominal, HP menampilkan nota **Lunas (simulasi)**. Jika browser membuka simulator dalam tab yang sama, gunakan **Go to Callback URL** setelah muncul **PAID**. Penagihan baru hanya melalui Sandbox. Simpan kunci di luar Git.
+
+Untuk login admin di staging produksi, buat secret TOTP terpisah untuk tiap admin di pengelola rahasia, daftarkan ke autentikator admin secara privat dan isi `ADMIN_TOTP_SECRETS` sebagai objek JSON dengan nama pengguna sebagai kunci dan secret Base32 sebagai nilai. Saat rotasi, cabut sesi admin, ganti secret dan uji login dengan kode baru. Simpan prosedur pemulihan dan akses pengelola rahasia pada operator berwenang.
+
+### Akun dan ulasan presentasi
+
+Di database khusus demo, jalankan `npm run demo:orders -- --reviews-only` dengan `JINJA_DEMO=1`. Perintah ini menyiapkan 9 akun pelanggan dan 12 riwayat pembelian simulasi di 8 toko. Menjalankannya kembali mempertahankan pesanan dan ulasan yang sudah ada.
+
+Nama pengguna demo adalah `alvino`, `risky`, `amir`, `neil`, `satya`, `bangil`, `delon`, `firman`, dan `daksa`. Pilih nama di **Masuk → Coba akun demo**, lalu buka **Pesanan saya** untuk melihat pembelian dan ulasannya. Alvino dan Risky pernah memesan di dua toko, Neil memakai dua layanan di toko yang sama, dan Daksa memakai jemput-antar. Beranda menampilkan tiga ulasan terbaru, sedangkan halaman toko memuat ulasan toko itu. Mode operasional hanya menampilkan ulasan operasional.

@@ -1,24 +1,52 @@
-.receipt.panel {width:min(100%,640px);margin:clamp(16px,4vw,54px) auto;padding:clamp(20px,4vw,40px);border:1px solid #ccdad5;border-radius:18px;background:#fff;box-shadow:0 10px 36px #183e3510;color:#1d3832}
-.receipt.panel header {display:flex;align-items:center;gap:14px;padding-bottom:18px;border-bottom:1px solid #dce5df}
+.receipt.panel {width:min(100%,640px);margin:clamp(16px,4vw,54px) auto;padding:clamp(20px,4vw,40px);border:1px solid #d1d7e0;border-radius:18px;background:#fff;box-shadow:0 10px 36px #22385810;color:#253348}
+.receipt.panel header {display:flex;align-items:center;gap:14px;padding-bottom:18px;border-bottom:1px solid #dfe3ea}
 .receipt.panel h1 {font-size:clamp(1.7rem,5vw,2.4rem);letter-spacing:-.035em;margin:0}
-.receipt.panel .payment-outcome {background:#edf5f1;border:0;border-radius:12px;padding:20px}
+.receipt.panel .payment-outcome {background:#f1f3f7;border:0;border-radius:12px;padding:20px}
 .receipt.panel .line,.receipt-meta {font-variant-numeric:tabular-nums}
-.receipt-meta {color:#52655f;font-size:.91rem;overflow-wrap:anywhere}
+.receipt-meta {color:#52627b;font-size:.91rem;overflow-wrap:anywhere}
 .receipt.panel .transfer-details img {display:block;width:min(230px,100%);height:auto;margin:15px auto}
 @media print {.receipt.panel {width:100%;box-shadow:none;margin:0;border:none}.receipt-actions {display:none}}
-.receipt .receipt-state {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;border-bottom:1px solid #d7e3dd;padding-bottom:14px}
-.receipt-state strong {border-radius:16px;padding:4px 10px;background:#edf3ef;font-size:.9rem}
+.receipt .receipt-state {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;border-bottom:1px solid #dce1e8;padding-bottom:14px}
+.receipt-state strong {border-radius:16px;padding:4px 10px;background:#f0f2f5;font-size:.9rem}
 .receipt-lines {margin:20px 0 0}
 .receipt-lines summary {padding:10px 0;cursor:pointer;font-weight:650}
 
 .transfer-heading,.transfer-facts>div {display:flex;align-items:center;justify-content:space-between;gap:12px}
 .payment-logo,.receipt.panel .transfer-details .payment-logo {display:inline-block;object-fit:contain;width:76px;height:29px;margin:0}
-.transfer-heading strong {font-size:.9rem;color:#275744}
-.scan-code {margin:16px 0;padding:16px;border:1px solid #cfdbd5;border-radius:14px;background:white;text-align:center;color:#193e32}
+.transfer-heading strong {font-size:.9rem;color:#344e75}
+.scan-code {margin:16px 0;padding:16px;border:1px solid #d3d9e1;border-radius:14px;background:white;text-align:center;color:#233756}
 .scan-code figcaption {font-weight:700}
 .scan-code .scan-image,.receipt.panel .scan-code .scan-image {display:block;width:min(100%,320px);height:auto;object-fit:contain;margin:12px auto;padding:8px;background:#fff;image-rendering:pixelated}
-.scan-code small {display:block;max-width:42ch;margin:auto;line-height:1.5;color:#475f54}
+.scan-code small {display:block;max-width:42ch;margin:auto;line-height:1.5;color:#4c5b71}
 .transfer-facts {margin:14px 0 0;font-variant-numeric:tabular-nums}
-.transfer-facts>div {border-top:1px solid #dbe4df;padding:9px 0}
+.transfer-facts>div {border-top:1px solid #dee2e9;padding:9px 0}
 .transfer-facts dd {margin:0;text-align:right;font-weight:650;overflow-wrap:anywhere}
-.scan-save {display:inline-block;margin-top:8px;padding:8px;color:#215749;font-weight:650}
+.scan-save {display:inline-block;margin-top:8px;padding:8px;color:#2f4e7c;font-weight:650}
+.receipt-identifiers{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:12px;margin:16px 0;padding:14px 0;border-block:1px solid #dde3eb}
+.receipt-identifiers dt{font-size:.78rem;color:#536479}
+.receipt-identifiers dd{margin:3px 0 0;font-weight:600;overflow-wrap:anywhere}
+.receipt-phone{margin-block:16px;padding:12px 0;border-block:1px solid #dde3eb}
+.receipt-phone summary{cursor:pointer;font-weight:650}
+.receipt-phone img,.receipt-phone a{display:block;margin:8px auto;text-align:center;max-width:100%;height:auto}
+.pickup-map{height:240px;max-width:100%;isolation:isolate}
+.booking-form .address-tools{display:grid;gap:8px;margin-top:10px}
+.booking-form .address-tools label{display:flex;align-items:center;gap:7px}
+.booking-form .address-tools input[type=checkbox]{width:18px;min-height:18px;height:18px}
+@media print{.receipt-phone,.receipt .handoff-scene{display:none}}
+
+.receipt.panel.invoice-sheet{width:min(100%,760px);border-radius:3px;color:#192024;padding:clamp(16px,4vw,48px)}
+.receipt.panel.invoice-sheet>header{justify-content:space-between;flex-wrap:nowrap;border-bottom:2px solid currentColor}
+html body .receipt.panel.invoice-sheet h1{font:700 clamp(26px,5vw,45px)/1.05 Arial,sans-serif;letter-spacing:-.045em}
+.invoice-issuer{text-align:right;min-width:0;overflow-wrap:anywhere}.invoice-issuer small{display:block}
+.invoice-sheet .receipt-identifiers{grid-template-columns:1fr 1fr;border:0;margin:16px 0 24px}
+.invoice-sheet .receipt-identifiers>div:last-child{grid-column:1/-1}
+.invoice-items{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.invoice-items :is(th,td){text-align:right;padding:10px 6px;border-bottom:1px solid #d9dddc}
+.invoice-items th:first-child{text-align:left;overflow-wrap:anywhere}.invoice-items thead{background:#f2f3f1;font-size:.82rem}
+.invoice-items tbody th{font-weight:500}.invoice-totals{margin:16px 0 22px auto;max-width:350px}
+.invoice-totals>div,.invoice-status>div{display:flex;justify-content:space-between;gap:12px;padding:4px 0}
+.invoice-totals>div:last-child{border-top:1px solid;font-weight:700;padding-top:10px}
+.invoice-sheet dd{margin:0}.invoice-status{padding:12px 0;border-block:1px solid #d9dddc;margin:0 0 18px}
+.invoice-status dd{text-align:right}.invoice-status dt{color:#465358}
+@media(max-width:520px){.invoice-items{font-size:.8rem}.invoice-items :is(th,td){padding:8px 3px}.invoice-sheet .receipt-identifiers{gap:10px}}
+@media print{.receipt.panel.invoice-sheet{border:0;width:100%;margin:0;box-shadow:none}.invoice-sheet :is(details,button,.receipt-actions,.receipt-methods){display:none}}

@@ -10,10 +10,12 @@
     "preview": "vite preview --config frontend/vite.config.mjs",
     "demo:orders": "node --env-file-if-exists=.env backend/seed-demo-orders.mjs",
     "db:import": "node --env-file-if-exists=.env backend/import-sqlite.mjs",
-    "test": "node --env-file-if-exists=.env --test backend/api.test.mjs backend/midtrans.test.mjs",
+    "test": "node --env-file-if-exists=.env --test backend/api.test.mjs backend/midtrans.test.mjs backend/production.test.mjs",
     "test:browser": "node --env-file-if-exists=.env frontend/tests/run.mjs",
     "admin:create": "node --env-file-if-exists=.env backend/create-admin.mjs",
-    "db:backup": "node --env-file-if-exists=.env backend/backup.mjs"
+    "account:recovery": "node --env-file-if-exists=.env backend/password-reset.mjs",
+    "db:backup": "node --env-file-if-exists=.env backend/backup.mjs",
+    "db:verify-restore": "node --env-file-if-exists=.env backend/verify-restore.mjs"
   },
   "dependencies": {
     "@fastify/static": "^11.0.0",
@@ -23,10 +25,13 @@
     "fastify": "^5.12.8",
     "leaflet": "^1.9.4",
     "lucide-react": "^0.468.0",
+    "nodemailer": "10.6.5",
+    "otpauth": "9.6.0",
     "pg": "^8.23.1",
     "qrcode": "^1.5.4",
     "react": "^19.2.0",
-    "react-dom": "^19.2.0"
+    "react-dom": "^19.2.0",
+    "web-push": "4.0.0"
   },
   "devDependencies": {
     "@playwright/test": "^1.56.0",

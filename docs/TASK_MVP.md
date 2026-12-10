@@ -9,8 +9,17 @@
 | T05 | Pengawasan admin dan penonaktifan toko | U08 |
 | T06 | Pemeriksaan build, API, alur browser serta penggunaan lokal | Catat hasil pemeriksaan sebelum serah terima |
 
-Asumsi demo adalah serah terima di toko, akun lokal, satu toko per pesanan, dan persetujuan pelanggan atas perubahan total. Pembayaran daring, komisi serta antar-jemput berada di luar iterasi ini.
+Demo memakai akun lokal dan satu toko per pesanan. Pelanggan bisa mengantar sendiri atau meminta penjemputan di area layanan mitra. Pelanggan menyetujui perubahan total setelah penimbangan.
 
 ## Hasil pelaksanaan
 
-T01–T06 diimplementasikan pada demo localhost. Build TypeScript/Vite lulus. Pengujian API dengan SQLite temporer lulus untuk isolasi pengguna, penggantian foto, harga pesanan, penimbangan, persetujuan, penolakan, penonaktifan toko dan pembacaan data sesudah restart. Skenario Playwright pada Chrome dengan viewport 390 × 844 lulus untuk daftar delapan toko, hasil kosong, delapan pin, checkout, riwayat pelanggan, unggah foto mitra, tampilan foto di kartu peta/detail, dan akses admin. Perangkat fisik dan hosting produksi belum diuji.
+Build TypeScript/Vite dan pengujian API lulus. API dan Playwright memakai skema PostgreSQL terpisah. Pengujian mencakup isolasi pengguna, harga pesanan, persetujuan hasil timbang, penolakan, laporan penjualan, dan pembacaan data sesudah restart. Integrasi Midtrans diuji dengan respons gateway simulasi.
+
+### Alur presentasi lokal
+
+1. Masuk sebagai `pelanggan`. Pilih Bening Laundry di Gubeng, lalu pesan layanan Cuci lipat 2 kg dengan jemput dan antar. Dengan tarif awal, estimasi Rp26.000 mencakup ongkir Rp12.000.
+2. Buka menu Penjemputan sebagai `mitra1`, isi nama kurir, dan konfirmasi jadwal. Kembali ke nota pelanggan, pilih BNI dan simulasikan pembayaran.
+3. Sebagai mitra, verifikasi dana masuk, catat penjemputan dan penerimaan cucian, lalu masukkan berat aktual 3 kg. Pelanggan akan melihat total Rp33.000 dan bisa menyetujui selisih Rp7.000.
+4. Catat penyelesaian selisih, proses cucian, jadwalkan pengantaran, dan catat serah terima. Periksa nota pelanggan dan riwayat mitra. Masuk sebagai `admin` untuk melihat aktivitas serta laporan penjualan lintas toko.
+
+Form masuk menyediakan pemilih akun demo. Pengujian Chrome juga memeriksa pemindaian QR simulasi dari sesi browser kedua, penggantian foto toko, dan akses admin. Pengujian perangkat fisik, hosting publik, dan transaksi merchant nyata memerlukan verifikasi tersendiri.

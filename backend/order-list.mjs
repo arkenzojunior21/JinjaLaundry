@@ -1,0 +1,56 @@
+import {fail} from './domain.mjs';
+
+const closed="doc->>'status' IN ('Dibatalkan','Ditolak','Sudah diserahkan','Selesai')";
+const done="doc->>'status' IN ('Sudah diserahkan','Selesai')";
+const central="doc->'payment'->>'provider'='midtrans' AND doc->'payment'->>'status'='Lunas'";
+const weigh="doc->>'status'='Diterima' AND doc->>'weightStatus' IN ('none','declined') AND doc->'items' @> '[{\"unit\":\"kg\"}]'";
+const confirmation="doc->>'status'='Menunggu konfirmasi' AND COALESCE(doc->'payment'->>'status','')<>'Menunggu verifikasi'";
+const waiting="doc->'payment'->>'status'='Menunggu verifikasi'";
+const unpaid="coalesce((doc->'payment'->>'amount')::bigint,0)+coalesce((doc->>'priorRefunds')::bigint,0)+least(0,coalesce((doc->'balance'->>'amount')::bigint,0))-coalesce((doc->'payout'->>'amount')::bigint,0)";
+const payable=`(${central} AND ${done} AND coalesce(doc->'support'->>'open','false')<>'true' AND (NOT doc ? 'balance' OR doc->'balance' ? 'closedAt') AND ${unpaid}>0)`;
+const paidOut="(doc->'payout'->>'amount')::bigint >= (doc->'payout'->>'gross')::bigint";
+const queues={
+ 'Riwayat':closed,'Meja timbang':weigh,'Bantuan pesanan':"doc->'support'->>'open'='true'",'Pencairan QRIS':central,
+ 'Pembayaran':"doc->'payment' IS NOT NULL",'Penjemputan':"doc->'delivery' IS NOT NULL AND doc->>'status' IN ('Menunggu jadwal','Menunggu pembayaran','Menunggu konfirmasi','Siap dijemput','Dalam penjemputan')",
+ 'Pengantaran':"doc->>'status' IN ('Siap diantar','Terjadwal diantar','Dalam pengantaran')"
+};
+export async function orderList(db,user,query,summary=false){
+ const scope=user.role==='partner'?'shop_id=$1':user.role==='customer'?'customer_id=$1':'$1::text IS NULL';
+ const values=[user.role==='partner'?user.shopId:user.role==='customer'?user.id:null];
+ if(summary)return (await db.query(`SELECT shop_id,count(*)::int AS total,
+ count(*) FILTER(WHERE ${done})::int AS completed,count(*) FILTER(WHERE ${weigh})::int AS weighing,
+ count(*) FILTER(WHERE ${confirmation})::int AS confirmation,
+ count(*) FILTER(WHERE ${waiting})::int AS waiting,
+ count(*) FILTER(WHERE ${payable})::int AS payable,
+ coalesce(sum((doc->'payment'->>'amount')::bigint) FILTER(WHERE ${central}),0)::float8 AS gross,
+ coalesce(sum((doc->'payout'->>'amount')::bigint) FILTER(WHERE ${central}),0)::float8 AS paid
+ FROM orders WHERE ${scope} GROUP BY shop_id`,values)).rows;
+ const where=[scope];
+ if(query.queue==='Pesanan' && user.role==='partner')where.push('NOT ('+closed+')');
+ else if(Object.hasOwn(queues,query.queue))where.push(queues[query.queue]);
+ const add=value=>{values.push(value);return '$'+values.length};
+ const schedule=query.queue==='Penjemputan'?"doc->'delivery'->>'pickupAt'":query.queue==='Pengantaran'?"doc->'delivery'->>'returnAt'":null;
+ const priority=schedule?`coalesce(${schedule},'')`:null;
+ if(query.queue==='Pembayaran' && query.pending==='1')where.push(waiting);
+ if(query.queue==='Pesanan' && query.status==='Menunggu konfirmasi' && user.role==='partner')where.push(confirmation);
+ if(query.queue==='Pencairan QRIS'){
+   if(query.shop)where.push('shop_id='+add(query.shop));
+   if(query.payout==='Siap dicairkan')where.push(payable);
+   if(query.payout==='Sudah ditransfer')where.push(paidOut);
+   if(query.payout==='Belum memenuhi syarat')where.push(`NOT ${payable} AND NOT coalesce(${paidOut},false)`);
+ }
+ if(query.before){
+   const [seq,date,...rest]=String(query.before).split('|');
+   if(!/^[1-9]\d{0,17}$/.test(seq)||rest.length||(schedule?(date===undefined||date.length>40):date!==undefined))fail(422,'Halaman tidak valid.');
+   const marker=add(seq);
+   where.push(schedule?`(${priority}>${add(date)} OR (${priority}=$${values.length} AND sequence<${marker}))`:'sequence<'+marker);
+ }
+ if(query.q){
+   if(typeof query.q!=='string'||query.q.length>120)fail(422,'Pencarian terlalu panjang.');
+   values.push(query.q);where.push("strpos(lower(concat_ws(' ',id,doc->>'shopName',doc->>'customerName')),lower($"+values.length+'))>0');
+ }
+ if(query.status && query.status!=='Semua'){values.push(query.status);where.push("doc->>'status'=$"+values.length)}
+ const review=user.role==='customer'?", (SELECT jsonb_build_object('rating',rating,'comment',comment) FROM order_reviews WHERE order_id=orders.id) AS review":"";
+ const {rows}=await db.query('SELECT sequence,doc'+review+(priority?', '+priority+' AS slot':'')+' FROM orders WHERE '+where.join(' AND ')+' ORDER BY '+(priority?priority+' ASC, ':'')+'sequence DESC LIMIT 51',values);
+ return {orders:rows.slice(0,50).map(r=>r.review?{...r.doc,review:r.review}:r.doc),next:rows.length>50?rows[49].sequence+(schedule?'|'+rows[49].slot:''):null};
+}

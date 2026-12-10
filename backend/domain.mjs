@@ -47,6 +47,12 @@ function quantity(value, unit) {
   return value;
 }
 
+function scheduledTime(value) {
+  const date=new Date(value);
+  if (typeof value!=='string' || !Number.isFinite(date.getTime()) || date.getTime()<=Date.now()) fail(422,'Pilih jadwal yang masih akan datang.');
+  return date.toISOString();
+}
+
 export function makeOrder(user, shop, body) {
   if (!shop.active) fail(409, 'Toko sedang nonaktif.');
   if (!Array.isArray(body.items) || !body.items.length || body.items.length > 100) fail(422, 'Pilih layanan terlebih dahulu.');
@@ -56,12 +62,29 @@ export function makeOrder(user, shop, body) {
     if (!service?.available) fail(409, 'Layanan ini tidak tersedia di toko yang dipilih.');
     if (seen.has(service.id)) fail(422, 'Gabungkan jumlah untuk layanan yang sama.');
     seen.add(service.id);
-    return { serviceId: service.id, name: service.name, unit: service.unit, price: service.price,
+    return { serviceId: service.id, name: service.name, unit: service.unit, price: service.price,eta:service.eta,
       quantity: quantity(item.quantity, service.unit) };
   });
   if (body.reservation && !/^[+]?\d{8,18}$/.test(body.reservation.phone || '')) fail(422,'Nomor telepon tidak valid.');
-  const estimatedTotal = items.reduce((n, i) => n + Math.round(i.price * i.quantity), 0);
-  return { id: 'JL-' + randomUUID().slice(0, 13).toUpperCase(), shopId: shop.id, shopName: shop.name,
+  const method=body.method ?? 'dropoff';
+  if (!['dropoff','pickup'].includes(method)) fail(422,'Metode penyerahan tidak valid.');
+  let delivery;
+  if (method==='pickup') {
+    if (!shop.delivery) fail(409,'Toko tidak menyediakan antar-jemput.');
+    if (!body.reservation) fail(422,'Kontak pemesan diperlukan.');
+    const areas=shop.delivery.area.split(/[,;]/).map(area=>area.trim()).filter(Boolean);
+    const area=body.area || (areas.length===1 ? areas[0] : null);
+    if (!areas.includes(area)) fail(422,'Pilih area penjemputan yang dilayani toko.');
+    delivery={area,fee:shop.delivery.fee,address:cleanText(body.address,'alamat antar-jemput',300),pickupAt:scheduledTime(body.pickupAt)};
+    if(body.pin!=null){
+      const {lat,lng}=body.pin;
+      if(!Number.isFinite(lat)||Math.abs(lat)>90||!Number.isFinite(lng)||Math.abs(lng)>180) fail(422,'Titik peta tidak valid.');
+      delivery.pin={lat,lng};
+    }
+  }
+  const estimatedTotal = (delivery?.fee ?? 0) + items.reduce((n, i) => n + Math.round(i.price * i.quantity), 0);
+  if (estimatedTotal<=0) fail(422,'Total pesanan harus minimal satu rupiah.');
+  return { method, delivery, id: 'JL-' + randomUUID().toUpperCase(), shopId: shop.id, shopName: shop.name,
     reservation: body.reservation ? { contact: cleanText(body.reservation.contact,'nama pemesan',80), phone: cleanText(body.reservation.phone,'telepon',24), note: String(body.reservation.note || '').slice(0,500) } : undefined,
     customerName: user.name, customerId: user.id, createdAt: new Date().toISOString(), items, estimatedTotal,
     total: estimatedTotal, status: 'Menunggu konfirmasi', reason: '', actualQuantities: {},
@@ -75,12 +98,51 @@ export function changeOrder(order, user, body) {
   const invalid = () => fail(409, 'Tindakan ini tidak tersedia untuk status pesanan saat ini.');
   const kgLines = order.items.filter(i => i.unit === 'kg');
   switch (body.action) {
+    case 'intake':
+      if(order.status!=='Diterima' || order.intake)invalid();
+      if(!Number.isInteger(body.bags)||body.bags<1||body.bags>1000)fail(422,'Periksa jumlah kantong.');
+      order.intake={bags:body.bags,condition:cleanText(body.condition,'kondisi awal cucian',400),label:cleanText(body.label,'label kantong',100),at:new Date().toISOString()};
+      break;
+    case 'delivery-failed':
+      if(!order.delivery||!['Dalam pengantaran','Dalam penjemputan'].includes(order.status))invalid();
+      order.delivery.lastIncident=cleanText(body.note,'alasan kunjungan gagal',300);
+      order.status=order.status==='Dalam pengantaran'?'Siap diantar':'Siap dijemput';
+      break;
+    case 'reschedule-pickup':
+      if(!order.delivery||!['Siap dijemput','Menunggu pembayaran'].includes(order.status))invalid();
+      order.delivery.pickupAt=scheduledTime(body.scheduledAt);
+      order.delivery.pickupCourier=cleanText(body.courier,'nama kurir',80);
+      break;
+    case 'confirm-pickup':
+      if (!order.delivery || order.status!=='Menunggu jadwal') invalid();
+      order.delivery.pickupAt=scheduledTime(body.scheduledAt);
+      order.delivery.pickupCourier=cleanText(body.courier,'nama kurir',80);
+      order.status='Menunggu pembayaran';
+      break;
+    case 'pickup-dispatch':
+      if (!order.delivery || order.status!=='Siap dijemput') invalid();
+      order.status='Dalam penjemputan';
+      break;
+    case 'pickup-received':
+      if (!order.delivery || order.status!=='Dalam penjemputan') invalid();
+      order.status='Diterima';
+      break;
+    case 'schedule-return':
+      if (!order.delivery || order.status!=='Siap diantar') invalid();
+      order.delivery.returnCourier=cleanText(body.courier,'nama kurir',80);
+      order.delivery.returnAt=scheduledTime(body.scheduledAt);
+      order.status='Terjadwal diantar';
+      break;
+    case 'return-dispatch':
+      if (!order.delivery || order.status!=='Terjadwal diantar') invalid();
+      order.status='Dalam pengantaran';
+      break;
     case 'accept':
       if (order.status !== 'Menunggu konfirmasi') invalid();
       order.status = 'Diterima';
       break;
     case 'reject':
-      if (order.status !== 'Menunggu konfirmasi' && !(order.status === 'Diterima' && order.weightStatus === 'declined')) invalid();
+      if (order.status !== 'Menunggu jadwal' && order.status !== 'Menunggu konfirmasi' && !(order.status === 'Diterima' && order.weightStatus === 'declined')) invalid();
       order.status = 'Ditolak';
       order.reason = cleanText(body.reason, 'alasan penolakan', 500);
       break;
@@ -90,7 +152,8 @@ export function changeOrder(order, user, body) {
       const weights = body.actualQuantities;
       if (!weights || Object.keys(weights).length !== kgLines.length) fail(422, 'Isi berat aktual untuk setiap layanan kiloan.');
       order.actualQuantities = Object.fromEntries(kgLines.map(i => [i.serviceId, quantity(weights[i.serviceId], 'kg')]));
-      order.proposedTotal = order.items.reduce((n, i) =>
+      order.weighedAt=new Date().toISOString();
+      order.proposedTotal = (order.delivery?.fee ?? 0) + order.items.reduce((n, i) =>
         n + Math.round(i.price * (i.unit === 'kg' ? order.actualQuantities[i.serviceId] : i.quantity)), 0);
       order.weightStatus = order.proposedTotal === order.estimatedTotal ? 'approved' : 'pending';
       order.total = order.estimatedTotal;
@@ -108,16 +171,20 @@ export function changeOrder(order, user, body) {
     case 'process':
       if (order.status !== 'Diterima' || (kgLines.length && order.weightStatus !== 'approved')) invalid();
       order.status = 'Diproses';
+      {
+        const days=order.items.map(i=>Number(/^(\d{1,3})\s*hari$/i.exec(i.eta||'')?.[1]||0));
+        if(days.every(n=>n>0))order.dueAt=new Date(Date.now()+Math.max(...days)*86400000).toISOString();
+      }
       break;
     case 'handover':
-      if (order.status !== 'Siap diambil') invalid();
+      if (order.status !== (order.delivery?'Dalam pengantaran':'Siap diambil')) invalid();
       order.status='Sudah diserahkan';
       order.handedAt=new Date().toISOString();
       order.handedBy=user.id;
       break;
     case 'finish':
       if (order.status !== 'Diproses') invalid();
-      order.status = 'Siap diambil';
+      order.status = order.delivery?'Siap diantar':'Siap diambil';
       order.readyAt=new Date().toISOString();
       break;
     default:

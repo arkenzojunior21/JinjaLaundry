@@ -1,6 +1,7 @@
+import {motionPaused} from './motion';
 import {useRef} from 'react';
 
-const links = [['Layanan','layanan'], ['Harga','harga'], ['Reservasi','reservasi'], ['Lacak cucian','lacak']];
+const links = [['Layanan','layanan'], ['Harga','harga'], ['Pesan Laundry','reservasi'], ['Lacak cucian','lacak']];
 const clothes = ['Kemeja denim', 'Blus putih', 'Kaus garis', 'Kemeja merah'];
 
 function moveHanger(button: HTMLButtonElement, distance: number) {
@@ -28,7 +29,7 @@ export function ClothesRail() {
           if(drag.current?.button===event.currentTarget) {moveHanger(event.currentTarget,0);drag.current=null;}
         }}
         onClick={event=>{
-          if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
+          if (!motionPaused())
             event.currentTarget.querySelector('img')?.animate([{rotate:'0deg'},{rotate:'7deg'},{rotate:'-4deg'},{rotate:'0deg'}],{duration:620,easing:'ease-out'});
         }}>
         <span className="hanger-pivot"><img src={'/images/hanger-'+i+'.webp'} alt="" loading="lazy" draggable="false"/></span>

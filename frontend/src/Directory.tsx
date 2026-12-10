@@ -2,7 +2,7 @@ import {useMemo,useState} from 'react';
 import {Search,LocateFixed,MapPin,Map,List,ArrowUpRight,Navigation,Store,Clock3} from 'lucide-react';
 import {OutletFeature} from './OutletFeature';
 import './discovery.css';
-import {Benefits} from './ExploreExtras';
+import {LaundryGuide} from './ExploreExtras';
 import {ShopMap} from './ShopMap';
 import {rupiah,type Shop} from './api';
 function distance(lat:number,lng:number,s:Shop){
@@ -22,8 +22,8 @@ export default function Directory({demo,shops,open,children}:{demo:boolean;child
  <div className="directory-search"><label className="search"><Search size={20}/><input aria-label="Cari nama toko atau area" placeholder="Cari nama toko atau area…" value={query} onChange={e=>setQuery(e.target.value)}/>{query&&<button aria-label="Hapus pencarian" onClick={()=>setQuery('')}>×</button>}</label><button className="locate" onClick={locate}><LocateFixed size={16}/> Gunakan lokasi saya</button>{note&&<small role="status">{note}</small>}</div>
  <div className="store-filters" role="group" aria-label="Filter layanan">{['Semua layanan','Kiloan','Satuan'].map(name=><button type="button" key={name} aria-pressed={filter===name} onClick={()=>setFilter(name)}>{name}</button>)}</div>
  {map&&<ShopMap coords={coords} shops={results} onOpen={open}/>}
- {results.length===0&&<div className="empty"><Store/><h3>Toko belum ditemukan</h3><p>Coba nama area lain atau tampilkan semua layanan.</p><button onClick={()=>{setQuery('');setFilter('Semua layanan')}}>Tampilkan semua toko</button></div>}
+ {results.length===0&&<div className="empty"><Store/><h3>{shops.some(s=>s.active)?"Toko belum ditemukan":"Belum ada mitra aktif"}</h3><p>{shops.some(s=>s.active)?"Coba nama area lain atau tampilkan semua layanan.":"Pemesanan dibuka setelah mitra pertama siap."}</p><button hidden={!shops.some(s=>s.active)} onClick={()=>{setQuery('');setFilter('Semua layanan')}}>Tampilkan semua toko</button></div>}
  <div className="cards">{results.map(s=>{
  const offer=s.services.filter(v=>v.available&&(filter==='Semua layanan'||v.unit===(filter==='Kiloan'?'kg':'pcs'))).sort((a,b)=>a.price-b.price)[0];
- return <button className="shopcard" key={s.id} onClick={()=>open(s)}>{s.photo && <div className="shopphoto"><img src={s.photo} alt="" loading="lazy"/></div>}<span className="shop-area"><MapPin size={15}/>{s.area}</span><div className="shopbody"><h3>{s.name}</h3><div className="shop-facts"><p>{offer?.name||'Belum ada layanan aktif'}</p>{offer&&<small className="store-eta"><Clock3 size={14}/>{offer.eta}</small>}</div><div className="cardbottom"><span>{offer&&<>Mulai <b>{rupiah(offer.price)}</b>/{offer.unit}</>}{coords&&<small><Navigation size={11}/> {distance(...coords,s).toFixed(1)} km</small>}</span><ArrowUpRight size={18}/></div></div></button>})}</div></section><Benefits/>{children}</div>
+ return <button className="shopcard" key={s.id} onClick={()=>open(s)}>{s.photo && <div className="shopphoto"><img src={s.photo} alt="" loading="lazy"/></div>}<span className="shop-area"><MapPin size={15}/>{s.area}</span><div className="shopbody"><h3>{s.name}</h3><div className="shop-facts"><p>{offer?.name||'Belum ada layanan aktif'}</p>{offer&&<small className="store-eta"><Clock3 size={14}/>{offer.eta}</small>}</div><div className="cardbottom"><span>{offer&&<>Mulai <b>{rupiah(offer.price)}</b>/{offer.unit}</>}{coords&&<small><Navigation size={11}/> {distance(...coords,s).toFixed(1)} km</small>}</span><ArrowUpRight size={18}/></div></div></button>})}</div></section><LaundryGuide/>{children}</div>
 }

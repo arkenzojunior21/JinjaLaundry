@@ -1,30 +1,30 @@
-import {BankLogos} from './Banks';
-import {Banknote,MapPin,Scale,ShoppingBag,Quote} from 'lucide-react';
-export const extraLinks=[['keunggulan','Kenapa Jinja?'],['pembayaran','Pembayaran'],['ulasan','Testimoni'],['faq','Pertanyaan umum']] as const;
+import {ReviewList} from './Reviews';
+import {PaymentLogo} from './Banks';
+export const extraLinks=[['keunggulan','Kiloan atau satuan?'],['pembayaran','Pembayaran'],['ulasan','Ulasan pelanggan'],['faq','Pertanyaan umum']] as const;
 
-export function Benefits(){
- const items=[
-  {Icon:MapPin,q:'Ada toko dekat rumah?',a:'Buka peta Surabaya, lalu pilih pin untuk melihat toko dan alamatnya.',to:'toko-jinja'},
-  {Icon:Scale,q:'Berapa biaya cucianku?',a:'Bandingkan tarif per kilogram atau per item sebelum memilih mitra.',to:'harga'},
-  {Icon:ShoppingBag,q:'Cucianku sudah selesai?',a:'Masukkan nomor pesanan dari akunmu untuk melihat progres terbaru.',to:'lacak'}
- ];
- return <section id="keunggulan" className="explore-info why"><h2>Kenapa pilih Jinja?</h2><div>{items.map(({Icon,q,a,to})=><a href={'#'+to} key={q}><Icon/><span><strong>{q}</strong><small>{a}</small></span></a>)}</div></section>
+export function LaundryGuide(){
+ return <section id="keunggulan" className="laundry-unit-guide" aria-labelledby="unit-guide-title">
+   <h2 id="unit-guide-title">Kiloan atau satuan?</h2>
+   <div className="unit-options">
+     <article><img src="/images/service-fold.webp" alt="" loading="lazy"/><div><h3>Kiloan</h3><p>Untuk setumpuk pakaian harian. Isi perkiraan berat dalam kg. Toko menimbang cucian saat diterima.</p></div></article>
+     <article><img src="/images/service-quilt.webp" alt="" loading="lazy"/><div><h3>Satuan</h3><p>Untuk barang seperti selimut. Isi jumlah potong. Biayanya mengikuti tarif per barang di toko pilihanmu.</p></div></article>
+   </div>
+ </section>
 }
-export function PaymentAndReviews({demo}:{demo:boolean}){
- return <><section id="pembayaran" className="explore-info payment"><Banknote aria-hidden="true"/><div><h2>Pembayaran cucian</h2><p>Cek estimasi biaya saat memesan. Untuk cucian kiloan, tinjau total setelah ditimbang. Pilih metode bayar saat checkout.</p><BankLogos/><small>Bayar lewat bank atau QRIS yang disediakan toko. Status pembayaran dapat dilihat di Pesanan saya.</small></div></section>
- {demo&&<section id="ulasan" className="explore-info reviews"><h2>Cerita pelanggan JINJA</h2><p>Contoh ulasan untuk demo marketplace.</p><div>
- {[
-   ['Ayu','Gubeng','Dari peta, aku bisa memilih toko yang searah perjalanan pulang.'],
-   ['Dimas','Sukolilo','Harga per kilogram sudah terlihat sebelum aku memesan.'],
-   ['Nisa','Rungkut','Untuk selimut, aku tinggal lihat tarif satuan di toko pilihanku.'],
-   ['Raka','Tegalsari','Aku buka Pesanan saya untuk melihat apakah cucian sudah selesai.']
- ].map(([name,area,story])=><blockquote key={name}><span className="rating" aria-label="5 dari 5 bintang">★★★★★</span><p>{story}</p><div className="review-person"><i aria-hidden="true">{name[0]}</i><span><strong>{name}</strong><small>{area}, Surabaya</small></span></div></blockquote>)}</div></section>}</>
+export function PaymentAndReviews(){
+ return <><section id="pembayaran" className="payment-guide"><div className="payment-inner">
+   <header><h2>Pembayaran cucian</h2><p>Pilih QR, GoPay, atau virtual account saat checkout. Semua pembayaran disimulasikan melalui Midtrans Sandbox. Status pembayaran dan nota ada di <a href="#pesanan">Pesanan saya</a>.</p></header>
+   <dl className="payment-methods">
+   <div><dt>Pindai QR</dt><dd><PaymentLogo method="QRIS"/></dd></div>
+   <div><dt>Dompet digital</dt><dd><PaymentLogo method="GoPay"/></dd></div><div><dt>Virtual account</dt><dd><PaymentLogo method="BNI"/> <PaymentLogo method="BCA"/> <PaymentLogo method="BRI"/></dd></div><div><dt>Mandiri Bill</dt><dd><PaymentLogo method="Mandiri"/></dd></div></dl>
+ </div></section>
+ <ReviewList/></>;
 }
 export function FAQ(){
  const questions=[
-   ['Di mana saya menyerahkan cucian?', 'Bawa cucian ke alamat toko yang dipilih saat memesan. Alamat dan jam buka ada di detail toko.'],
+   ['Di mana saya menyerahkan cucian?', 'Antar sendiri ke toko, atau pilih jemput dan antar kembali jika tersedia di areamu.'],
    ['Bagaimana biaya kiloan dihitung?', 'Jumlah awal merupakan estimasi. Setelah ditimbang, kamu bisa memeriksa perubahan total di Pesanan saya.'],
-   ['Bagaimana cara membayar?', 'Pilih rekening atau QRIS toko saat checkout. QRIS JINJA diperiksa otomatis. Untuk rekening atau QRIS statis toko, laporkan pembayaran agar mitra memeriksa dana masuk.'],
+   ['Bagaimana cara membayar?', 'Untuk QR, pindai dengan kamera HP. Untuk GoPay, lanjutkan ke simulator di tab yang sama. Untuk virtual account, salin nomor VA dan buka simulator bank. VA BCA tersedia mulai Rp10.000.'],
    ['Bagaimana jika cucian saya bermasalah?', 'Siapkan nomor pesanan dan sampaikan kendalanya kepada mitra yang menangani cucianmu.']
  ];
  return <section id="faq" className="explore-info customer-faq"><h2>Pertanyaan umum</h2>{questions.map(([q,a])=><details key={q}><summary>{q}</summary><p>{a}</p></details>)}</section>

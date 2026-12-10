@@ -1,59 +1,151 @@
+import {ReviewList} from './Reviews';
+import {motionPaused} from './motion';
+import {wibInput} from './DeliveryInfo';
 import {ServiceIcon} from './ServiceIcon';
+import {PickupMap,type Pin} from './PickupMap';
 import {ReceiptText,MapPin,Clock3} from 'lucide-react';
 import {useEffect,useRef,useState} from 'react';
 import {api,errorText,rupiah,type Shop,type User} from './api';
 
-export const emptyReservation=()=>({store:'',amounts:{} as Record<string,number>,contact:'',phone:'',note:'',valuable:'',bleeds:'',bag:'',other:'',step:1,requestId:crypto.randomUUID()});
+const requestKey=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');
+export const emptyReservation=()=>({method:'',area:'',address:'',pin:null as Pin|null,saveAddress:false,defaultAddress:false,pickupAt:'',store:'',amounts:{} as Record<string,number>,contact:'',phone:'',note:'',valuable:'',bleeds:'',bag:'',other:'',step:1,requestId:requestKey()});
+type SavedAddress={address:string;area:string;pin:Pin|null;preferred:boolean};
 type Draft=ReturnType<typeof emptyReservation>;
 type Props={demoMode:boolean;storefront?:boolean;shops:Shop[];user:User|null;login:()=>void;draft:Draft;update:(draft:Draft)=>void};
-export function Reservation({demoMode,storefront,shops,user,login,draft,update}:Props){
+export function Reservation({storefront,shops,user,login,draft,update}:Props){
  const [expanded,expand]=useState(false),[category,setCategory]=useState('kg'),[error,setError]=useState(''),[busy,setBusy]=useState(false);
+ const sheet=useRef<HTMLDivElement>(null);
+ const [addresses,setAddresses]=useState<SavedAddress[]>([]);
+ const [mapOpen,setMapOpen]=useState(false);
+ useEffect(()=>{
+   let active=true;
+   setAddresses([]);
+   if(user?.role==='customer')api<SavedAddress[]>('/api/addresses').then(list=>{if(active)setAddresses(list)}).catch(e=>{if(active)setError(errorText(e))});
+   return ()=>{active=false};
+ },[user?.id,user?.role,draft.step]);
+ const steps=useRef<HTMLOListElement>(null);
+ const previousStep=useRef(draft.step);
+ useEffect(()=>{
+   if(previousStep.current!==draft.step && window.matchMedia("(max-width:720px)").matches){
+     steps.current?.focus({preventScroll:true});steps.current?.scrollIntoView({block:"start",behavior:motionPaused()?"instant":"smooth"});
+   }
+   previousStep.current=draft.step;
+ },[draft.step]);
  const dialog=useRef<HTMLDialogElement>(null);
  useEffect(()=>{if(expanded)dialog.current?.showModal()},[expanded]);
- const stores=shops.filter(s=>s.active);
- const shop=stores.find(s=>s.id===draft.store)||stores[0];
+ const closing=useRef(false);
+ async function dismissDialog(){
+   const panel=dialog.current;
+   if(!panel||closing.current)return;
+   closing.current=true;
+   if(!motionPaused()){
+     const leave=panel.animate([{opacity:1,transform:'translateY(0)'},{opacity:0,transform:'translateY(8px)'}],{duration:145,easing:'ease-in'});
+     await leave.finished.catch(()=>{});
+   }
+   panel.close();
+   closing.current=false;
+ }
+ const activeStores=shops.filter(s=>s.active);
+ const pickup=draft.method==='pickup';
+ const methodChosen=!!draft.method||!!storefront;
+ const coverage=(s:Shop)=>(s.delivery?.area||'').split(/[,;]/).map(area=>area.trim()).filter(Boolean);
+ const areas=[...new Set(activeStores.flatMap(coverage))].sort((a,b)=>a.localeCompare(b,'id'));
+ const stores=activeStores.filter(s=>!pickup || (s.delivery && (storefront||coverage(s).includes(draft.area))));
+ const shop=stores.find(s=>s.id===draft.store)||(!draft.store?stores[0]:undefined);
  const services=shop?.services.filter(s=>s.available)||[];
  const cart=services.filter(s=>draft.amounts[s.id]>0);
- const total=cart.reduce((sum,s)=>sum+Math.round(s.price*draft.amounts[s.id]),0);
- const acceptsPayment=!!shop&&(!!shop.accounts?.length||!!shop.qris||!!shop.automaticQris||(demoMode&&/^[1-8]$/.test(shop.id)));
- function edit(patch:Partial<Draft>){update({...draft,...patch,requestId:crypto.randomUUID()});setError('')}
+ const fee=pickup?(shop?.delivery?.fee??0):0;
+ const laundry=cart.reduce((sum,s)=>sum+Math.round(s.price*draft.amounts[s.id]),0);
+ const total=laundry+fee;
+ const acceptsPayment=!!shop?.automaticQris;
+ function edit(patch:Partial<Draft>){update({...draft,...patch,requestId:requestKey()});setError('')}
  async function advance(){
-   if(!acceptsPayment){setError('Pilih toko yang sudah menyediakan pembayaran.');return}
+   if(!methodChosen||!acceptsPayment){setError('Pilih toko yang sudah menyediakan pembayaran.');return}
+   if(cart.length&&(total<1||total>20000000)){setError('Total pembayaran simulasi harus Rp1 sampai Rp20.000.000.');return}
    if(!shop||!cart.length){setError('Tambahkan layanan ke keranjang.');return}
-   if(!user){login();return}
+   if(pickup && (!draft.address.trim() || !(Date.parse(draft.pickupAt+"+07:00")>Date.now()))){edit({step:1});setError("Periksa alamat dan pilih jadwal jemput yang akan datang.");return}
+   if(!user){edit({step:2});login();return}
    if(user.role!=='customer'){setError('Gunakan akun pelanggan untuk memesan.');return}
    if(draft.step<3){edit({step:draft.step+1,contact:draft.contact||user.name});return}
    setBusy(true);
    const instructions=[draft.valuable&&'Barang berharga: '+draft.valuable,draft.bleeds&&'Luntur: '+draft.bleeds,draft.bag&&'Tas kembali: '+draft.bag,draft.other,draft.note].filter(Boolean).join(' · ');
    try{
-     const order=await api<{id:string}>('/api/orders','POST',{shopId:shop.id,items:cart.map(s=>({serviceId:s.id,quantity:draft.amounts[s.id]})),expectedTotal:total,requestId:draft.requestId,reservation:{contact:draft.contact,phone:draft.phone,note:instructions}});
+     const order=await api<{id:string}>('/api/orders','POST',{shopId:shop.id,items:cart.map(s=>({serviceId:s.id,quantity:draft.amounts[s.id]})),method:pickup?'pickup':'dropoff',address:pickup?draft.address:undefined,pin:pickup?draft.pin:undefined,area:draft.area,saveAddress:draft.saveAddress,defaultAddress:draft.defaultAddress,pickupAt:pickup?draft.pickupAt+'+07:00':undefined,expectedTotal:total,requestId:draft.requestId,reservation:{contact:draft.contact,phone:draft.phone,note:instructions}});
      update(emptyReservation());location.hash='nota/'+order.id;
    }catch(e){setError(errorText(e))}finally{setBusy(false)}
  }
+ function selectMethod(method:string){
+   const sameShop=shop && (method==='dropoff'||(shop.delivery && (storefront||coverage(shop).includes(draft.area))));
+   const main=method==='pickup'&&!draft.address&&addresses.find(a=>a.preferred&&(storefront?shop&&coverage(shop).includes(a.area):areas.includes(a.area)));
+   edit({method,store:sameShop&&(!main||coverage(shop).includes(main.area))?shop.id:'',amounts:sameShop&&(!main||coverage(shop).includes(main.area))?draft.amounts:{},...(main?{address:main.address,pin:main.pin,area:main.area}:{})});
+ }
+ const staff=!!user && user.role!=='customer';
  const form=<form className="booking-form" onSubmit={e=>{e.preventDefault();void advance()}}>
-   <p className="booking-notice">Serahkan cucian langsung di toko. Tarif kiloan mengikuti berat aktual.</p>
-   <ol className="booking-steps">{['Detail cucian','Identitas','Cek dan kirim'].map((s,i)=><li key={s} aria-current={draft.step===i+1?'step':undefined}><span aria-hidden="true">{i+1}</span>{s}</li>)}</ol>
+   {staff&&<p className="booking-notice">Pemesanan menggunakan akun pelanggan. Anda sedang memakai akun {user?.role==='admin'?'admin':'mitra'}. <a href="#ruang">Buka dashboard</a></p>}
+   <ol className="booking-steps" ref={steps} tabIndex={-1} aria-label={`Langkah ${draft.step} dari 3`}>{['Detail cucian','Identitas','Cek dan kirim'].map((s,i)=><li key={s} aria-current={draft.step===i+1?'step':undefined}><span aria-hidden="true">{i+1}</span>{s}</li>)}</ol>
 
-   {draft.step===1&&<>
-     {!storefront&&<label>Toko mitra<select value={shop?.id||''} required onChange={e=>edit({store:e.target.value,amounts:{}})}>{stores.map(s=><option key={s.id} value={s.id}>{s.name} · {s.area}</option>)}</select></label>}
-
-     <fieldset><legend>Pilih jenis layanan</legend>{[['kg','Kiloan'],['pcs','Satuan']].map(([v,label])=><button key={v} type="button" aria-pressed={category===v} onClick={()=>setCategory(v)}>{label}</button>)}
-       {services.filter(s=>s.unit===category).map(s=><label className="booking-service" key={s.id}><ServiceIcon service={s}/><span><b>{s.name}</b><small>{rupiah(s.price)}/{s.unit} · {s.eta}</small></span><input aria-label={'Jumlah '+s.name} type="number" min="0" max="999" step={s.unit==='kg'?'0.01':'1'} value={draft.amounts[s.id]||''} placeholder="0" onChange={e=>edit({store:shop.id,amounts:{...draft.amounts,[s.id]:Number(e.target.value)}})}/></label>)}
+   {draft.step===1&&<><div className="booking-columns"><div className="booking-group">
+     <fieldset><legend>Cuciannya mau dijemput atau kamu antar sendiri?</legend>
+       <div className="handoff-choices"><button type="button" aria-pressed={methodChosen&&!pickup} onClick={()=>selectMethod('dropoff')}>Saya antar ke toko</button>
+       {(!storefront||activeStores[0]?.delivery)&&<button type="button" aria-pressed={pickup} onClick={()=>selectMethod('pickup')}>Jemput &amp; antar oleh toko</button>}</div>
+       {pickup&&!storefront&&<label>Area penjemputan<select value={draft.area} onChange={e=>edit({area:e.target.value,store:'',amounts:{},address:'',pin:null,saveAddress:false,defaultAddress:false})}><option value="">Pilih area</option>{areas.map(area=><option key={area}>{area}</option>)}</select></label>}
+       {pickup&&!storefront&&<small className="delivery-hint">{areas.length?'Area belum tercantum? Pilih antar sendiri untuk melihat toko lainnya.':'Belum ada toko yang menawarkan antar-jemput.'}</small>}
+       {!storefront&&methodChosen&&stores.length>0&&<label>Toko mitra<select value={shop?.id||''} required onChange={e=>{if(!cart.length||confirm('Ganti toko dan kosongkan keranjang ini?'))edit({store:e.target.value,amounts:{}})}}>{!shop&&<option value="">Pilih toko</option>}{stores.map(s=>{
+         const prices=s.services.filter(item=>item.available&&item.unit==='kg').map(item=>item.price);
+         return <option key={s.id} value={s.id}>{s.name} · {pickup?'Ongkir '+rupiah(s.delivery!.fee)+' pulang-pergi':s.area+(prices.length?' · mulai '+rupiah(Math.min(...prices))+'/kg':'')}</option>
+       })}</select></label>}
+       {shop&&methodChosen&&<small className="delivery-hint">{pickup?'Area '+shop.delivery!.area+' · Ongkir pulang-pergi '+rupiah(fee):shop.address?'Serahkan cucian di '+shop.address+'.':'Serahkan cucian ke toko pilihan Anda.'}</small>}
+       {pickup && shop && addresses.some(a=>coverage(shop).includes(a.area))&&<label>Alamat tersimpan<select value="" onChange={e=>{const a=addresses[Number(e.target.value)];if(a)edit({address:a.address,pin:a.pin,area:a.area})}}><option value="">Pilih alamat tersimpan</option>{addresses.map((a,i)=>coverage(shop).includes(a.area)&&<option key={i} value={i}>{a.address}{a.preferred?' · Utama':''}</option>)}</select></label>}
+       {pickup && storefront && shop && coverage(shop).length>1 && <label>Area penjemputan<select required value={draft.area} onChange={e=>edit({area:e.target.value,address:'',pin:null})}><option value="">Pilih area</option>{coverage(shop).map(area=><option key={area}>{area}</option>)}</select></label>}
+       {pickup && shop && <div className="booking-fields"><label>Alamat jemput dan antar<textarea required maxLength={300} placeholder="Nama jalan, nomor rumah, dan patokan" value={draft.address} onChange={e=>edit({address:e.target.value})}/></label>
+         <label>Usulan jadwal jemput (WIB)<input required type="datetime-local" min={wibInput()} value={draft.pickupAt} onChange={e=>edit({pickupAt:e.target.value})}/></label></div>}
+       {pickup&&shop&&<div className="address-tools"><button type="button" aria-expanded={mapOpen} onClick={()=>setMapOpen(!mapOpen)}>{mapOpen?'Tutup peta':draft.pin?'Ubah titik peta':'Tambahkan titik peta'}</button>
+         {mapOpen&&<PickupMap center={{lat:shop.lat,lng:shop.lng}} pin={draft.pin} onChange={pin=>edit({pin})}/>}
+         {draft.pin&&<button type="button" onClick={()=>edit({pin:null})}>Hapus titik</button>}
+         <label><input type="checkbox" checked={!!draft.saveAddress} onChange={e=>edit({saveAddress:e.target.checked,defaultAddress:false})}/> Simpan alamat saat memesan</label>
+         {draft.saveAddress&&<label><input type="checkbox" checked={!!draft.defaultAddress} onChange={e=>edit({defaultAddress:e.target.checked})}/> Jadikan alamat utama</label>}
+       </div>}
      </fieldset>
-     <section className="booking-cart"><strong className="cart-title"><ReceiptText size={20}/> Keranjang cucian</strong>{cart.length?cart.map(s=><p key={s.id}>{s.name} · {draft.amounts[s.id]} {s.unit}</p>):<p>Keranjang kosong. Pilih layanan dan isi jumlahnya.</p>}{cart.length>0&&<strong>Estimasi total {rupiah(total)}</strong>}</section>
+     </div>{methodChosen&&shop&&<div className="booking-group"><fieldset><legend>Pilih jenis layanan</legend>{[['kg','Kiloan'],['pcs','Satuan']].map(([v,label])=><button key={v} type="button" aria-pressed={category===v} onClick={()=>setCategory(v)}>{label}</button>)}
+       {services.filter(s=>s.unit===category).map(s=><label className="booking-service" key={s.id}><ServiceIcon service={s}/><span><b>{s.name}</b><small>{rupiah(s.price)}/{s.unit} · {s.eta}</small></span><span className="quantity-unit"><input aria-label={'Jumlah '+s.name} type="number" min="0" max="1000" step={s.unit==='kg'?'0.01':'1'} value={draft.amounts[s.id]||''} placeholder="0" onChange={e=>edit({store:shop.id,amounts:{...draft.amounts,[s.id]:Number(e.target.value)}})}/><small>{s.unit==='kg'?'kg':'buah'}</small></span></label>)}
+     </fieldset>
+     <small className="weight-note">Untuk kiloan, toko menimbang ulang cucian. Anda bisa menyetujui perubahan total sebelum cucian diproses.</small>
+     </div>}</div>{methodChosen&&shop&&<details className="booking-extras"><summary>Catatan dan instruksi khusus <small>(opsional)</small></summary>
      <div className="booking-fields">{([['valuable','Ada barang berharga?'],['bleeds','Ada yang luntur?'],['bag','Tas cucian kembali?']] as const).map(([k,label])=><label key={k}>{label}<select value={draft[k]} onChange={e=>edit({[k]:e.target.value})}><option value="">Pilih</option><option>Ya</option><option>Tidak</option></select></label>)}
      <label>Item lain<input value={draft.other} maxLength={80} onChange={e=>edit({other:e.target.value})}/></label></div>
-     <label>Catatan (opsional)<textarea maxLength={300} placeholder="Misalnya, tanpa parfum" value={draft.note} onChange={e=>edit({note:e.target.value})}/></label>
+     <label>Catatan (opsional)<textarea maxLength={300} placeholder="Misalnya, tanpa parfum" value={draft.note} onChange={e=>edit({note:e.target.value})}/></label></details>}
    </>}
-   {draft.step===2&&<><label>Nama pemesan<input required maxLength={80} value={draft.contact} onChange={e=>edit({contact:e.target.value})}/></label><label>Nomor telepon<input required type="tel" pattern="[+]?[0-9]{8,18}" placeholder="08…" maxLength={24} value={draft.phone} onChange={e=>edit({phone:e.target.value})}/></label></>}
-   {draft.step===3&&<section className="booking-cart"><h3>{shop?.name}</h3><p>{draft.contact} · {draft.phone}</p>{cart.map(s=><p key={s.id}>{s.name} · {draft.amounts[s.id]} {s.unit}</p>)}<div className="pay-summary"><span>Bayar sekarang</span><strong>{rupiah(total)}</strong></div>
-     {cart.map(s=><small key={s.id}>{s.name} · estimasi pengerjaan {s.eta}<br/></small>)}
-     {cart.some(s=>s.unit==='kg')&&<p>Jika berat aktual mengubah harga, kamu akan diminta menyetujui total baru. Selisih diselesaikan di toko.</p>}<p>{[draft.other,draft.note].filter(Boolean).join(' · ')}</p></section>}
-   {shop&&!acceptsPayment&&<p className="booking-notice" role="status">Toko ini belum menyediakan pembayaran. <a href="#toko-jinja">Cari toko lain</a></p>}
+   {draft.step===2&&<><label>Nama pemesan<input autoComplete="name" required maxLength={80} value={draft.contact} onChange={e=>edit({contact:e.target.value})}/></label><label>Nomor telepon<input required type="tel" autoComplete="tel" pattern="[+]?[0-9]{8,18}" placeholder="08…" maxLength={24} value={draft.phone} onChange={e=>edit({phone:e.target.value})}/></label></>}
+   {draft.step===3&&<section className="order-review">
+     <h3>{shop?.name}</h3>
+     <p><MapPin size={16} aria-hidden="true"/><span>{pickup?'Jemput & antar':'Antar sendiri'} · {pickup?draft.address:shop?.address}</span></p>
+     {pickup&&<p><Clock3 size={16} aria-hidden="true"/><span>Usulan jemput · {new Date(draft.pickupAt+'+07:00').toLocaleString('id-ID',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Jakarta'})} WIB</span></p>}
+     <p className="review-contact"><span>{draft.contact} · {draft.phone}</span><button type="button" disabled={busy} aria-label="Ubah kontak pemesan" onClick={()=>edit({step:2})}>Ubah</button></p>
+     <details><summary>Detail pesanan</summary>
+       {cart.map(s=><p key={s.id}>{s.name} · {s.eta}</p>)}
+       {(draft.other||draft.note)&&<p>{[draft.other,draft.note].filter(Boolean).join(' · ')}</p>}
+     </details>
+   </section>}
+   {shop&&!acceptsPayment&&<p className="booking-notice" role="status">Pembayaran simulasi belum tersedia. Operator perlu mengaktifkan Midtrans Sandbox.</p>}
    {error&&<p role="alert">{error}</p>}
-   <div className="booking-actions">{draft.step>1&&<button type="button" disabled={busy} onClick={()=>edit({step:draft.step-1})}>Kembali</button>}<button disabled={busy||!acceptsPayment} className="jp-button">{['Lanjut ke identitas','Periksa pesanan','Konfirmasi reservasi'][draft.step-1]}</button></div>
+   {cart.length>0&&<section className="booking-cart cost-breakdown" aria-label="Rincian biaya"><strong className="cart-title"><ReceiptText size={18}/> Rincian biaya</strong>
+     {cart.map(s=><div key={s.id}><span>{s.name}<small>{draft.amounts[s.id]} {s.unit==='kg'?'kg':'buah'} × {rupiah(s.price)}</small></span><b>{rupiah(Math.round(s.price*draft.amounts[s.id]))}</b></div>)}
+     <div><span>{pickup?'Ongkir pulang-pergi':'Ongkir · antar sendiri'}</span><b>{rupiah(fee)}</b></div>
+     <div className="cost-total"><strong>Estimasi total</strong><strong>{rupiah(total)}</strong></div>
+     {draft.step===3&&cart.some(s=>s.unit==='kg')&&<p>Jika total berubah setelah ditimbang, kamu bisa meninjau dan menyetujuinya.</p>}
+   </section>}
+   {draft.step===3&&pickup&&<p>Bayar setelah toko mengonfirmasi jadwal.</p>}
+   <div className="booking-actions">{draft.step>1&&<button type="button" disabled={busy} onClick={()=>edit({step:draft.step-1})}>Kembali</button>}<button disabled={busy||!methodChosen||!acceptsPayment||staff} className="jp-button">{['Lanjut ke identitas','Periksa pesanan',pickup?'Ajukan penjemputan':'Lanjut ke pembayaran'][draft.step-1]}</button></div>
  </form>;
- return <section className={storefront?"booking-section shop-booking":"booking-section"}><div>{storefront?<><a className="booking-back" href="#toko-jinja">← Jelajahi toko</a><h1>{shop?.name}</h1><div className="shop-meta"><span><MapPin/>{shop?.address}</span><span><Clock3/>{shop?.hours}</span></div></>:<><h2>Reservasi laundry</h2><p>Pilih mitra, isi detail cucian, lalu periksa pesananmu.</p></>}<div className="booking-picture"><img className="booking-photo" src={storefront && shop?.photo ? shop.photo : "/images/laundry-handover.webp"} alt={storefront && shop?.photo ? shop.name : "Serah terima tas cucian di meja layanan laundry"} loading="lazy"/></div></div>
- <div className="booking-sheet"><div className="booking-heading"><h2>Buat pesanan</h2><button type="button" className="booking-expand" onClick={()=>expand(true)}>Perbesar formulir ↗</button></div>{!expanded&&form}</div>
- {expanded&&<dialog ref={dialog} className="booking-dialog" aria-label="Form reservasi" onClose={()=>expand(false)}><header><strong>Form reservasi</strong><button type="button" aria-label="Tutup formulir" onClick={()=>dialog.current?.close()}>×</button></header>{form}</dialog>}</section>
+ return <section className={storefront?"booking-section booking-workspace shop-booking":"booking-section booking-workspace"}>
+   <header className="booking-mast">
+     {storefront&&<img className="booking-photo" src={shop?.photo||"/images/laundry-handover.webp"} alt="" />}
+     <div>{storefront?<><a className="booking-back" href="#toko-jinja">← Jelajahi toko</a><h1>{shop?.name}</h1>
+       <div className="shop-meta"><span><MapPin/>{shop?.address}</span><span><Clock3/>{shop?.hours}</span></div></>:<h2>Pesan Laundry</h2>}</div>
+     <button type="button" className="booking-expand" onClick={()=>{if(sheet.current)sheet.current.style.minHeight=sheet.current.offsetHeight+'px';expand(true)}}>Perbesar formulir ↗</button>
+   </header>
+   <div ref={sheet} className="booking-sheet">{!expanded&&form}</div>
+   {expanded&&<dialog ref={dialog} className="booking-dialog" aria-label="Form reservasi" onCancel={event=>{event.preventDefault();void dismissDialog()}} onClose={()=>{sheet.current?.style.removeProperty('min-height');expand(false)}}><header><strong>Pesan Laundry</strong><button type="button" aria-label="Tutup formulir" onClick={()=>void dismissDialog()}>×</button></header>{form}</dialog>}
+   {storefront&&shop&&<ReviewList key={shop.id} shop={shop.id}/>}
+ </section>;
 }

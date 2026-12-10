@@ -16,7 +16,7 @@ test('QRIS merchant pusat: notifikasi, nota pelanggan, dan pencairan per toko', 
     if (url.endsWith('/charge')) {
       charges++;
       const details = JSON.parse(options.body).transaction_details;
-      transaction = {...details, qr_string:'fixture-qr-payload',transaction_id:'sandbox-id', transaction_status:'pending', payment_type:'qris', currency:'IDR'};
+      transaction = {...details, actions:[{name:'deeplink-redirect',url:'https://simulator.sandbox.midtrans.com/test'}],transaction_id:'sandbox-id', transaction_status:'pending', payment_type:'gopay', currency:'IDR'};
     }
     return Response.json(transaction ? {...transaction,status_code:'200'} : {status_code:'404'});
   });
@@ -43,7 +43,10 @@ test('QRIS merchant pusat: notifikasi, nota pelanggan, dan pencairan per toko', 
   assert.equal(invoice.payment.provider,'midtrans');
   await act(other,'sync-qris',{},404);
   await act(buyer,'transferred',{},409);
-  assert.equal((await act(buyer,'sync-qris')).payment.qrPayload,'fixture-qr-payload');
+  const link=await request(path+'/simulasi-qris',buyer,{});
+  const submit=()=>api.inject({method:'POST',url:link.path,payload:{}});
+  assert.equal((await submit()).statusCode,303);
+  assert.equal((await submit()).statusCode,303);
   await act(buyer,'sync-qris');
   assert.equal(charges,1);
   const notification = {order_id:transaction.order_id,status_code:'200',gross_amount:order.total.toFixed(2)};
@@ -68,6 +71,32 @@ test('QRIS merchant pusat: notifikasi, nota pelanggan, dan pencairan per toko', 
   await act(partner,'handover');
   const payout={amount:order.total,note:'DEMO-REF'};
   await act(partner,'record-payout',payout,403);
+  await act(admin,'record-payout',{...payout,amount:order.total-1},422);
   assert.equal((await act(admin,'record-payout',payout)).payout.amount,order.total);
   await act(admin,'record-payout',payout,409);
+});
+
+test('nomor VA dan tagihan Mandiri berasal dari charge sandbox untuk bank yang dipilih', async()=>{
+  for(const bank of ['BNI','BCA','BRI','Mandiri']){
+    const channel=bank==='Mandiri'?'echannel':'bank_transfer';
+    const order={prepaid:true,payment:{bank,channel,reference:'test-'+bank,amount:20000,status:'Menunggu transfer'}};
+    let transaction;
+    const gateway=midtrans('test-only',false,async(url,options)=>{
+      if(options.method==='POST'){
+        const body=JSON.parse(options.body);
+        assert.equal(body.payment_type,channel);
+        if(channel==='bank_transfer')assert.equal(body.bank_transfer.bank,bank.toLowerCase());
+        else assert.ok(body.echannel.bill_info2);
+        transaction={...body.transaction_details,transaction_id:'sandbox-'+bank,payment_type:channel,currency:'IDR',
+          transaction_status:'pending',...(channel==='echannel'?{bill_key:'1234567890',biller_code:'70012'}:{va_numbers:[{bank:bank.toLowerCase(),va_number:'1234567890'}]})};
+      }
+      return Response.json(transaction?{...transaction,status_code:'200'}:{status_code:'404'});
+    });
+    await gateway.sync(order,true);
+    assert.equal(order.payment.number,'1234567890');
+    if(channel==='echannel')assert.equal(order.payment.companyCode,'70012');
+    transaction.transaction_status='settlement';
+    await gateway.sync(order,false);
+    assert.equal(order.payment.status,'Lunas');
+  }
 });

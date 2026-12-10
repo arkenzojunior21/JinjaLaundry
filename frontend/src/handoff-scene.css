@@ -1,0 +1,67 @@
+.handoff-scene {margin:12px 0 16px;background:#f7f9fb;border:1px solid #d9e2eb;overflow:hidden;color:#192e49}
+.handoff-scene svg {display:block;width:100%;height:auto;max-height:155px;background:#ecf1f3}
+.handoff-scene figcaption {display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:8px 12px;border-top:1px solid #dae2e9;font-size:.9rem}
+.handoff-scene figcaption span {color:#475970;font-size:.78rem;text-align:right}
+@media (prefers-reduced-motion:no-preference) {
+  .handoff-scene[data-riding=true] .handoff-vehicle {animation:jinja-courier-trip 7s ease-in-out infinite}
+  @keyframes jinja-courier-trip {0%,10%{transform:translate(101px,90px);opacity:0}16%{opacity:1}79%{opacity:1}90%,100%{transform:translate(270px,90px);opacity:0}}
+}
+@media (prefers-reduced-motion:no-preference) {
+  .handoff-tote {animation:jinja-set-bag .5s ease-out both}
+  .handoff-scene[data-washing=true] .handoff-drum {transform-box:fill-box;transform-origin:center;animation:jinja-wash 1.6s linear infinite}
+  @keyframes jinja-set-bag {from{transform:translateY(-6px);opacity:0}to{transform:translateY(0);opacity:1}}
+  @keyframes jinja-wash {to{transform:rotate(360deg)}}
+}
+
+.handoff-scene[data-preview=true] {margin:0;border:0;background:transparent}
+.booking-photo-scene {display:none}
+.booking-inline-scene {margin:12px 0}
+@media (min-width:801px) {
+  .booking-photo-scene {display:block}
+  .booking-sheet .booking-inline-scene {display:none}
+  .booking-intro .booking-picture .booking-photo {display:block;margin-bottom:0}
+  .booking-photo-scene svg {max-height:none}
+}
+@media (min-width:801px) and (min-height:680px) {
+  .booking-section .booking-intro {position:sticky;top:76px;align-self:start}
+}
+@media (prefers-reduced-motion:no-preference) {
+  .handoff-walker {animation:walk-to-shop 6.4s linear infinite}
+  .walk-leg {transform-origin:0 -16px;animation:laundry-stride .62s ease-in-out infinite alternate}
+  .walk-leg-back {animation-direction:alternate-reverse}
+  .walk-arm {transform-origin:-2px -28px;animation:laundry-stride .62s ease-in-out infinite alternate-reverse}
+  @keyframes walk-to-shop {
+    0% {transform:translate(310px,90px);opacity:0}
+    8%,86% {opacity:1}
+    96%,100% {transform:translate(82px,90px);opacity:0}
+  }
+  @keyframes laundry-stride {from{transform:rotate(-12deg)}to{transform:rotate(12deg)}}
+}
+
+/* One shared clock keeps the pickup, wash and return legs in sequence. */
+.wash-steam {opacity:0}
+@media (prefers-reduced-motion:no-preference) {
+  .handoff-scene[data-preview=true][data-riding=true] {--trip:16s}
+  .handoff-scene[data-preview=true][data-riding=true] .handoff-vehicle {animation:round-trip var(--trip) ease-in-out infinite}
+  .handoff-scene[data-preview=true] .scooter-direction {transform-origin:22px 0;animation:turn-scooter var(--trip) steps(1,end) infinite}
+  .handoff-scene[data-preview=true] .courier-parcel {animation:carry-parcel var(--trip) steps(1,end) infinite}
+  .handoff-scene[data-riding=true] .rim-spokes {animation:jinja-wash .62s linear infinite}
+  .handoff-scene[data-preview=true][data-riding=true] .handoff-drum {transform-box:fill-box;transform-origin:center;animation:wash-cycle var(--trip) linear infinite}
+  .wash-steam {animation:wash-steam var(--trip) ease-in-out infinite}
+  .doorstep-customer {animation:meet-courier var(--trip) ease-in-out infinite}
+  .doorstep-customer .walk-leg {animation:none}
+  .doorstep-customer .walk-arm {animation-duration:1.8s}
+  .handoff-scene[data-preview=true] .handoff-cloud {animation:cloud-drift 14s ease-in-out infinite alternate}
+  .street-canopy {transform-origin:0 -11px;animation:canopy-sway 3.6s ease-in-out infinite alternate}
+  @keyframes round-trip {
+    0%,4%,45%,60%,100% {transform:translate(85px,90px)}
+    21%,27%,78%,83% {transform:translate(278px,90px)}
+  }
+  @keyframes turn-scooter {0%,47%,100%{transform:scaleX(1)}25%,82%{transform:scaleX(-1)}}
+  @keyframes carry-parcel {0%,47%,82%,100%{opacity:0}24%,59%{opacity:1}}
+  @keyframes meet-courier {0%,8%,33%,67%,92%,100%{opacity:0}18%,27%,76%,84%{opacity:1}}
+  @keyframes wash-cycle {0%,45%{transform:rotate(0deg)}60%,100%{transform:rotate(1440deg)}}
+  @keyframes wash-steam {0%,45%,60%,100%{opacity:0;transform:translateY(1px)}49%,55%{opacity:.8;transform:translateY(-2px)}}
+  @keyframes cloud-drift {to{transform:translateX(13px)}}
+  @keyframes canopy-sway {from{transform:rotate(-2deg)}to{transform:rotate(3deg)}}
+}

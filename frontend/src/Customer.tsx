@@ -1,14 +1,30 @@
-import {TransferDetails} from './Banks';
-import {useEffect,useState} from 'react';
+import {OrderReview} from './Reviews';
+import {DeliveryInfo} from './DeliveryInfo';
+import {useEffect,useRef,useState} from 'react';
 import {ShoppingBag,CheckCircle2} from 'lucide-react';
 import {api,rupiah,errorText,type Shop,type User,type Order} from './api';
 
-export function CustomerOrders({user,login,shops}:{user:User|null;login:()=>void;shops:Shop[]}){
+export function CustomerOrders({user,login}:{user:User|null;login:()=>void;shops:Shop[]}){
  const [orders,setOrders]=useState<Order[]>([]),[err,setErr]=useState(''),[busy,setBusy]=useState(false);
- async function refresh(){try{setOrders(await api<Order[]>('/api/orders'));setErr('')}catch(e){setErr(errorText(e))}}
- useEffect(()=>{if(user)void refresh()},[user]);
+ const revision=useRef(0);
+ const [loading,setLoading]=useState(true),[cursor,setCursor]=useState(''),[next,setNext]=useState<string|null>(null);
+ async function refresh(){
+   const current=++revision.current;
+   try{
+     const result=await api<{orders:Order[];next:string|null}>('/api/orders?page=1&before='+cursor);
+     if(current===revision.current){setOrders(result.orders);setNext(result.next);setErr('')}
+   }catch(e){if(current===revision.current)setErr(errorText(e))}finally{if(current===revision.current)setLoading(false)}
+ }
+ useEffect(()=>{
+   if(!user)return;
+   const check=()=>{if(!document.hidden)void refresh()};
+   check();
+   const timer=window.setInterval(check,15000);
+   document.addEventListener('visibilitychange',check);
+   return ()=>{revision.current++;window.clearInterval(timer);document.removeEventListener('visibilitychange',check)};
+ },[user,cursor]);
  async function decision(id:string,action:string,bank?:string,proposedTotal?:number){setBusy(true);try{await api('/api/orders/'+id+'/action','POST',{action,bank,proposedTotal});await refresh()}catch(e){setErr(errorText(e))}finally{setBusy(false)}}
- const closed=(o:Order)=>Number(['Selesai','Sudah diserahkan','Ditolak'].includes(o.status));
+ const closed=(o:Order)=>Number(['Selesai','Sudah diserahkan','Ditolak','Dibatalkan'].includes(o.status));
  const displayOrders=[...orders].sort((a,b)=>closed(a)-closed(b)||b.createdAt.localeCompare(a.createdAt));
- return <section className="orders"><div className="sectionhead"><h1>Pesanan saya</h1>{user&&<button onClick={refresh}>Perbarui</button>}</div>{err&&<p role="alert">{err}</p>}{!user?<div className="panel"><p>Masuk untuk melihat pesanan Anda.</p><button className="primary" onClick={login}>Masuk</button></div>:orders.length===0?<div className="empty"><ShoppingBag/><h3>Belum ada pesanan</h3><a href="#">Jelajahi toko laundry</a></div>:displayOrders.map(o=><article className="panel order" key={o.id}><div className="sectionhead"><div><small>{o.id} · {new Date(o.createdAt).toLocaleDateString('id-ID',{timeZone:'Asia/Jakarta'})}</small><h2>{o.shopName}</h2></div><span className="pill"><CheckCircle2 size={14}/>{o.status}</span></div>{o.items.map(i=><div className="line" key={i.serviceId}><span>{i.name} · {i.quantity} {i.unit}</span><b>{rupiah(i.price)}/{i.unit}</b></div>)}<p>Total pesanan <b>{rupiah(o.total)}</b></p>{o.prepaid?<p><a className="primary" href={'#nota/'+o.id}>{o.status==='Menunggu pembayaran'?'Lanjut pembayaran':'Lihat nota'}</a></p>:o.payment?<><TransferDetails orderId={o.id} payment={o.payment}/>{o.payment.status==='Menunggu transfer'&&<button disabled={busy} onClick={()=>decision(o.id,'transferred')}>Saya sudah transfer</button>}</>:['Diproses','Siap diambil','Sudah diserahkan','Selesai'].includes(o.status)&&<section><strong>Pembayaran</strong>{shops.find(s=>s.id===o.shopId)?.accounts?.length?<p>{shops.find(s=>s.id===o.shopId)?.accounts?.map(a=><button key={a.bank} disabled={busy} onClick={()=>decision(o.id,'invoice',a.bank)}>Transfer {a.bank}</button>)}</p>:<p>Bayar di toko. Mitra belum menyediakan rekening transfer.</p>}</section>}{o.reason&&<p>Alasan: {o.reason}</p>}{o.weightStatus!=='none'&&<div className="adjust"><strong>Hasil penimbangan</strong>{o.items.filter(i=>i.unit==='kg').map(i=><p key={i.serviceId}>{i.name}: {o.actualQuantities[i.serviceId]} kg × {rupiah(i.price)}</p>)}<p>Estimasi {rupiah(o.estimatedTotal)} · Total aktual {rupiah(o.proposedTotal)} · Selisih {rupiah(o.proposedTotal-o.estimatedTotal)}</p>{o.weightStatus==='pending'?<><button className="primary" disabled={busy} onClick={()=>decision(o.id,'approve',undefined,o.proposedTotal)}>Setujui total</button> <button disabled={busy} onClick={()=>decision(o.id,'decline',undefined,o.proposedTotal)}>Tolak perubahan</button></>:<small>{o.weightStatus==='declined'?'Perubahan ditolak':'Berat dikonfirmasi'}</small>}</div>}</article>)}</section>
+ return <section className="orders"><div className="sectionhead"><h1>Pesanan saya</h1>{user&&<button onClick={refresh}>Perbarui</button>}</div>{cursor&&<button onClick={()=>setCursor('')}>Halaman pertama</button>}{next&&<button onClick={()=>setCursor(next)}>Halaman berikutnya</button>}{err&&<p role="alert">{err}</p>}{!user?<div className="panel"><p>Masuk untuk melihat pesanan Anda.</p><button className="primary" onClick={login}>Masuk</button></div>:loading?<p role="status">Memuat pesanan…</p>:err&&!orders.length?null:orders.length===0?<div className="empty"><ShoppingBag/><h3>Belum ada pesanan</h3><a href="#">Jelajahi toko laundry</a></div>:displayOrders.map(o=><article className="panel order" key={o.id}><div className="sectionhead"><div><small>{o.id} · {new Date(o.createdAt).toLocaleDateString('id-ID',{timeZone:'Asia/Jakarta'})}</small><h2>{o.shopName}</h2></div><span className="pill"><CheckCircle2 size={14}/>{o.status}</span></div>{o.delivery&&<DeliveryInfo delivery={o.delivery}/>} {o.items.map(i=><div className="line" key={i.serviceId}><span>{i.name} · {i.quantity} {i.unit}</span><b>{rupiah(i.price)}/{i.unit}</b></div>)}<p>Total pesanan <b>{rupiah(o.total)}</b></p>{<p><a className="primary" href={'#nota/'+o.id}>{o.status==='Menunggu pembayaran'?'Lanjut pembayaran':o.status==='Menunggu jadwal'?'Lihat permintaan jemput':'Lihat nota'}</a></p>}{o.reason&&<p>Alasan: {o.reason}</p>}{o.weightStatus!=='none'&&<div className="adjust"><strong>Hasil penimbangan</strong>{o.items.filter(i=>i.unit==='kg').map(i=><p key={i.serviceId}>{i.name}: {o.actualQuantities[i.serviceId]} kg × {rupiah(i.price)}</p>)}<p>Estimasi {rupiah(o.estimatedTotal)} · Total aktual {rupiah(o.proposedTotal)} · Selisih {rupiah(o.proposedTotal-o.estimatedTotal)}</p>{o.weightStatus==='pending'?<><button className="primary" disabled={busy} onClick={()=>decision(o.id,'approve',undefined,o.proposedTotal)}>Setujui total</button> <button disabled={busy} onClick={()=>decision(o.id,'decline',undefined,o.proposedTotal)}>Tolak perubahan</button></>:<small>{o.weightStatus==='declined'?'Perubahan ditolak':'Berat dikonfirmasi'}</small>}</div>}{['Sudah diserahkan','Selesai'].includes(o.status)&&<OrderReview id={o.id} review={o.review} onSaved={refresh}/>}</article>)}</section>
 }

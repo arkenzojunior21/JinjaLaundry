@@ -1,5 +1,12 @@
-import {midtrans} from './midtrans.mjs';
-import { createHash, randomBytes, randomUUID, scryptSync, timingSafeEqual } from 'node:crypto';
+import {midtrans,sandboxMethods} from './midtrans.mjs';
+import {maintainOrders} from './maintenance.mjs';
+import {orderList} from './order-list.mjs';
+import {TOTP} from 'otpauth';
+import {accountEmail,emailEnabled} from './email.mjs';
+import {pushKey,validSubscription,deliverPush} from './push.mjs';
+import {renderReceipt,renderSimulator,renderPaymentSuccess} from './public-receipt.mjs';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import {limitAuth,matchesPassword,passwordFields} from './auth.mjs';
 import Fastify from 'fastify';
 import { transaction } from './postgres.mjs';
 import { changeOrder, checkedService, cleanText, fail, makeOrder, readPhoto } from './domain.mjs';
@@ -9,7 +16,7 @@ const lifetime = 7 * 24 * 60 * 60;
 const digest = value => createHash('sha256').update(value).digest('hex');
 
 function userView(row) {
-  return row && { id: row.id, name: row.name, role: row.role, shopId: row.shop_id, username: row.username };
+  return row && { id: row.id, name: row.name, role: row.role, shopId: row.shop_id, username: row.username,...(row.admin_scopes?{scopes:row.admin_scopes}:{}) };
 }
 
 // Restore the individual demo covers for shops seeded with the shared placeholder.
@@ -24,6 +31,26 @@ function currentShop(doc) {
 function ensureRole(user, role) {
   if (!user) fail(401, 'Silakan masuk terlebih dahulu.');
   if (role && user.role !== role) fail(403, 'Akses ditolak.');
+}
+
+function shopView(shop,user,gateway) {
+  const result={...currentShop(shop),automaticQris:gateway.enabled};
+  if ((user?.role!=='admin' || (user.scopes&&!user.scopes.includes('finance'))) && user?.shopId!==shop.id) {
+    if (result.accounts) result.accounts=result.accounts.map(({bank})=>({bank}));
+    if (result.qris) result.qris=true;
+  }
+  return result;
+}
+
+function reportTransfer(order){
+  order.payment.status='Menunggu verifikasi';
+  delete order.payment.reviewNote;
+  order.payment.reportedAt=new Date().toISOString();
+  if(order.prepaid) order.status='Menunggu konfirmasi';
+}
+
+function demoQr(order){
+  return order?.payment?.demo===true && order.payment.bank==='QRIS' && !order.payment.provider;
 }
 
 async function route(client, req, reply, segments, body, demo, gateway) {
@@ -50,10 +77,53 @@ async function route(client, req, reply, segments, body, demo, gateway) {
   }
 
   const [collection, id, resource, resourceId] = segments;
+  if(collection==='reviews'&&segments.length===1&&method==='GET'){
+    const shop=req.query.shop||null,before=req.query.before||null;
+    if(before&&!/^[1-9]\d{0,17}$/.test(before))fail(422,'Halaman ulasan tidak valid.');
+    const limit=shop?20:3;
+    const rows=await all(`SELECT r.id,r.rating,r.comment,r.demo,r.created_at,a.name AS author,
+      o.shop_id AS "shopId",s.doc->>'name' AS shop,s.doc->>'area' AS area,
+      ARRAY(SELECT item->>'name' FROM jsonb_array_elements(o.doc->'items') item) AS services
+      FROM order_reviews r JOIN orders o ON o.id=r.order_id JOIN accounts a ON a.id=o.customer_id JOIN shops s ON s.id=o.shop_id
+      WHERE s.doc->>'active'='true' AND r.demo=$1 AND ($2::text IS NULL OR o.shop_id=$2)
+      AND ($3::bigint IS NULL OR (r.created_at,r.id)<(SELECT created_at,id FROM order_reviews WHERE id=$3::bigint))
+      ORDER BY r.created_at DESC,r.id DESC LIMIT $4`,demo,shop,before,limit+1);
+    return {reviews:rows.slice(0,limit),next:shop&&rows.length>limit?rows[limit-1].id:null};
+  }
+  if(collection==='simulasi-qris' && segments.length===2 && ['GET','POST'].includes(method)){
+    const row=await one('SELECT doc FROM orders JOIN demo_qris_links l ON l.order_id=orders.id WHERE l.token=$1 FOR UPDATE OF orders',id);
+    const order=row?.doc, payment=order?.payment;
+    if(!payment?.sandbox || payment.channel!=='gopay' || !gateway.sandbox) fail(404,'Tautan pembayaran tidak tersedia.');
+    reply.header('Referrer-Policy','same-origin').header('X-Robots-Tag','noindex, nofollow');
+    if(payment.status==='Menunggu transfer' && (method==='POST'||req.query.kembali==='1')){
+      const origin=process.env.PUBLIC_ORIGIN || req.protocol+'://'+req.headers.host;
+      const callback=new URL('/api/simulasi-qris/'+id+'/?kembali=1',origin);
+      try {
+        await gateway.sync(order,method==='POST',callback.href);
+      } catch(error){
+        if(error.status!==503)throw error;
+        return reply.code(503).type('text/html; charset=utf-8').send(renderSimulator(order,'Simulator belum dapat dihubungi. Coba lagi.'));
+      }
+      await query('UPDATE orders SET doc=$1 WHERE id=$2',order,order.id);
+      if(payment.status==='Lunas')await query('INSERT INTO order_events(order_id,actor,description) VALUES($1,$2,$3)',order.id,'Midtrans Sandbox','Pembayaran simulasi terverifikasi');
+      if(method==='POST' && payment.status==='Menunggu transfer' && payment.checkoutUrl)
+        return reply.redirect(payment.checkoutUrl,303);
+    }
+    reply.type('text/html; charset=utf-8');
+    if(method==='GET' && req.headers.accept==='application/json')return reply.type('application/json').send({status:payment.status});
+    if(payment.status==='Lunas')return req.query.nota==='1'?renderReceipt(order):renderPaymentSuccess(order);
+    return renderSimulator(order,req.query.kembali==='1'?'Menunggu konfirmasi Midtrans Sandbox.':'',req.query.kembali==='1');
+  }
+  if(collection==='nota' && segments.length===2 && method==='GET'){
+    const row=await one('SELECT doc FROM orders JOIN receipt_links ON orders.id=receipt_links.order_id WHERE token=$1 AND expires_at>now()',id);
+    if(!row) fail(404,'Nota tidak ditemukan.');
+    reply.type('text/html; charset=utf-8').header('Referrer-Policy','no-referrer').header('X-Robots-Tag','noindex, nofollow');
+    return renderReceipt(row.doc);
+  }
   const token = req.headers.cookie?.split(/;\s*/).find(p => p.startsWith(sessionName + '='))?.slice(sessionName.length + 1);
   const user = token ? userView((await one(`
     SELECT a.* FROM accounts a JOIN sessions s ON a.id=s.account_id
-    WHERE s.digest=$1 AND s.expires>$2`, digest(token), Date.now()))) : null;
+    WHERE s.digest=$1 AND s.expires>$2 AND NOT a.suspended`, digest(token), Date.now()))) : null;
   const updateCookie = (value, seconds) => reply.header('Set-Cookie',
     sessionName + '=' + value + '; HttpOnly; SameSite=Strict; Path=/; Max-Age=' + seconds + (process.env.NODE_ENV === 'production' ? '; Secure' : ''));
 
@@ -61,6 +131,105 @@ async function route(client, req, reply, segments, body, demo, gateway) {
     'INSERT INTO activity_log(actor_id,shop_id,description,order_id) VALUES ($1,$2,$3,$4)',
     user.id,shopId,description,orderId
   );
+  if(user?.role==='admin'&&user.scopes){
+    let required=[];
+    if(['accounts','privacy-requests'].includes(collection)) required=['access'];
+    if(collection==='shops'&&method!=='GET')required=['partners'];
+    if(collection==='reports')required=['finance'];
+    if(['operations','activity'].includes(collection))required=['support','finance'];
+    if(collection==='orders'){
+      required=method==='GET'?['support','finance']:['support'];
+      if(body.refund||['record-settlement','record-payout'].includes(body.action))required=['finance'];
+      if(resource==='support'&&method==='POST')required=body.refund?['finance']:['support'];
+      if(resource==='receipt-link')required=['support'];
+    }
+    if(required.length&&!required.some(scope=>user.scopes.includes(scope)))fail(403,'Wewenang admin tidak mencakup tindakan ini.');
+  }
+  function orderView(order){
+    if(user?.role!=='admin'||!user.scopes)return order;
+    const view={...order};
+    if(!user.scopes.includes('support')){
+      delete view.reservation;
+      if(view.delivery)view.delivery={area:view.delivery.area,fee:view.delivery.fee};
+      delete view.intake;
+    }
+    if(!user.scopes.includes('finance')){
+      if(view.payment)view.payment={status:view.payment.status,amount:view.payment.amount,bank:view.payment.bank,provider:view.payment.provider,sandbox:view.payment.sandbox};
+      if(view.balance)view.balance={amount:view.balance.amount,closedAt:view.balance.closedAt};
+      if(view.payout)view.payout={amount:view.payout.amount,gross:view.payout.gross};
+      delete view.adjustmentHistory;
+    }
+    return view;
+  }
+  if(collection==='privacy-requests'){
+    ensureRole(user);
+    if(!id&&method==='GET')return all(`SELECT r.id,r.kind,r.note,r.response,r.created_at,a.username FROM privacy_requests r JOIN accounts a ON a.id=r.account_id
+      WHERE ($1::boolean OR account_id=$2) ORDER BY (resolved_at IS NULL) DESC,r.id DESC LIMIT 100`,user.role==='admin',user.id);
+    if(!id&&method==='POST'){
+      if(!['Koreksi','Penghapusan','Bantuan akun'].includes(body.kind))fail(422,'Periksa jenis permintaan.');
+      const result=await query('INSERT INTO privacy_requests(account_id,kind,note) VALUES($1,$2,$3) ON CONFLICT DO NOTHING',user.id,body.kind,cleanText(body.note,'permintaan',600));
+      if(!result.rowCount)fail(409,'Permintaan sejenis masih terbuka.');
+      return {ok:true};
+    }
+    if(id&&method==='PATCH'){
+      ensureRole(user,'admin');
+      const result=await query('UPDATE privacy_requests SET resolved_at=now(),response=$2 WHERE id::text=$1 AND resolved_at IS NULL',id,cleanText(body.response,'tanggapan',600));
+      if(!result.rowCount)fail(409,'Permintaan sudah ditutup atau tidak ditemukan.');
+      return {ok:true};
+    }
+  }
+  if(collection==='email-status'&&method==='GET'){
+    const row=user&&await one('SELECT verified_email FROM accounts WHERE id=$1',user.id);
+    return {enabled:emailEnabled(),email:row?.verified_email||null};
+  }
+  if(collection==='operations'&&segments.length===1&&method==='GET'){
+    ensureRole(user,'admin');
+    const row=await one(`SELECT
+      count(*) FILTER(WHERE doc->'payment'->>'provider'='midtrans' AND doc->'payment'->>'status'='Menunggu transfer' AND (doc->>'createdAt')::timestamptz<now()-interval '1 day')::int AS gateway,
+      count(*) FILTER(WHERE doc->'payment'->>'status'='Menunggu verifikasi' AND coalesce(doc->'payment'->>'reportedAt',doc->>'createdAt')::timestamptz<now()-interval '1 day')::int AS transfers,
+      count(*) FILTER(WHERE doc->>'status'='Diproses' AND (doc->>'dueAt')::timestamptz<now())::int AS late,
+      count(*) FILTER(WHERE doc->>'weightStatus'='pending' AND coalesce(doc->>'weighedAt',doc->>'createdAt')::timestamptz<now()-interval '1 day')::int AS approvals,
+      (SELECT count(*)::int FROM push_queue WHERE attempts>=6) AS notifications FROM orders`);
+    return row;
+  }
+  if(['request-email','verify-email','request-recovery'].includes(collection)&&method==='POST'&&segments.length===1)
+    return accountEmail(client,user,collection,body,matchesPassword);
+  if(collection==='push' && segments.length===1){
+    ensureRole(user);
+    if(method==='GET')return {key:pushKey()};
+    if(method==='POST'){
+      if(!pushKey())fail(503,'Pengiriman notifikasi belum dikonfigurasi.');
+      if(!validSubscription(body))fail(422,'Perangkat notifikasi tidak dikenali.');
+      await query('INSERT INTO push_devices(endpoint,subscription,session_digest) VALUES($1,$2,$3) ON CONFLICT(endpoint) DO UPDATE SET subscription=excluded.subscription,session_digest=excluded.session_digest',body.endpoint,{endpoint:body.endpoint,keys:body.keys},digest(token));
+      return {ok:true};
+    }
+    if(method==='DELETE'){await query('DELETE FROM push_devices WHERE session_digest=$1',digest(token));return {ok:true}}
+  }
+  if(collection==='sessions'){
+    ensureRole(user);
+    if(!id && method==='GET')return all('SELECT public_id,created_at,digest=$2 AS current FROM sessions WHERE account_id=$1 AND expires>$3 ORDER BY created_at DESC',user.id,digest(token),Date.now());
+    if(segments.length===2 && method==='DELETE'){
+      const deleted=await query('DELETE FROM sessions WHERE account_id=$1 AND public_id::text=$2 RETURNING digest',user.id,id);
+      if(!deleted.rowCount)fail(404,'Sesi tidak ditemukan.');
+      if(deleted.rows[0].digest===digest(token))updateCookie('',0);
+      return {ok:true};
+    }
+  }
+  if(collection==='accounts' && id && resource==='suspended' && segments.length===3 && method==='PATCH'){
+    ensureRole(user,'admin');
+    const target=await one('SELECT id,role,shop_id FROM accounts WHERE id=$1 FOR UPDATE',id);
+    if(!target)fail(404,'Akun tidak ditemukan.');
+    if(target.role==='admin' || typeof body.suspended!=='boolean')fail(422,'Pilih akun pelanggan atau mitra.');
+    const reason=cleanText(body.reason,'alasan perubahan akses',200);
+    await query('UPDATE accounts SET suspended=$1 WHERE id=$2',body.suspended,id);
+    if(body.suspended)await query('DELETE FROM sessions WHERE account_id=$1',id);
+    if(body.suspended && target.shop_id){
+      const shop=await getShop(target.shop_id);
+      await saveShop({...shop,active:false});
+    }
+    await query('INSERT INTO account_events(account_id,actor,description) VALUES($1,$2,$3)',id,user.id,(body.suspended?'Dibekukan · ':'Diaktifkan · ')+reason);
+    return {ok:true};
+  }
   if (collection==='midtrans' && id==='notification' && segments.length===2 && method==='POST') {
     if (!gateway.signed(body)) fail(403,'Notifikasi pembayaran tidak sah.');
     const match=/^(JL-[A-Z0-9-]+)_Q[0-9]+$/.exec(body.order_id);
@@ -69,8 +238,10 @@ async function route(client, req, reply, segments, body, demo, gateway) {
     if (row?.doc.payment?.provider!=='midtrans') fail(404,'Pesanan QRIS tidak ditemukan.');
     const order=row.doc;
     if (order.payment.reference===body.order_id) {
+      const prior=order.payment.status;
       await gateway.sync(order,false);
       await query('UPDATE orders SET doc=$1 WHERE id=$2',order,order.id);
+      if(prior!==order.payment.status)await query("INSERT INTO order_events(order_id,actor,description) VALUES($1,'Midtrans',$2)",order.id,order.payment.status);
     }
     return {ok:true};
   }
@@ -87,32 +258,20 @@ async function route(client, req, reply, segments, body, demo, gateway) {
     return {entries:rows.slice(0,50),next:rows.length>50 ? rows[49].id : null};
   }
 
-  if (collection === 'articles' && !resource) {
-    if (method === 'GET' && (!id || id === 'manage')) {
-      if (id) ensureRole(user, 'admin');
-      return await all('SELECT * FROM articles ' + (id ? '' : 'WHERE published=1 ') + 'ORDER BY id DESC');
-    }
-    ensureRole(user, 'admin');
-    if (id && !(await one('SELECT id FROM articles WHERE id=$1', id))) fail(404, 'Artikel tidak ditemukan.');
-    if (method === 'DELETE' && id) {
-      await query('DELETE FROM articles WHERE id=$1', id);
-      return {ok:true};
-    }
-    if ((!id && method === 'POST') || (id && method === 'PUT')) {
-      const title = cleanText(body.title,'judul',150);
-      const content = cleanText(body.body,'isi artikel',12000);
-      if (typeof body.published !== 'boolean') fail(422,'Pilih status artikel.');
-      const fields = [title,content,Number(body.published)];
-      if (id) await query('UPDATE articles SET title=$1,body=$2,published=$3 WHERE id=$4', ...fields,id);
-      else await query('INSERT INTO articles(title,body,published) VALUES ($1,$2,$3)', ...fields);
-      return {ok:true};
-    }
+  if (segments.length === 1 && collection === 'notifications' && method === 'GET') {
+    ensureRole(user);
+    if (!['customer','partner'].includes(user.role)) fail(403,'Akses ditolak.');
+    const partner = user.role === 'partner';
+    const owner = partner ? 'o.shop_id' : 'o.customer_id';
+    return all(`SELECT e.id,e.order_id AS "orderId",e.at,e.description
+      FROM order_events e JOIN orders o ON o.id=e.order_id
+      WHERE ${owner}=$1 ORDER BY e.id DESC LIMIT 20`,partner ? user.shopId : user.id);
   }
   if (segments.length === 1 && collection === 'me' && method === 'GET') return { user: user || null, demo };
   if (segments.length === 1 && collection === 'accounts' && method === 'GET') {
     if (!demo) {
       ensureRole(user, 'admin');
-      return (await all('SELECT id,name,role,shop_id,username FROM accounts ORDER BY username')).map(userView);
+      return (await all('SELECT id,name,role,shop_id,username,suspended FROM accounts ORDER BY username')).map(row=>({...userView(row),suspended:row.suspended}));
     }
     return (await all('SELECT id,name,role,shop_id,username FROM accounts WHERE id=username ORDER BY username')).map(userView);
   }
@@ -120,9 +279,10 @@ async function route(client, req, reply, segments, body, demo, gateway) {
     const username = cleanText(body.username, 'nama pengguna', 80).toLowerCase();
     const password = body.password;
     if (typeof password !== 'string' || !password.length || password.length > 200) fail(422,'Kata sandi tidak valid.');
+    let row;
     if (collection !== 'login') {
       const name = cleanText(body.name,'nama lengkap',80);
-      if (!/^[a-z0-9_]{3,40}$/.test(username) || password.length < 8) fail(422,'Periksa nama pengguna dan panjang kata sandi.');
+      if (!/^[a-z0-9_]{3,40}$/.test(username) || password.trim().length < 15) fail(422,'Gunakan nama pengguna yang valid dan kata sandi minimal 15 karakter.');
       let shopId = null;
       if (collection === 'register-partner') {
         const lat = body.lat, lng = body.lng;
@@ -130,16 +290,30 @@ async function route(client, req, reply, segments, body, demo, gateway) {
         shopId = randomUUID();
         const shop = {id:shopId,name:cleanText(body.store,'nama toko'),area:cleanText(body.area,'area'),
           address:cleanText(body.address,'alamat',160),hours:cleanText(body.hours,'jam buka'),lat,lng,
-          photo:'/images/courtyard.webp',active:true,services:[]};
+          photo:'/images/courtyard.webp',active:false,pendingReview:true,services:[]};
         await query('INSERT INTO shops(id,doc) VALUES ($1,$2)', shopId,JSON.stringify(shop));
       }
-      const salt = randomBytes(16).toString('hex');
-      const saved = await query('INSERT INTO accounts VALUES ($1,$2,$3,$4,$5,$6,$7) ON CONFLICT(username) DO NOTHING', randomUUID(),username,name,shopId?'partner':'customer',shopId,salt,scryptSync(password,salt,32).toString('hex'));
+      const {salt,hash}=await passwordFields(password);
+      const saved = await query('INSERT INTO accounts(id,username,name,role,shop_id,salt,hash) VALUES ($1,$2,$3,$4,$5,$6,$7) ON CONFLICT(username) DO NOTHING RETURNING *', randomUUID(),username,name,shopId?'partner':'customer',shopId,salt,hash);
       if (!saved.rowCount) fail(409,'Nama pengguna sudah digunakan.');
-    }
-    const row = await one('SELECT * FROM accounts WHERE username=$1', username);
-    if (!row || !timingSafeEqual(scryptSync(password, row.salt, 32), Buffer.from(row.hash, 'hex'))) {
-      fail(401, 'Nama pengguna atau kata sandi keliru.');
+      row=saved.rows[0];
+    } else {
+      row=await one('SELECT * FROM accounts WHERE username=$1 FOR UPDATE', username);
+      if (!await matchesPassword(password,row) || row.suspended) fail(401,'Nama pengguna atau kata sandi keliru.');
+      if(row.role==='admin'&&!demo&&(process.env.NODE_ENV==='production'||process.env.ADMIN_TOTP_SECRETS)){
+        const secret=JSON.parse(process.env.ADMIN_TOTP_SECRETS||'{}')[username];
+        if(typeof secret!=='string'||secret.length<26)fail(503,'Autentikator admin belum disiapkan.');
+        if(typeof body.otp!=='string'||!/^\d{6}$/.test(body.otp))fail(401,'Masukkan kode autentikator admin.');
+        const now=Date.now();
+        const delta=new TOTP({secret}).validate({token:body.otp,timestamp:now,window:1});
+        const counter=Math.floor(now/30000)+(delta??0);
+        if(delta===null || (row.otp_counter!==null && counter<=Number(row.otp_counter)))fail(401,'Kode autentikator keliru atau sudah digunakan.');
+        await query('UPDATE accounts SET otp_counter=$1 WHERE id=$2',counter,row.id);
+      }
+      if (!row.hash.startsWith('s2:')) {
+        const {salt,hash}=await passwordFields(password);
+        await query('UPDATE accounts SET salt=$1,hash=$2 WHERE id=$3',salt,hash,row.id);
+      }
     }
     const newToken = randomBytes(32).toString('hex');
     if (token) await query('DELETE FROM sessions WHERE digest=$1', digest(token));
@@ -148,6 +322,37 @@ async function route(client, req, reply, segments, body, demo, gateway) {
     updateCookie(newToken, lifetime);
     return { user: userView(row) };
   }
+  if (segments.length===1 && ['change-password','reset-password'].includes(collection) && method==='POST') {
+    const reset=collection==='reset-password';
+    if (!reset) ensureRole(user);
+    const {currentPassword,newPassword}=body;
+    if (typeof newPassword!=='string' || newPassword.trim().length<15 || newPassword.length>200 || (!reset && currentPassword===newPassword))
+      fail(422,'Pilih kata sandi baru yang berbeda, antara 15 dan 200 karakter.');
+    let accountId=user?.id;
+    if (reset) {
+      const invalid=()=>fail(403,'Kode pemulihan keliru atau kedaluwarsa.');
+      if (typeof body.code!=='string' || !/^[a-f0-9]{64}$/.test(body.code)) invalid();
+      const fingerprint=digest(body.code);
+      const target=await one('SELECT account_id FROM password_resets WHERE digest=$1 AND expires_at>now()',fingerprint);
+      if (!target) invalid();
+      accountId=target.account_id;
+      await query('SELECT id FROM accounts WHERE id=$1 FOR UPDATE',accountId);
+      const used=await query('DELETE FROM password_resets WHERE account_id=$1 AND digest=$2 AND expires_at>clock_timestamp()',accountId,fingerprint);
+      if (!used.rowCount) invalid();
+    } else {
+      const row=await one('SELECT * FROM accounts WHERE id=$1 FOR UPDATE',accountId);
+      if (typeof currentPassword!=='string' || currentPassword.length>200 || !await matchesPassword(currentPassword,row))
+        fail(403,'Kata sandi saat ini keliru.');
+      await query('DELETE FROM password_resets WHERE account_id=$1',accountId);
+    }
+    const {salt,hash}=await passwordFields(newPassword);
+    await query('UPDATE accounts SET salt=$1,hash=$2 WHERE id=$3',salt,hash,accountId);
+    await query('DELETE FROM sessions WHERE account_id=$1',accountId);
+    await query('INSERT INTO account_events(account_id,actor,description) VALUES($1,$2,$3)',accountId,reset?'Pemulihan':accountId,reset?'Akun dipulihkan':'Kata sandi diubah');
+    if (token && user?.id!==accountId) await query('DELETE FROM sessions WHERE digest=$1',digest(token));
+    updateCookie('',0);
+    return {user:null};
+  }
   if (segments.length === 1 && collection === 'logout' && method === 'POST') {
     if (token) await query('DELETE FROM sessions WHERE digest=$1', digest(token));
     updateCookie('', 0);
@@ -155,13 +360,13 @@ async function route(client, req, reply, segments, body, demo, gateway) {
   }
   if (collection === 'shops') {
     if (!id && method === 'GET') {
-      return (await all('SELECT doc FROM shops ORDER BY sequence')).map(row => ({...currentShop(row.doc),automaticQris:gateway.enabled}))
+      return (await all('SELECT doc FROM shops ORDER BY sequence')).map(row => shopView(row.doc,user,gateway))
         .filter(shop => shop.active || user?.role === 'admin' || user?.shopId === shop.id);
     }
     if (id) {
       const shop = await getShop(id);
       if (method === 'GET' && !shop.active && user?.shopId !== id && user?.role !== 'admin') fail(404, 'Toko tidak ditemukan.');
-      if (segments.length === 2 && method === 'GET') return {...shop,automaticQris:gateway.enabled};
+      if (segments.length === 2 && method === 'GET') return shopView(shop,user,gateway);
       if (segments.length === 3 && resource === 'photo' && method === 'GET') {
         const photo = await one('SELECT * FROM photos WHERE shop_id=$1', id);
         if (!photo) fail(404, 'Foto tidak ditemukan.');
@@ -172,7 +377,9 @@ async function route(client, req, reply, segments, body, demo, gateway) {
         ensureRole(user, 'admin');
         if (typeof body.active !== 'boolean') fail(422, 'Status toko tidak valid.');
         if (shop.active !== body.active) await recordActivity(id,body.active?'Toko diaktifkan':'Toko dinonaktifkan');
-        return saveShop({ ...shop, active: body.active });
+        if (body.active && shop.pendingReview && (!shop.services.some(s=>s.available) || !(shop.accounts?.length || shop.qris || gateway.enabled)))
+          fail(409,'Lengkapi layanan dan tujuan pembayaran sebelum menyetujui toko.');
+        return saveShop({ ...shop, pendingReview:shop.pendingReview && !body.active, active: body.active });
       }
       const adminCatalog = user?.role === 'admin' && resource === 'services' && ['POST','PUT'].includes(method);
       if (!adminCatalog) {
@@ -180,8 +387,27 @@ async function route(client, req, reply, segments, body, demo, gateway) {
         if (user.shopId !== id) fail(403, 'Anda hanya dapat mengelola toko sendiri.');
       }
       if (segments.length === 2 && method === 'PATCH') {
+        if (body.account!==undefined || body.qris!==undefined) {
+          const password=body.currentPassword;
+          if (typeof password!=='string' || !password.length || password.length>200)
+            fail(403,'Konfirmasi kata sandi untuk mengubah tujuan pembayaran.');
+          const owner=await one('SELECT salt,hash FROM accounts WHERE id=$1 FOR SHARE',user.id);
+          if (!await matchesPassword(password,owner)) fail(403,'Konfirmasi kata sandi keliru.');
+        }
         for (const key of ['name','area','address','hours']) {
           if (body[key] !== undefined) shop[key] = cleanText(body[key], key, 160);
+        }
+        if (body.delivery !== undefined) {
+          if(body.delivery===null) delete shop.delivery;
+          else {
+            const fee=body.delivery.fee;
+            if(!Number.isSafeInteger(fee)||fee<0||fee>1000000) fail(422,'Periksa ongkir pulang-pergi.');
+            const {start=0,end=24,capacity=100,holidays=''}=body.delivery;
+            if(!Number.isInteger(start)||!Number.isInteger(end)||start<0||end>24||start>=end||
+               !Number.isInteger(capacity)||capacity<1||capacity>1000||typeof holidays!=='string'||holidays.length>1500||
+               holidays.split(',').some(d=>d.trim()&&!/^\d{4}-\d{2}-\d{2}$/.test(d.trim())))fail(422,'Periksa jam, kapasitas, dan tanggal libur layanan.');
+            shop.delivery={area:cleanText(body.delivery.area,'area layanan',160),fee,start,end,capacity,holidays};
+          }
         }
         if (body.qris !== undefined) {
           const address=cleanText(body.qris,'URL gambar QRIS',1500);
@@ -224,34 +450,76 @@ async function route(client, req, reply, segments, body, demo, gateway) {
   if (collection === 'reports' && id === 'sales' && segments.length === 2 && method === 'GET') {
     ensureRole(user);
     if (!['partner','admin'].includes(user.role)) fail(403,'Akses ditolak.');
-    const period = Number(req.query.days ?? 7);
-    if (![7,30].includes(period)) fail(422,'Pilih periode 7 atau 30 hari.');
+    let period = Number(req.query.days ?? 7);
+    const {from,to}=req.query;
+    if(from!==undefined || to!==undefined){
+      const valid=s=>typeof s==='string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && Number.isFinite(Date.parse(s)) && new Date(s).toISOString().startsWith(s);
+      if(!valid(from)||!valid(to))fail(422,'Periksa tanggal laporan.');
+      period=(Date.parse(to)-Date.parse(from))/86400000+1;
+      if(period<1||period>366)fail(422,'Rentang laporan maksimal 366 hari.');
+    }else if (![7,30].includes(period)) fail(422,'Pilih periode 7 atau 30 hari.');
     const basis=req.query.basis || 'order';
-    if (!['order','paid'].includes(basis)) fail(422,'Dasar tanggal laporan tidak dikenal.');
+    if (!['order','paid','cash'].includes(basis)) fail(422,'Dasar tanggal laporan tidak dikenal.');
     const shopId = req.query.shop || null;
     if (user.role === 'partner' && shopId && shopId !== user.shopId) fail(403,'Akses ditolak.');
     return all(`
       WITH days AS (
-        SELECT (now() AT TIME ZONE 'Asia/Jakarta')::date - i AS day
-        FROM generate_series(0,$1::int-1) AS i
-      ), paid AS (
-        SELECT ((CASE WHEN $3='paid' THEN doc->'payment'->>'verifiedAt' ELSE doc->>'createdAt' END)::timestamptz AT TIME ZONE 'Asia/Jakarta')::date AS day,
-               (doc->'payment'->>'amount')::bigint AS amount
-        FROM orders
-        WHERE doc->'payment'->>'status'='Lunas' AND ($2::text IS NULL OR shop_id=$2)
+        SELECT coalesce($4::date,(now() AT TIME ZONE 'Asia/Jakarta')::date)-i AS day FROM generate_series(0,$1::int-1) AS i
+      ), scoped AS (
+        SELECT doc FROM orders WHERE doc->'payment'->>'status'='Lunas' AND ($2::text IS NULL OR shop_id=$2)
+      ), movements AS (
+        SELECT (CASE WHEN $3='order' THEN doc->>'createdAt' ELSE doc->'payment'->>'verifiedAt' END)::timestamptz AS at,
+          (doc->'payment'->>'amount')::bigint AS gross, (doc->'payment'->>'amount')::bigint AS net,1 AS n FROM scoped
+        UNION ALL
+        SELECT (CASE $3 WHEN 'cash' THEN entry->>'closedAt' WHEN 'order' THEN doc->>'createdAt' ELSE doc->'payment'->>'verifiedAt' END)::timestamptz,
+          0,(entry->>'amount')::bigint,0 FROM scoped CROSS JOIN LATERAL jsonb_array_elements(
+          coalesce(doc->'adjustmentHistory','[]'::jsonb)||jsonb_build_array(doc->'balance')) entry WHERE entry->>'closedAt' IS NOT NULL
       )
-      SELECT to_char(days.day,'YYYY-MM-DD') AS day, count(paid.amount)::int AS count,
-             coalesce(sum(paid.amount),0)::float8 AS amount
-      FROM days LEFT JOIN paid USING(day) GROUP BY days.day ORDER BY days.day
-    `, period, user.role === 'partner' ? user.shopId : shopId, basis);
+      SELECT to_char(day,'YYYY-MM-DD') AS day,coalesce(sum(n),0)::int AS count,coalesce(sum(gross),0)::float8 AS amount,
+        coalesce(sum(net),0)::float8 AS net FROM days LEFT JOIN movements ON (at AT TIME ZONE 'Asia/Jakarta')::date=day GROUP BY day ORDER BY day
+    `,period,user.role==='partner'?user.shopId:shopId,basis,to??null);
+  }
+  if(collection==='addresses' && segments.length===1 && method==='GET'){
+    ensureRole(user,'customer');
+    return all('SELECT address,area,pin,preferred FROM customer_addresses WHERE customer_id=$1 ORDER BY preferred DESC, area,address',user.id);
+  }
+  if(collection==='profile' && segments.length===1 && method==='PATCH'){
+    ensureRole(user);
+    return userView(await one('UPDATE accounts SET name=$2 WHERE id=$1 RETURNING *',user.id,cleanText(body.name,'nama',80)));
+  }
+  if(collection==='addresses' && segments.length===1 && ['PATCH','DELETE'].includes(method)){
+    ensureRole(user,'customer');
+    const area=cleanText(body.area,'area',160), address=cleanText(body.address,'alamat',300);
+    await query('SELECT id FROM accounts WHERE id=$1 FOR UPDATE',user.id);
+    if(method==='DELETE')await query('DELETE FROM customer_addresses WHERE customer_id=$1 AND area=$2 AND address=$3',user.id,area,address);
+    else {
+      const prior=await one('SELECT * FROM customer_addresses WHERE customer_id=$1 AND area=$2 AND address=$3',user.id,area,address);
+      if(!prior)fail(404,'Alamat tidak ditemukan.');
+      if(body.preferred===true)await query('UPDATE customer_addresses SET preferred=false WHERE customer_id=$1 AND preferred',user.id);
+      const next=body.newAddress===undefined?address:cleanText(body.newAddress,'alamat baru',300);
+      if(next!==address && await one('SELECT 1 FROM customer_addresses WHERE customer_id=$1 AND area=$2 AND address=$3',user.id,area,next))fail(409,'Alamat sudah tersimpan.');
+      await query('UPDATE customer_addresses SET address=$4,preferred=$5,pin=$6 WHERE customer_id=$1 AND area=$2 AND address=$3',
+        user.id,area,address,next,body.preferred===true||prior.preferred,next===address?prior.pin:null);
+    }
+    return {ok:true};
   }
   if (collection === 'orders') {
     ensureRole(user);
     if (!id && method === 'GET') {
-      const clauses = { admin: ['',[]], partner: [' WHERE shop_id=$1',[user.shopId]], customer: [' WHERE customer_id=$1',[user.id]] };
-      const [where, args] = clauses[user.role];
-      return (await all('SELECT doc FROM orders' + where + ' ORDER BY sequence DESC', ...args))
-        .map(row => row.doc);
+      if(req.query.summary==='1'){
+        const rows=await orderList(client,user,req.query,true);
+        return user.role==='admin'&&user.scopes&&!user.scopes.includes('finance')?rows.map(r=>({...r,gross:0,paid:0,payable:0})):rows;
+      }
+      const page=await orderList(client,user,req.query);
+      const orders=page.orders.map(orderView);
+      if(req.query.page==='1')return {...page,orders};
+      reply.header('Link','</api/orders?page=1>; rel="successor-version"');
+      let cursor=page.next;
+      while(cursor){
+        const next=await orderList(client,user,{...req.query,before:cursor});
+        orders.push(...next.orders.map(orderView));cursor=next.next;
+      }
+      return orders;
     }
     if (!id && method === 'POST') {
       ensureRole(user, 'customer');
@@ -262,48 +530,132 @@ async function route(client, req, reply, segments, body, demo, gateway) {
         const existing = prior.doc;
         const sameItems = Array.isArray(body.items) && body.items.length === existing.items.length
           && existing.items.every((item, i) => item.serviceId === body.items[i]?.serviceId && item.quantity === body.items[i]?.quantity);
-        if (body.shopId !== existing.shopId || !sameItems) fail(409, 'Identitas permintaan sudah digunakan untuk pesanan lain.');
+        if ((body.method??'dropoff')!==(existing.method??'dropoff') ||
+            (existing.delivery && (typeof body.address!=='string' || body.address.trim()!==existing.delivery.address ||
+              (body.area && !existing.delivery.area.split(/[,;]/).some(area=>area.trim()===body.area)) ||
+              body.pin?.lat!==existing.delivery.pin?.lat || body.pin?.lng!==existing.delivery.pin?.lng ||
+              Date.parse(body.pickupAt)!==Date.parse(existing.delivery.requestedAt??existing.delivery.pickupAt))) ||
+            (typeof body.reservation?.contact==='string' ? body.reservation.contact.trim() : body.reservation?.contact)!==existing.reservation?.contact ||
+            (typeof body.reservation?.phone==='string' ? body.reservation.phone.trim() : body.reservation?.phone)!==existing.reservation?.phone ||
+            String(body.reservation?.note || '').slice(0,500)!==(existing.reservation?.note || '') ||
+            body.shopId !== existing.shopId || !sameItems) fail(409, 'Identitas permintaan sudah digunakan untuk pesanan lain.');
         return existing;
       }
       const shop = await getShop(cleanText(body.shopId, 'toko'));
       const order = makeOrder(user, shop, body);
-      if (!shop.accounts?.length && !shop.qris && !gateway.enabled && !(demo && /^[1-8]$/.test(shop.id)))
-        fail(409,'Toko belum menyiapkan pembayaran. Silakan pilih toko lain.');
+      if (!gateway.enabled) fail(503,'Pembayaran Midtrans Sandbox belum dikonfigurasi.');
+      if(order.total>20000000)fail(422,'Total melebihi batas GoPay Sandbox Rp20.000.000.');
       if (body.expectedTotal !== undefined && body.expectedTotal !== order.total)
         fail(409,'Harga berubah. Muat ulang untuk memeriksa total terbaru.');
       order.prepaid = true;
-      order.status = 'Menunggu pembayaran';
+      order.status = order.delivery?'Menunggu jadwal':'Menunggu pembayaran';
+      if(order.delivery)order.delivery.requestedAt=order.delivery.pickupAt;
       await query('INSERT INTO orders(id,shop_id,customer_id,request_id,doc) VALUES ($1,$2,$3,$4,$5)', order.id, order.shopId, user.id, key, JSON.stringify(order));
+      await query('INSERT INTO order_events(order_id,actor,description) VALUES($1,$2,$3)',order.id,user.name,'Pesanan dibuat · '+order.status);
+      if(order.delivery && (body.saveAddress===true || body.defaultAddress===true)){
+        const {address,area,pin}=order.delivery;
+        await query('SELECT id FROM accounts WHERE id=$1 FOR UPDATE',user.id);
+        if(body.defaultAddress===true) await query('UPDATE customer_addresses SET preferred=false WHERE customer_id=$1 AND preferred',user.id);
+        await query('INSERT INTO customer_addresses(customer_id,address,area,pin,preferred) VALUES($1,$2,$3,$4,$5) ON CONFLICT(customer_id,area,address) DO UPDATE SET pin=excluded.pin,preferred=customer_addresses.preferred OR excluded.preferred',user.id,address,area,pin||null,body.defaultAddress===true);
+      }
       return order;
     }
     if (id) {
       const order = await getOrder(id, user);
-      if (segments.length === 2 && method === 'GET') return order;
+      if(segments.length===3 && resource==='review' && method==='POST'){
+        ensureRole(user,'customer');
+        if(!['Sudah diserahkan','Selesai'].includes(order.status))fail(409,'Ulasan tersedia setelah cucian diserahkan.');
+        const {rating,comment=''}=body;
+        if(!Number.isInteger(rating)||rating<1||rating>5||typeof comment!=='string'||comment.trim().length>500)
+          fail(422,'Pilih 1–5 bintang dan tulis maksimal 500 karakter.');
+        const saved=await one('INSERT INTO order_reviews(order_id,rating,comment,demo) VALUES($1,$2,$3,$4) ON CONFLICT(order_id) DO NOTHING RETURNING rating,comment',id,rating,comment.trim(),demo);
+        if(!saved)fail(409,'Pesanan ini sudah diulas.');
+        return saved;
+      }
+      if(segments.length===3 && resource==='support' && method==='POST'){
+        const note=cleanText(body.note,'pesan bantuan',800);
+        if(user.role==='customer'){
+          if(order.support?.open)fail(409,'Laporan sebelumnya masih diperiksa.');
+          order.support={open:true,note,at:new Date().toISOString()};
+        }else{
+          if(!order.support?.open)fail(409,'Laporan sudah ditutup.');
+          if(body.refund){
+            ensureRole(user,'admin');
+            if(!Number.isSafeInteger(body.refund)||body.refund<=0||order.payment?.status!=='Lunas'||
+              body.refund>order.payment.amount+(order.priorAdjustments||0)+(order.balance?.amount||0)||(order.balance&&!order.balance.closedAt)||!['Sudah diserahkan','Selesai'].includes(order.status)) fail(409,'Periksa sisa dana pelanggan, status serah terima dan selisih terbuka.');
+            if(order.balance){
+              (order.adjustmentHistory??=[]).push(order.balance);
+              order.priorAdjustments=(order.priorAdjustments||0)+order.balance.amount;
+              order.priorRefunds=(order.priorRefunds||0)+Math.min(0,order.balance.amount);
+            }
+            order.balance={...(order.payout?{afterPayout:true}:{}),amount:-body.refund,openedAt:new Date().toISOString(),reason:note};
+          }
+          order.support={...order.support,open:false,response:note};
+        }
+        await query('UPDATE orders SET doc=$1 WHERE id=$2',order,id);
+        await query('INSERT INTO order_events(order_id,actor,description) VALUES($1,$2,$3)',id,user.name,(order.support.open?'Laporan pelanggan · ':'Tanggapan · ')+note);
+        return orderView(order);
+      }
+      if(segments.length===3 && resource==='history' && method==='GET')
+        return all('SELECT at,actor,description FROM order_events WHERE order_id=$1 ORDER BY id DESC',id);
+      if(segments.length===3 && resource==='receipt-link' && method==='DELETE'){
+        await query('DELETE FROM receipt_links WHERE order_id=$1',id);
+        return {ok:true};
+      }
+      if(segments.length===3 && resource==='simulasi-qris' && method==='POST'){
+        ensureRole(user,'customer');
+        if(!gateway.sandbox||!order.payment?.sandbox||order.payment.channel!=='gopay'||order.payment.status!=='Menunggu transfer')fail(409,'Tagihan tidak menunggu simulasi QRIS.');
+        const link=await one('INSERT INTO demo_qris_links(order_id,token) VALUES($1,$2) ON CONFLICT(order_id) DO UPDATE SET order_id=excluded.order_id RETURNING token',id,randomBytes(32).toString('hex'));
+        return {path:'/api/simulasi-qris/'+link.token,origin:process.env.PUBLIC_ORIGIN||null};
+      }
+      if(segments.length===3 && resource==='receipt-link' && method==='POST'){
+        const link=await one(`INSERT INTO receipt_links(order_id,token) VALUES($1,$2) ON CONFLICT(order_id) DO UPDATE SET
+          token=CASE WHEN receipt_links.expires_at<=now() THEN excluded.token ELSE receipt_links.token END,
+          expires_at=CASE WHEN receipt_links.expires_at<=now() THEN excluded.expires_at ELSE receipt_links.expires_at END RETURNING token`,id,randomBytes(32).toString('hex'));
+        return {path:'/api/nota/'+link.token,origin:process.env.PUBLIC_ORIGIN||null};
+      }
+      if (segments.length === 2 && method === 'GET') {
+        if(order.status==='Menunggu pembayaran' && !order.payment){
+          return {...order,paymentMethods:gateway.enabled?sandboxMethods(order.total):[]};
+        }
+        return orderView(order);
+      }
       if (segments.length === 3 && resource === 'action' && method === 'POST') {
-        if (body.action === 'invoice') {
+        const before=[order.status,order.payment?.status,order.weightStatus].join('|');
+        if(body.action==='cancel'){
+          ensureRole(user,'customer');
+          if((order.payment && order.payment.status!=='Kedaluwarsa') || !['Menunggu jadwal','Menunggu pembayaran'].includes(order.status)) fail(409,'Hubungi toko untuk membatalkan pesanan yang sudah memiliki tagihan.');
+          order.status='Dibatalkan';
+          order.reason='Dibatalkan oleh pelanggan sebelum tagihan diterbitkan.';
+        } else if (body.action==='close-unpaid'){
+          ensureRole(user,'partner');
+          if(order.payment?.provider || order.payment?.status!=='Menunggu transfer'||order.status!=='Menunggu pembayaran')
+            fail(409,'Tagihan tidak dapat ditutup.');
+          order.reason=cleanText(body.note,'hasil pemeriksaan mutasi',240);
+          order.payment.status='Kedaluwarsa';order.status='Dibatalkan';
+          await recordActivity(order.shopId,'Tagihan lama ditutup setelah pemeriksaan mutasi',order.id);
+        } else if (body.action === 'invoice') {
           ensureRole(user,'customer');
           if (!(order.prepaid && order.status==='Menunggu pembayaran') && !['Diproses','Siap diambil','Sudah diserahkan','Selesai'].includes(order.status)) fail(409,'Tagihan tersedia setelah total akhir ditetapkan.');
-          const shop=await getShop(order.shopId);
-          if (gateway.enabled && order.prepaid && body.bank==='QRIS' && (!order.payment || order.payment.status==='Kedaluwarsa')) {
+          if(body.bank==='BCA'&&order.total<10000)fail(422,'Minimum virtual account BCA Rp10.000.');
+          if(!sandboxMethods(order.total).includes(body.bank)||!gateway.enabled||!gateway.sandbox)fail(409,'Pilih pembayaran Midtrans Sandbox.');
+          if(order.payment&&order.payment.status!=='Kedaluwarsa'&&order.payment.bank!==body.bank)fail(409,'Pesanan sudah memiliki tagihan aktif.');
+          if(!order.payment || order.payment.status==='Kedaluwarsa'){
+            if(order.total<1 || order.total>20000000)fail(422,'Nominal di luar batas GoPay Sandbox.');
             const attempt=(order.payment?.attempt||0)+1;
-            order.payment={provider:'midtrans',sandbox:gateway.sandbox,attempt,reference:order.id+'_Q'+attempt,amount:order.total,bank:'QRIS',
-              holder:'JINJA Laundry',number:'',status:'Menunggu transfer'};
+            await query('DELETE FROM demo_qris_links WHERE order_id=$1',order.id);
+            order.payment={provider:'midtrans',channel:['QRIS','GoPay'].includes(body.bank)?'gopay':body.bank==='Mandiri'?'echannel':'bank_transfer',sandbox:true,issuedAt:new Date().toISOString(),attempt,reference:order.id+'_Q'+attempt,
+              amount:order.total,bank:body.bank,holder:'Midtrans Sandbox',number:'',status:'Menunggu transfer'};
           }
-          const methods=[...(shop.accounts||[])];
-          if(shop.qris) methods.push({bank:'QRIS',holder:shop.name,number:'',qr:shop.qris});
-          if (demo && !methods.length && /^[1-8]$/.test(shop.id))
-            methods.push(...['BNI','BCA','Mandiri','QRIS'].map(bank=>({bank,holder:shop.name,number:'',demo:true})));
-          const account=methods.find(a=>a.bank===body.bank);
-          if (!order.payment && !account) fail(409,'Rekening bank ini belum disiapkan mitra.');
-          order.payment ??= {...account,amount:order.total,status:'Menunggu transfer'};
         } else if (body.action === 'sync-qris') {
           ensureRole(user,'customer');
           if (order.payment?.provider!=='midtrans') fail(409,'Pesanan tidak menggunakan QRIS otomatis.');
-          await gateway.sync(order,true);
+          await gateway.sync(order,order.payment.channel!=='gopay');
         } else if (body.action==='review-transfer') {
           ensureRole(user,'partner');
           if (order.payment?.provider || order.payment?.status!=='Menunggu verifikasi') fail(409,'Transfer tidak menunggu pemeriksaan.');
           order.payment.reviewNote=cleanText(body.note,'alasan pemeriksaan',240);
+          if(demoQr(order))await query('DELETE FROM demo_qris_links WHERE order_id=$1',order.id);
           order.payment.status='Menunggu transfer';
           if(order.prepaid) order.status='Menunggu pembayaran';
           await recordActivity(order.shopId,'Transfer perlu diperiksa ulang',order.id);
@@ -317,31 +669,54 @@ async function route(client, req, reply, segments, body, demo, gateway) {
           await recordActivity(order.shopId,'Penyelesaian selisih dicatat · '+balance.reference,order.id);
         } else if (body.action==='record-payout') {
           ensureRole(user,'admin');
-          if(order.payment?.provider!=='midtrans' || order.payment.status!=='Lunas' || order.payout ||
+          if(order.payment?.provider!=='midtrans' || order.payment.status!=='Lunas' || order.support?.open ||
              !['Selesai','Sudah diserahkan'].includes(order.status) || (order.balance && !order.balance.closedAt))
             fail(409,'Pesanan belum siap untuk pencatatan pencairan.');
-          const gross=order.payment.amount+Math.min(0,order.balance?.amount||0);
+          const gross=order.payment.amount+(order.priorRefunds||0)+Math.min(0,order.balance?.amount||0);
+          const previous=order.payout;
+          const remaining=gross-(previous?.amount||0);
+          if(remaining<=0)fail(409,'Saldo mitra sudah dicairkan.');
           const amount=body.amount;
-          if(!Number.isSafeInteger(amount) || amount<=0 || amount>gross) fail(422,'Periksa nominal transfer ke mitra.');
-          order.payout={gross,amount,reference:cleanText(body.note,'referensi transfer',120),at:new Date().toISOString(),by:user.id};
+          if(!Number.isSafeInteger(amount) || amount<=0 || amount!==remaining) fail(422,'Nominal pencairan harus sama dengan sisa saldo mitra.');
+          order.payout={gross,amount:gross,reference:order.payment.sandbox?'SIM-'+order.payment.reference:cleanText(body.note,'referensi transfer',120),at:new Date().toISOString(),by:user.id,...(previous?{previous,finalTransfer:amount}:{})};
           await recordActivity(order.shopId,'Pencairan ke mitra dicatat · '+order.payout.reference,order.id);
         } else if (body.action === 'transferred') {
           ensureRole(user,'customer');
           if(order.payment?.provider==='midtrans' || order.payment?.status!=='Menunggu transfer') fail(409,'Tagihan tidak menunggu transfer.');
-          order.payment.status='Menunggu verifikasi';
-          delete order.payment.reviewNote;
-          order.payment.reportedAt=new Date().toISOString();
-          if(order.prepaid) order.status='Menunggu konfirmasi';
+          reportTransfer(order);
         } else if (body.action === 'verify-transfer') {
           ensureRole(user,'partner');
-          if(order.payment?.status!=='Menunggu verifikasi') fail(409,'Belum ada konfirmasi transfer pelanggan.');
+          if(order.payment?.provider || order.payment?.status!=='Menunggu verifikasi') fail(409,'Belum ada konfirmasi transfer pelanggan.');
+          const reference=cleanText(body.reference,'referensi mutasi',120).toUpperCase();
+          const scope=JSON.stringify([order.payment.bank,order.payment.number||order.shopId]);
+          const saved=await query('INSERT INTO reconciliation_refs(account_scope,reference,order_id,amount) VALUES($1,$2,$3,$4) ON CONFLICT DO NOTHING',scope,reference,order.id,order.payment.amount);
+          if(!saved.rowCount)fail(409,'Referensi mutasi sudah tercatat.');
+          order.payment.bankReference=reference;
           order.payment.status='Lunas';
           await recordActivity(order.shopId,'Pembayaran '+order.payment.bank+' diverifikasi · Rp'+order.payment.amount.toLocaleString('id-ID'),order.id);
           order.payment.verifiedBy=user.id;
           order.payment.verifiedAt=new Date().toISOString();
-          if(order.prepaid) order.status='Diterima';
+          if(order.prepaid) order.status=order.delivery?'Siap dijemput':'Diterima';
         } else {
-          if(order.prepaid && order.payment?.status!=='Lunas') fail(409,'Verifikasi pembayaran terlebih dahulu.');
+          const scheduling=order.delivery && order.status==='Menunggu jadwal' && ['confirm-pickup','reject'].includes(body.action);
+          if(!scheduling && order.prepaid && order.payment?.status!=='Lunas') fail(409,'Verifikasi pembayaran terlebih dahulu.');
+          if(['confirm-pickup','schedule-return','reschedule-pickup'].includes(body.action)){
+            ensureRole(user,'partner');
+            const config=(await getShop(order.shopId)).delivery;
+            const stamp=Date.parse(body.scheduledAt);
+            if(!Number.isFinite(stamp))fail(422,'Periksa waktu kunjungan.');
+            const local=new Date(stamp+7*3600000).toISOString();
+            const hour=Number(local.slice(11,13));
+            if(config&&(hour<(config.start??0)||hour>=(config.end??24)||config.holidays?.split(',').some(d=>d.trim()===local.slice(0,10))))fail(409,'Toko tutup pada waktu kunjungan ini.');
+            if(config?.capacity){
+              const start=new Date(Math.floor(stamp/3600000)*3600000).toISOString();
+              const reserved=await one(`SELECT count(*)::int AS n FROM orders WHERE shop_id=$1 AND id<>$2 AND
+                (CASE WHEN doc->>'status' IN ('Menunggu pembayaran','Menunggu konfirmasi','Siap dijemput','Dalam penjemputan') THEN doc->'delivery'->>'pickupAt'
+                WHEN doc->>'status' IN ('Terjadwal diantar','Dalam pengantaran') THEN doc->'delivery'->>'returnAt' END)::timestamptz >= $3::timestamptz AND
+                (CASE WHEN doc->>'status' IN ('Terjadwal diantar','Dalam pengantaran') THEN doc->'delivery'->>'returnAt' ELSE doc->'delivery'->>'pickupAt' END)::timestamptz < $3::timestamptz+interval '1 hour'`,order.shopId,id,start);
+              if(reserved.n>=config.capacity)fail(409,'Slot kurir penuh. Pilih jam lain.');
+            }
+          }
           changeOrder(order, user, body);
           if (order.payment?.status==='Lunas' && ['approve','reject'].includes(body.action)) {
             const amount=(body.action==='reject'?0:order.total)-order.payment.amount;
@@ -349,8 +724,12 @@ async function route(client, req, reply, segments, body, demo, gateway) {
             else delete order.balance;
           }
         }
+        const after=[order.status,order.payment?.status,order.weightStatus].join('|');
+        if(['intake','delivery-failed','reschedule-pickup'].includes(body.action))await query('INSERT INTO order_events(order_id,actor,description) VALUES($1,$2,$3)',id,user.name,body.action==='intake'?'Kantong diterima · '+order.intake.label:body.action==='delivery-failed'?'Kunjungan gagal · '+order.delivery.lastIncident:'Jadwal jemput diperbarui');
+        if(before!==after || ['record-settlement','record-payout','weigh'].includes(body.action))
+          await query('INSERT INTO order_events(order_id,actor,description) VALUES($1,$2,$3)',id,user.name,[order.status,order.payment?.status,body.action==='weigh'?'Hasil timbang disimpan':null,body.action==='record-payout'?'Pencairan dicatat':null,body.action==='record-settlement'?'Selisih diselesaikan':null].filter(Boolean).join(' · '));
         await query('UPDATE orders SET doc=$1 WHERE id=$2', JSON.stringify(order), id);
-        return order;
+        return orderView(order);
       }
     }
   }
@@ -360,15 +739,31 @@ async function route(client, req, reply, segments, body, demo, gateway) {
 
 
 function configuredGateway(demo) {
+  if (process.env.NODE_ENV==='production' && process.env.MIDTRANS_SERVER_KEY && !process.env.MIDTRANS_MODE)
+    throw new Error('Tetapkan MIDTRANS_MODE secara eksplisit untuk merchant yang digunakan.');
   const mode = process.env.MIDTRANS_MODE || 'sandbox';
   if (!['sandbox','production'].includes(mode)) throw new Error('MIDTRANS_MODE harus sandbox atau production.');
-  if (mode === 'production' && demo) throw new Error('QRIS produksi memerlukan mode demo nonaktif.');
+  if (mode === 'production') throw new Error('Gunakan MIDTRANS_MODE=sandbox.');
   return midtrans(process.env.MIDTRANS_SERVER_KEY, mode === 'production');
 }
 
-export function createApi({pool, demo = false, logger = false, gateway = configuredGateway(demo)}) {
-  const app = Fastify({logger, bodyLimit:3 * 1024 * 1024});
-  app.addHook('onClose', async () => pool.end());
+export function createApi({pool, demo = false, logger = false, gateway = configuredGateway(demo),maintenance=false}) {
+  const trusted=process.env.TRUSTED_PROXY_CIDRS?.split(',').map(value=>value.trim()).filter(Boolean);
+  const app = Fastify({logger:logger===true?{serializers:{req:req=>({method:req.method,route:req.routeOptions?.url})}}:logger,
+    trustProxy:trusted?.length?trusted:false, bodyLimit:3 * 1024 * 1024});
+  app.addHook('onSend',async (_req,reply) => {
+    reply.header('X-Content-Type-Options','nosniff').header('X-Frame-Options','DENY')
+      .header('Content-Security-Policy',"frame-ancestors 'none'; base-uri 'self'; object-src 'none'");
+    if (process.env.NODE_ENV==='production') reply.header('Strict-Transport-Security','max-age=31536000');
+  });
+  let work,timer;
+  if(maintenance)app.addHook('onReady',async()=>{
+    timer=setInterval(()=>{
+      if(!work)work=maintainOrders(pool,gateway,app.log).then(()=>deliverPush(pool)).catch(error=>app.log.error(error)).finally(()=>{work=null});
+    },60000);
+    timer.unref();
+  });
+  app.addHook('onClose', async () => {clearInterval(timer);await work;await pool.end()});
   app.setErrorHandler((err, req, reply) => {
     const status = err.status || err.statusCode || 500;
     if (status >= 500) req.log.error(err);
@@ -382,13 +777,25 @@ export function createApi({pool, demo = false, logger = false, gateway = configu
     method:['GET','POST','PUT','PATCH','DELETE'], url:'/api/*',
     async handler(req, reply) {
       reply.header('Cache-Control','no-store').header('X-Content-Type-Options','nosniff');
-      if (req.method !== 'GET' && req.headers.origin && req.headers.origin !== process.env.PUBLIC_ORIGIN
-          && new URL(req.headers.origin).host !== req.headers.host) fail(403,'Asal permintaan tidak sesuai.');
+      const origin=req.headers.origin;
+      const expectedOrigin=process.env.PUBLIC_ORIGIN || (process.env.NODE_ENV==='production'?'https':req.protocol)+'://'+req.headers.host;
+      if (req.method !== 'GET' && ((origin && origin!==expectedOrigin) ||
+          (req.headers['sec-fetch-site']==='cross-site' && origin!==expectedOrigin))) fail(403,'Asal permintaan tidak sesuai.');
       const segments = req.params['*'].split('/').filter(Boolean);
-      const body = req.body ?? {};
+      const simulatorForm=segments.length===2 && segments[0]==='simulasi-qris' && req.headers['content-type']?.startsWith('text/plain');
+      const body = simulatorForm?{}:req.body ?? {};
       if (typeof body !== 'object' || Array.isArray(body)) fail(400,'Data JSON tidak valid.');
-      const handle = client => route(client,req,reply,segments,body,demo,gateway);
-      return req.method === 'GET' ? handle(pool) : transaction(pool,handle);
+      const authRequest=req.method==='POST' && segments.length===1 && ['login','register','register-partner','change-password','reset-password','request-email','verify-email','request-recovery'].includes(segments[0]);
+      const changesDestination=req.method==='PATCH' && segments[0]==='shops' && segments.length===2 &&
+        (body.account!==undefined || body.qris!==undefined);
+      if (changesDestination) await limitAuth(pool,'payment-settings',req.ip,null,reply);
+      const reservation=authRequest && await limitAuth(pool,segments[0],req.ip,body.username,reply);
+      const handle = async client => {
+        const result=await route(client,req,reply,segments,body,demo,gateway);
+        if (reservation) await client.query('UPDATE auth_limits SET attempts=GREATEST(0,attempts-1) WHERE bucket=$1 AND expires_at=$2',[reservation.key,reservation.expiry]);
+        return result;
+      };
+      return req.method === 'GET' && segments[0]!=='simulasi-qris' ? handle(pool) : transaction(pool,handle);
     }
   });
   return app;

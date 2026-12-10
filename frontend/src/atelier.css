@@ -4,7 +4,7 @@
 
 :root {
   --paper: #f8f6ef;
-  --pine: #233b32;
+  --pine: #2b3648;
   --bronze: #785c3d;
   --rule: #d6d4c8;
   --display: 'Cormorant Garamond', Georgia, serif;
@@ -12,7 +12,7 @@
 }
 html body, html body:has(.discovery) {
   background: var(--paper); color: var(--pine); font: 400 16px/1.55 var(--body);
-  --ink: var(--pine); --green: #365647; --sun: #ded0ac;
+  --ink: var(--pine); --green: #405067; --sun: #ded0ac;
 }
 html body :is(.staff,.auth-page,.jp,.booking-section,.explore-info,.receipt,.jinja-footer,.order-guide,.garment-gallery,.shop-booking) {font-family:var(--body)}
 html body :is(.discovery,.jp,.explore-info,.staff,.auth-page,.receipt,.order-guide,.explore-sections) :is(h1,h2) {
@@ -27,9 +27,9 @@ html body .topbar .nav-links a {color:var(--pine);font:550 .88rem var(--body)}
 html body .topbar .nav-links .book-link {background:var(--pine);color:white;box-shadow:none;border:0;border-radius:3px;padding:12px 19px}
 html body .topbar :is(.account,.nav-toggle) {color:var(--pine);border:1px solid var(--rule);box-shadow:none;background:transparent;border-radius:3px}
 
-.outlet-feature {position:relative;isolation:isolate;overflow:hidden;display:grid;align-content:end;min-height:clamp(530px,73vh,790px);padding:clamp(30px,5vw,84px) max(5vw,calc((100vw - 1280px)/2));color:#fffdf5;background:#31463a}
+.outlet-feature {position:relative;isolation:isolate;overflow:hidden;display:grid;align-content:end;min-height:clamp(530px,73vh,790px);padding:clamp(30px,5vw,84px) max(5vw,calc((100vw - 1280px)/2));color:#fffdf5;background:#374252}
 .folio-cover {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 48%;z-index:-2}
-.outlet-feature::before {content:'';position:absolute;inset:0;background:linear-gradient(90deg,#101d17df,#101d1760 65%,#101d1728),linear-gradient(0deg,#101d1780,transparent 45%);z-index:-1}
+.outlet-feature::before {content:'';position:absolute;inset:0;background:linear-gradient(90deg,#141a24df,#141a2460 65%,#141a2428),linear-gradient(0deg,#141a2480,transparent 45%);z-index:-1}
 .folio-copy {max-width:650px}
 .folio-kicker {display:flex;align-items:center;gap:13px;font:600 .73rem var(--body);letter-spacing:.17em;text-transform:uppercase}
 .folio-kicker i {width:38px;height:1px;background:currentColor}
@@ -44,7 +44,7 @@ html body .outlet-feature h1 {color:inherit;font:500 clamp(4.6rem,7.8vw,8.4rem)/
 .folio-controls span {font-size:.78rem;font-variant-numeric:tabular-nums;white-space:nowrap}
 .folio-controls svg {width:16px}
 .folio-dialog {width:min(760px,92vw);max-height:88dvh;padding:0;border:0;background:var(--paper);color:var(--pine);overflow:auto}
-.folio-dialog::backdrop {background:#17251fe0}
+.folio-dialog::backdrop {background:#1c222ce0}
 .folio-dialog-inner {padding:14px 14px 24px;position:relative}
 .folio-dialog img {width:100%;height:min(46vh,420px);object-fit:cover;display:block}
 .folio-close {position:absolute;right:24px;top:24px;background:var(--paper);color:var(--pine)}
@@ -58,20 +58,20 @@ html body .directory .shopbody h3 {font:500 1.85rem/1.1 var(--display)}
 .directory .shopphoto img {transition:transform .55s ease}
 .shopcard:hover .shopphoto img {transform:scale(1.035)}
 html body .discovery .garment-gallery li svg {background:#eeeade;border:1px solid var(--rule);box-shadow:none;filter:saturate(.35)}
-html body .discovery .why {background:#eceee6;border:0;border-radius:0}
+html body .discovery .why {background:#ebedf1;border:0;border-radius:0}
 html body .discovery .why a {padding:14px 0;margin:0;border:0;border-top:1px solid var(--rule);box-shadow:none;background:none;border-radius:0}
 html body .discovery .why a strong {position:static;background:none;border:0;padding:0;color:var(--pine)}
 html body .discovery .why a svg {background:none;color:var(--bronze)}
 html body :is(.jp-sheet,.auth-page,.booking-sheet,.staff-card,.reviews blockquote,.jp-benefits article,#faq details) {border:1px solid var(--rule);border-radius:6px;box-shadow:none}
 html body :is(.jp-button,.price-filters button,.primary,.staff-primary) {border-radius:4px;box-shadow:none}
 html body .price-filters button[aria-pressed=true],html body .jp-button {background:var(--pine);color:white;border-color:var(--pine)}
-html body .discovery #reservasi .jp,html body .jp .jp-partner {background:#344b3f;color:white}
+html body .discovery #reservasi .jp,html body .jp .jp-partner {background:#3b4658;color:white}
 html body .explore-sections :is(.jp-tracking,.payment,.reviews,.customer-faq) {background:#efeee6;color:var(--pine);border-color:var(--rule)}
-html body footer.jinja-footer {background:#20372e;border:0;font-family:var(--body)}
+html body footer.jinja-footer {background:#152d52;border:0;font-family:var(--body)}
 html body .auth-courtyard {background:url('/images/pressing.webp') center/cover}
 html body .auth-courtyard svg {display:none}
 
-html body .staff {--ink:var(--pine);--line:var(--rule);--aqua:#e7ede6;--lime:#ded7c2;font-family:var(--body)}
+html body .staff {--ink:var(--pine);--line:var(--rule);--aqua:#e9ecf0;--lime:#ded7c2;font-family:var(--body)}
 html body .staff[data-role] .staff-hero {min-height:0;padding:22px 0;background:transparent;border:0;border-bottom:1px solid var(--rule);border-radius:0;box-shadow:none;color:var(--pine)}
 html body .staff .staff-role {color:var(--bronze);text-transform:uppercase;letter-spacing:.14em;font:650 .72rem var(--body)}
 html body .staff h1 {font-size:clamp(2.8rem,5vw,4.6rem);margin:10px 0}
@@ -79,8 +79,8 @@ html body .staff h1 {font-size:clamp(2.8rem,5vw,4.6rem);margin:10px 0}
 .work-priorities button {position:relative;display:grid;justify-items:start;gap:6px;background:#fffef9;color:var(--pine);padding:16px 24px;text-align:left;border:0;border-radius:0}
 .work-priorities strong {font-size:2rem;font-variant-numeric:tabular-nums}
 .work-priorities svg {position:absolute;bottom:24px;right:20px}
-.work-priorities button:hover {background:#eaf0e7}
-html body .staff .staff-nav {border:0;border-radius:4px;background:#e9ebe3}
+.work-priorities button:hover {background:#ebeef3}
+html body .staff .staff-nav {border:0;border-radius:4px;background:#e7eaef}
 html body .staff .staff-nav button[aria-current=page] {background:var(--pine);color:white;border-radius:3px}
 @media(max-width:720px) {
   .outlet-feature {min-height:560px;padding:32px 20px 16px}
@@ -116,7 +116,7 @@ body:has(.folio-dialog[open]) {overflow:hidden}
   html body .topbar .navinner .explore-nav {gap:5px}
 }
 @media (max-width:420px) {
-  html body .topbar .navinner,.topbar:has(+ main .discovery) .navinner {width:calc(100% - 20px);justify-content:space-between;gap:3px}
+  html body .topbar .navinner {width:calc(100% - 20px);justify-content:space-between;gap:3px}
   html body .topbar .brand b {display:none}
   html body .topbar .navinner nav.explore-nav {gap:4px}
   html body .topbar .navinner nav.explore-nav button {min-width:0;padding:8px}
@@ -125,7 +125,7 @@ body:has(.folio-dialog[open]) {overflow:hidden}
   .explore-sections .bank-logos {flex-wrap:wrap}
 }
 html body #kemitraan .jp-partner img {transform:none;box-shadow:none;border:1px solid #d9d5c8;border-radius:3px}
-html body #kemitraan > .jp {background:#e9ebe3;color:var(--pine)}
+html body #kemitraan > .jp {background:#e7eaef;color:var(--pine)}
 html body #kemitraan .jp-partner {background:var(--pine);padding:clamp(18px,4vw,54px);border-radius:4px}
 html body #kemitraan .jp-partner :is(h2,p) {color:#fffdf6}
 html body #kemitraan .jp-partner .jp-button {background:var(--paper);color:var(--pine)}
@@ -137,39 +137,47 @@ html body footer .footer-brand {font:500 1.85rem var(--display);letter-spacing:.
   .staff-layout > .staff-column > section {animation:folio-rise .25s ease-out}
 }
 /* The landing page changes from a layered desktop cover to a stacked mobile cover. */
-:root {--resort-green:#455d58;--resort-dark:#19372e;--resort-cream:#faf7f2}
+:root {--resort-green:#4a596f;--resort-dark:#22324a;--resort-cream:#faf7f2}
 html body:has(.discovery) {background:var(--resort-cream);color:var(--resort-green)}
 html body:has(.discovery) main {width:100%;max-width:none;margin:0;padding-top:0}
 html body .topbar .navinner .brand .resort-wordmark {display:grid;place-content:center;gap:4px;width:auto;height:auto;background:transparent;color:inherit;font:600 22px/1 var(--body);letter-spacing:.28em;text-align:center}
 html body .topbar .brand .resort-wordmark b {display:block;font:600 8px var(--body);letter-spacing:.27em}
-html body .topbar .navinner nav.resort-nav {margin-left:auto;width:auto;display:flex;align-items:center;gap:clamp(10px,2.4vw,38px)}
-html body .topbar .resort-nav > a,html body .topbar .resort-nav > button {display:flex;align-items:center;gap:8px;background:transparent;color:inherit;font:700 .72rem var(--body);letter-spacing:.1em;text-transform:uppercase;border:0;box-shadow:none;padding:9px 2px;border-radius:0}
-html body .topbar .navinner {width:88%;max-width:none}
-html body .topbar:has(+main .discovery) {position:sticky;top:0;height:0;z-index:42;border:0;overflow:visible;background:transparent}
-html body .topbar:has(+main .discovery) .navinner {width:100%;height:160px;padding:0 6%;color:white;transition:height .28s,background .28s}
-html body .topbar:has(+main .discovery) .brand {color:inherit}
-html body .topbar.is-scrolled:has(+main .discovery) .navinner {height:64px;min-height:0;color:var(--resort-green);background:#fff}
-.resort-menu {position:fixed;inset:0;width:100%;height:100dvh;max-width:none;max-height:none;border:0;margin:0;background:var(--resort-cream);color:var(--resort-green);padding:5vh 8vw;overflow:auto}
-.resort-menu-head {display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #cccac2;padding-bottom:24px}
-.resort-menu-head button {background:transparent;border:0;color:inherit}
-.resort-menu-grid {display:grid;grid-template-columns:1fr 1fr;gap:0 5vw;margin:8vh auto;max-width:1100px}
-html body .topbar .navinner .resort-menu-grid a {display:flex;align-items:baseline;gap:1rem;padding:.25em 0;border-bottom:1px solid #d4d5cd;color:var(--resort-green);font:500 clamp(1.7rem,4vw,4rem)/1.2 var(--display);text-decoration:none}
-.resort-menu-grid small {font:500 .66rem var(--body)}
-body:has(.resort-menu[open]) {overflow:hidden}
+html body .topbar .navinner nav.resort-nav {margin-left:auto;width:auto;display:flex;align-items:center;gap:4px}
+html body .topbar .navinner {width:100%;max-width:none;box-sizing:border-box;padding-inline:6% clamp(8px,1.2vw,20px)}
+.nav-disclosure {position:relative;flex:none}
+.resort-menu-grid {position:absolute;right:0;top:calc(100% + 4px);width:min(222px,84vw);max-height:calc(100dvh - 90px);overflow:auto;background:white;border:1px solid #dbdfe7;padding:5px;box-shadow:0 5px 16px #152d5214;border-radius:5px}
+.resort-menu-grid[hidden] {display:none}
+html body .topbar .navinner .resort-menu-grid a {display:flex;align-items:center;min-height:44px;padding:8px 10px;color:#152d52;font:600 1rem/1.3 var(--body);text-decoration:none;white-space:normal}
+html body .topbar .navinner .resort-menu-grid a:is(:hover,:focus-visible,[aria-current]) {background:#eff1f4}
 .care-index h2 {font-size:clamp(2.8rem,4vw,4.5rem);margin:10px 0 18px}
 .care-index {text-align:center;padding:8vw 6%;background:#eeeee6}
-.care-index ul {display:flex;justify-content:center;flex-wrap:wrap;gap:1.4em;list-style:none;padding:1.2em 0;font:500 clamp(1.25rem,2vw,2rem) var(--display)}
+.care-index ul {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(12px,2vw,32px);max-width:1100px;margin:28px auto;padding:0;list-style:none}
+.care-index li {display:grid;justify-items:center;gap:8px;font:600 clamp(1rem,1.6vw,1.35rem)/1.3 var(--body)}
+.garment-sample {width:100%;max-width:150px;aspect-ratio:1;background-image:url('/images/garment-types.webp');background-size:300% 200%;mix-blend-mode:multiply}
+@media(max-width:720px){.care-index ul {grid-template-columns:repeat(3,minmax(0,1fr));row-gap:20px}}
 .press-study {max-width:470px;overflow:hidden}.press-study img {width:100%;display:block}
 @media(prefers-reduced-motion:no-preference) {
-  .resort-menu[open] {animation:folio-rise .65s ease-out}
+  .resort-menu-grid {transform-origin:top right;transition:opacity 150ms ease,transform 170ms cubic-bezier(.2,.7,.2,1),display 170ms allow-discrete}
+  .resort-menu-grid[hidden] {opacity:0;transform:translateY(-5px) scale(.985);pointer-events:none}
+  @starting-style {.resort-menu-grid:not([hidden]) {opacity:0;transform:translateY(-5px) scale(.985)}}
+  .nav-toggle-lines path {transition:transform 170ms ease,opacity 120ms ease}
+  .nav-action,.resort-menu-grid a {transition:background-color 150ms ease}
   .press-study img {animation:study-pan 14s ease-in-out infinite alternate}
   .spin-studio[data-playing=false] .press-study img {animation-play-state:paused}
   @keyframes study-pan {to {transform:scale(1.08)}}
 }
 @media(max-width:720px) {
-  html body .topbar:has(+main .discovery) .navinner {height:97px}
-  html body .topbar .resort-nav > a span {display:none}
-  html body .topbar .resort-nav > button.account {font-size:0}
-  .resort-menu-grid {grid-template-columns:1fr;margin:25px auto}
 }
-html body .topbar:has(+ main .discovery) .navinner {width:100%;max-width:none;margin-inline:0}
+.care-index .garment-choice {display:grid;justify-items:center;gap:10px;width:100%;padding:8px;background:transparent;color:inherit;border:0;border-bottom:2px solid transparent;border-radius:0;font:inherit;cursor:pointer}
+.care-index .garment-choice[aria-expanded=true] {border-color:var(--jinja-navy)}
+.care-index .garment-choice:focus-visible {outline:2px solid var(--jinja-navy);outline-offset:2px}
+.garment-tip {max-width:65ch;margin:0 auto 20px;line-height:1.5;text-wrap:pretty}
+@media(prefers-reduced-motion:no-preference){
+  .garment-choice .garment-sample {transition:transform 160ms ease-out}
+  .garment-choice:is(:hover,:focus-visible,[aria-expanded=true]) .garment-sample {transform:translateY(-3px)}
+}
+/* Coordinate the illustrated shirt, tote trim and quilt with the navy palette. */
+.care-index li:is(:first-child,:nth-child(4),:last-child) .garment-sample {
+  filter:grayscale(1) sepia(.65) hue-rotate(175deg) saturate(1.65);
+}
+

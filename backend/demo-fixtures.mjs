@@ -16,10 +16,8 @@ export const DEMO_PASSWORD = 'JinjaDemo123!';
 
 export async function seedDemo(pool) {
   await transaction(pool, async db => {
-    await db.query('LOCK TABLE shops, accounts, articles IN SHARE ROW EXCLUSIVE MODE');
+    await db.query('LOCK TABLE shops, accounts IN SHARE ROW EXCLUSIVE MODE');
     if ((await db.query('SELECT 1 FROM accounts LIMIT 1')).rowCount) return;
-    await db.query('INSERT INTO articles(title,body,published) VALUES ($1,$2,1)', ["Memilih layanan kiloan atau satuan", "Untuk cucian harian, bandingkan tarif per kilogram. Untuk selimut atau barang tertentu, periksa tarif per item di katalog toko. Lihat juga estimasi pengerjaannya sebelum memesan."]);
-    await db.query('INSERT INTO articles(title,body,published) VALUES ($1,$2,1)', ["Membaca estimasi setelah cucian ditimbang", "Berat saat memesan adalah perkiraan. Setelah mitra menimbang cucian, buka Pesanan saya untuk melihat berat aktual dan meninjau perubahan total."]);
     const addAccount = async (username, name, role, shopId = null) => {
       const salt = randomBytes(16).toString('hex');
       const hash = scryptSync(DEMO_PASSWORD, salt, 32).toString('hex');
@@ -33,7 +31,7 @@ export async function seedDemo(pool) {
         { id: id + '-selimut', name: 'Selimut', unit: 'pcs', price: 18000 + 500 * i, eta: '3 hari', available: true },
       ];
       const shop = { id, name, area, lat, lng, address: area + ', Surabaya',
-        hours: '08.00–19.00', active: true, photo: `/images/shop-${id}.webp`, services };
+        delivery:i===0?{area,fee:12000}:undefined, hours: '08.00–19.00', active: true, photo: `/images/shop-${id}.webp`, services };
       await db.query('INSERT INTO shops(id,doc) VALUES ($1,$2)', [id,shop]);
       await addAccount('mitra' + id, name, 'partner', id);
     }

@@ -1,5 +1,5 @@
-import {WasherCycle} from './WasherCycle';
 import {ClothesRail} from './ClothesRail';
+import {WasherCycle} from './WasherCycle';
 import {useState} from 'react';
 import {ArrowRight, MapPin, Tags, ClipboardCheck} from 'lucide-react';
 import {rupiah, type Shop} from './api';
@@ -37,11 +37,12 @@ export function OutletFeature({shops}: {shops: Shop[]}) {
         <a href="#lacak"><ClipboardCheck/>Lacak cucian</a>
       </nav>
     </section>
-    <section className="garment-band">
+    <section className="outlet-rack">
+      <ClothesRail/>
       <div><h2>Pilih toko laundrymu.</h2>
-        <p>Temukan mitra di Surabaya atau pilih layanan lewat gantungan di bawah.</p>
+        <p>Cari toko di areamu dan bandingkan tarif per kilo atau per potong.</p>
         <a className="cycle-action" href="#toko-jinja">Jelajahi toko <ArrowRight size={16}/></a>
       </div>
-      <ClothesRail/>
+
     </section></div>;
 }

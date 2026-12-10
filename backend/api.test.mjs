@@ -8,7 +8,7 @@ test('isolasi toko, foto, transaksi pesanan, penimbangan dan penyimpanan setelah
   const db = await testDatabase();
   let server, base;
   async function start() {
-    server = createApi({pool:db.connect(),demo:true});
+    server = createApi({pool:db.connect(),demo:true,gateway:{enabled:true,sandbox:true}});
     base = await server.listen({port:0,host:'127.0.0.1'}) + '/api';
   }
   const stop = () => server.close();
@@ -29,20 +29,14 @@ test('isolasi toko, foto, transaksi pesanan, penimbangan dan penyimpanan setelah
   }
   const [customer, otherCustomer, partner1, partner2, admin] = await Promise.all(
     ['pelanggan','pelanggan2','mitra1','mitra2','admin'].map(login));
-  const registered = await request('POST','/register','',{username:'uji_baru',password:'SandiLokal123!',name:'Ayu Baru'});
+  const registered = await request('POST','/register','',{username:'uji_baru',password:'Sandi Lokal Uji 123!',name:'Ayu Baru'});
   assert.equal(registered.user.role,'customer');
-  const partnerForm = {username:'mitra_baru',password:'SandiLokal123!',name:'Pemilik',store:'Toko Uji',area:'Surabaya',address:'Alamat uji',hours:'08–17',lat:-7.2,lng:112.7};
+  const partnerForm = {username:'mitra_baru',password:'Sandi Lokal Uji 123!',name:'Pemilik',store:'Toko Uji',area:'Surabaya',address:'Alamat uji',hours:'08–17',lat:-7.2,lng:112.7};
   const newPartner = await request('POST','/register-partner','',partnerForm);
   assert.equal(newPartner.user.role,'partner');
   await request('POST','/register-partner','',partnerForm,409);
   await request('PATCH','/shops/'+newPartner.user.shopId+'/active',admin,{active:false});
-  const article = {title:'Artikel uji',body:'Isi artikel',published:false};
-  await request('POST','/articles',partner1,article,403);
-  await request('POST','/articles',admin,article);
-  const drafts = await request('GET','/articles/manage',admin);
-  assert.equal((await request('GET','/articles')).some(a=>a.title===article.title),false);
-  await request('PUT','/articles/'+drafts[0].id,admin,{...article,published:true});
-  assert.equal((await request('GET','/articles'))[0].title,article.title);
+  await request('GET','/articles',admin,undefined,404);
   const shops = await request('GET','/shops');
   assert.equal(shops.length, 8);
   const [store] = shops;
@@ -69,6 +63,11 @@ test('isolasi toko, foto, transaksi pesanan, penimbangan dan penyimpanan setelah
   await request('POST','/orders',customer,{...cart,expectedTotal:1},409);
   const [order,retry] = await Promise.all([1,2].map(()=>request('POST','/orders',customer,cart)));
   assert.equal(retry.id,order.id);
+  for (const actor of [customer,partner1,otherCustomer,partner2]) {
+    const events = await request('GET','/notifications',actor);
+    assert.equal(events.some(event=>event.orderId===order.id),actor===customer || actor===partner1);
+  }
+  await request('GET','/notifications','',undefined,401);
   const detail = '/orders/' + order.id;
   assert.equal((await request('POST','/orders',customer,cart)).id, order.id);
   await request('POST','/orders',customer,{...cart,shopId:'2'},409);
@@ -80,11 +79,11 @@ test('isolasi toko, foto, transaksi pesanan, penimbangan dan penyimpanan setelah
   assert.equal((await request('GET',detail,customer)).estimatedTotal, 2.5 * item.price);
   const action = (actor, input, expected=200) => request('POST',detail+'/action',actor,input,expected);
   await action(partner1,{action:'accept'},409);
-  await action(customer,{action:'invoice',bank:'QRIS'});
+  await db.legacyInvoice(order.id,'QRIS');
   assert.equal((await action(customer,{action:'transferred'})).status,'Menunggu konfirmasi');
   await action(customer,{action:'verify-transfer'},403);
-  assert.equal((await action(partner1,{action:'verify-transfer'})).status,'Diterima');
-  await action(partner1,{action:'verify-transfer'},409);
+  assert.equal((await action(partner1,{action:'verify-transfer',reference:'ref-order'})).status,'Diterima');
+  await action(partner1,{action:'verify-transfer',reference:'ref-order'},409);
   await action(partner1,{action:'process'},409);
   assert.equal((await action(partner1,{action:'weigh',actualQuantities:{[item.id]:3}})).weightStatus, 'pending');
   await action(customer,{action:'decline',proposedTotal:3*item.price});
@@ -104,12 +103,62 @@ test('isolasi toko, foto, transaksi pesanan, penimbangan dan penyimpanan setelah
   assert.equal(newer.total, 2.5 * 9900);
   const otherAction=(actor,input,expected=200)=>request('POST','/orders/'+newer.id+'/action',actor,input,expected);
   await otherAction(partner1,{action:'process'},409);
-  await otherAction(customer,{action:'invoice',bank:'BNI'});
+  await db.legacyInvoice(newer.id,'BNI');
   await otherAction(customer,{action:'transferred'});
-  await otherAction(partner1,{action:'verify-transfer'});
+  await otherAction(partner1,{action:'verify-transfer',reference:'ref-other'});
   await otherAction(partner1,{action:'weigh',actualQuantities:{[item.id]:3}});
   await otherAction(customer,{action:'decline',proposedTotal:3*9900});
   assert.equal((await otherAction(partner1,{action:'reject',reason:'Berat tidak disetujui'})).status,'Ditolak');
+  const pickupAt=new Date(Date.now()+86400000).toISOString();
+  const pickupCart={...cart,requestId:'uji-antar-jemput',method:'pickup',address:'Jl. Uji 7',pickupAt,defaultAddress:true,pin:{lat:-7.27,lng:112.75},
+    reservation:{contact:'Ayu',phone:'08123456789'},expectedTotal:2.5*9900+12000};
+  await request('PATCH','/shops/1',partner1,{delivery:{area:'Genteng, Gubeng',fee:12000}});
+  await request('POST','/orders',customer,pickupCart,422);
+  await request('POST','/orders',customer,{...pickupCart,area:'Rungkut'},422);
+  pickupCart.area='Gubeng';
+  const pickup=await request('POST','/orders',customer,pickupCart);
+  assert.equal(pickup.delivery.area,'Gubeng');
+  await request('POST','/orders',customer,{...pickupCart,area:'Genteng'},409);
+  await request('POST','/orders',customer,{...pickupCart,pin:null},409);
+  await request('POST','/orders',customer,{...pickupCart,reservation:{...pickupCart.reservation,phone:'08123456788'}},409);
+  assert.deepEqual(await request('GET','/addresses',customer),[{address:pickupCart.address,area:'Gubeng',pin:pickupCart.pin,preferred:true}]);
+  assert.deepEqual(await request('GET','/addresses',otherCustomer),[]);
+  await request('POST','/orders/'+pickup.id+'/receipt-link',otherCustomer,{},404);
+  const link=await request('POST','/orders/'+pickup.id+'/receipt-link',customer,{});
+  const publicReceipt=await fetch(new URL(link.path,base));
+  assert.equal(publicReceipt.status,200);
+  const html=await publicReceipt.text();
+  assert.ok(html.includes(pickup.id)&&!html.includes(pickupCart.address)&&!html.includes(pickupCart.reservation.phone));
+  const dispatch=(actor,input,status=200)=>request('POST','/orders/'+pickup.id+'/action',actor,input,status);
+  assert.equal(pickup.status,'Menunggu jadwal');
+  await dispatch(customer,{action:'invoice',bank:'BNI'},409);
+  await request('PATCH','/shops/1',partner1,{delivery:null});
+  await request('POST','/orders',customer,{...pickupCart,requestId:'layanan-nonaktif'},409);
+  await dispatch(partner1,{action:'confirm-pickup',courier:'Rina',scheduledAt:pickupAt});
+  assert.equal((await request('POST','/orders',customer,pickupCart)).id,pickup.id);
+  assert.equal((await db.legacyInvoice(pickup.id,'BNI')).payment.amount,pickupCart.expectedTotal);
+  await dispatch(customer,{action:'transferred'});
+  assert.equal((await dispatch(partner1,{action:'verify-transfer',reference:'ref-pickup'})).status,'Siap dijemput');
+  await dispatch(partner1,{action:'weigh',actualQuantities:{[item.id]:3}},409);
+  await dispatch(partner1,{action:'pickup-dispatch'});
+  await dispatch(partner1,{action:'pickup-received'});
+  const weighed=await dispatch(partner1,{action:'weigh',actualQuantities:{[item.id]:3}});
+  assert.equal(weighed.proposedTotal,3*9900+12000);
+  assert.ok(!weighed.balance);
+  await dispatch(partner1,{action:'process'},409);
+  const approved=await dispatch(customer,{action:'approve',proposedTotal:weighed.proposedTotal});
+  assert.equal(approved.balance.amount,4950);
+  await dispatch(partner1,{action:'record-settlement',amount:4950,note:'Uji selisih'});
+  await dispatch(partner1,{action:'process'});
+  assert.equal((await dispatch(partner1,{action:'finish'})).status,'Siap diantar');
+  await dispatch(partner1,{action:'handover'},409);
+  await dispatch(partner1,{action:'schedule-return',courier:'Dimas',scheduledAt:pickupAt});
+  await dispatch(partner1,{action:'return-dispatch'});
+  await dispatch(partner1,{action:'handover'});
+  const delivered=await request('GET','/orders/'+pickup.id,customer);
+  assert.equal(delivered.status,'Sudah diserahkan');
+  assert.equal(delivered.delivery.returnCourier,'Dimas');
+  assert.equal(delivered.delivery.fee,12000);
   await request('PATCH','/shops/1/active',admin,{active:false});
   assert.equal((await request('GET','/shops')).length,7);
   await request('GET','/shops/1','',undefined,404);
@@ -119,9 +168,9 @@ test('isolasi toko, foto, transaksi pesanan, penimbangan dan penyimpanan setelah
   assert.equal((await request('GET',detail,customer)).status,'Sudah diserahkan');
   assert.equal((await request('GET','/shops/1',partner1)).active,false);
   const account = {bank:'BNI',number:'1234567890',holder:'Pemilik'};
-  await request('PATCH','/shops/1',partner1,{account,qris:'https://example.com/merchant'});
-  await request('PATCH','/shops/1',partner1,{account});
-  await request('PATCH','/shops/1',partner1,{qris:'https://example.com/new',photo:'invalid'},422);
+  await request('PATCH','/shops/1',partner1,{currentPassword:DEMO_PASSWORD,account,qris:'https://example.com/merchant'});
+  await request('PATCH','/shops/1',partner1,{currentPassword:DEMO_PASSWORD,account});
+  await request('PATCH','/shops/1',partner1,{currentPassword:DEMO_PASSWORD,qris:'https://example.com/new',photo:'invalid'},422);
   await request('GET','/activity',customer,undefined,403);
   await request('GET','/activity',partner1,undefined,403);
   await request('GET','/activity','',undefined,401);

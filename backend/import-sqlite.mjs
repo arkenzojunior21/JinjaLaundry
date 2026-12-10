@@ -8,7 +8,6 @@ const tables = {
   accounts: ['id','username','name','role','shop_id','salt','hash'],
   sessions: ['digest','account_id','expires'],
   orders: ['id','shop_id','customer_id','request_id','doc'],
-  articles: ['id','title','body','published']
 };
 
 if (!process.argv[2]) throw new Error('Berikan path file SQLite sumber.');
@@ -18,7 +17,7 @@ try {
   source.exec('BEGIN');
   await migrate(pool);
   await transaction(pool, async client => {
-    await client.query('LOCK TABLE shops, photos, accounts, sessions, orders, articles IN ACCESS EXCLUSIVE MODE');
+    await client.query('LOCK TABLE shops, photos, accounts, sessions, orders IN ACCESS EXCLUSIVE MODE');
     for (const [table, columns] of Object.entries(tables)) {
       if ((await client.query('SELECT 1 FROM '+table+' LIMIT 1')).rowCount)
         throw new Error('Impor memerlukan database tujuan kosong.');
@@ -36,7 +35,6 @@ try {
       }
       console.log(table, count);
     }
-    await client.query("SELECT setval(pg_get_serial_sequence('articles','id'), COALESCE(MAX(id),1), MAX(id) IS NOT NULL) FROM articles");
   });
   console.log('Impor dan verifikasi isi selesai.');
 } finally {

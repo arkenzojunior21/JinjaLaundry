@@ -1,0 +1,66 @@
+.mobile-work-menu,.resort-nav .nav-book-short {display:none}
+
+@media (max-width:800px) {
+  html body header.topbar .navinner {padding-inline:16px 8px}
+  .topbar .brand {min-height:44px;display:inline-flex;align-items:center}
+  .resort-menu-grid {max-height:calc(100dvh - 80px);overflow-y:auto;overscroll-behavior:contain}
+  .resort-menu-grid a {min-height:44px}
+  html body main :is(input:not([type=checkbox],[type=radio],[type=range]),textarea,select) {font-size:16px;min-height:44px}
+  html body .locate,html body .rate-controls button,.auth-page summary,.booking-actions button,.booking-extras summary {min-height:44px}
+  .auth-page summary {align-content:center}
+  .login-page .account-intro > a,.booking-back {display:inline-flex;align-items:center;min-height:44px}
+  .jinja-footer nav a {display:flex;align-items:center;min-height:44px}
+  .booking-steps {scroll-margin-top:76px}
+  .booking-dialog .booking-steps {scroll-margin-top:12px}
+  .booking-dialog {max-width:calc(100vw - 16px);max-height:calc(100dvh - 20px);overscroll-behavior:contain}
+  .booking-form .handoff-choices {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .handoff-choices button {min-height:48px;line-height:1.25;text-wrap:balance}
+  .booking-form .booking-actions .jp-button {flex:1}
+  .booking-form .delivery-hint {line-height:1.45}
+  .rate-controls fieldset div {flex-wrap:wrap}
+  .staff .staff-column {min-width:0}
+  html body .staff .staff-layout > .staff-nav {display:block;background:white;padding:4px;overflow:visible}
+  .staff-layout > .staff-nav button {display:none}
+  html body .staff .staff-nav .mobile-work-menu {display:block;width:100%;color:#152d52;border:0;border-left:3px solid #152d52;border-radius:0;background:white;font-weight:700}
+  .staff .staff-layout > .staff-column {scroll-margin-top:128px}
+}
+
+@media (max-width:480px) {
+  .resort-nav .nav-action span.nav-book-short {display:inline}
+  html body .topbar .resort-nav a[href="#reservasi"] {background:#152d52;color:#fff}
+  html body .topbar .navinner nav.resort-nav {gap:1px;flex-wrap:nowrap}
+  #toko-jinja .store-filters {flex-wrap:nowrap}
+  #toko-jinja .store-filters button {flex:1;padding-inline:4px;min-height:44px}
+  .fold-intro .fold-question {grid-column:1/-1}
+  .fold-intro .laundry-pile {justify-self:center;width:min(70%,180px)}
+  #toko-jinja .cards {grid-template-columns:minmax(0,1fr);gap:0}
+  #toko-jinja button.shopcard {display:grid;grid-template-columns:clamp(78px,24vw,110px) minmax(0,1fr);grid-template-rows:auto 1fr;column-gap:14px;padding:16px 0;border:0;border-top:1px solid #cad3de;text-align:left}
+  #toko-jinja .shopphoto {grid-row:1 / span 2;grid-column:1;align-self:stretch;aspect-ratio:auto;min-height:108px}
+  #toko-jinja .shopphoto img {height:100%;width:100%;object-fit:cover}
+  #toko-jinja .shopcard .shop-area {grid-column:2;position:static;transform:none;align-self:start;justify-self:start;background:none;color:#495c72;padding:0;margin:0;font-size:.72rem}
+  #toko-jinja .shopbody {grid-column:2;padding:4px 0 0;min-width:0}
+  #toko-jinja .shopbody h3 {font-size:1.18rem;line-height:1.2;margin:0}
+  #toko-jinja .shop-facts {gap:6px;flex-wrap:wrap;margin:5px 0}
+  #toko-jinja .shopbody .cardbottom {border:0;margin-top:auto;padding:5px 0 0}
+  .booking-form .booking-steps {gap:3px;font-size:.78rem}
+  .booking-form .booking-steps li {align-items:flex-start}
+  .receipt-actions,.staff-actions {flex-wrap:wrap}
+}
+
+@media (max-width:365px) {
+  html body header.topbar .navinner {padding-inline:8px 4px;gap:2px}
+  html body .topbar .navinner .brand .resort-wordmark {font-size:18px;letter-spacing:.18em}
+}
+@media (max-width:800px) {
+  main :is(#layanan,#harga,#reservasi,#lacak,#kemitraan,#ketentuan,#faq) {scroll-margin-top:68px}
+}
+
+.order-bell {position:relative}
+.order-bell button {position:relative;min-width:40px;min-height:44px}
+.order-bell button i {position:absolute;top:7px;right:6px;width:9px;height:9px;border-radius:100%;background:#b23a2a;border:1px solid white}
+.order-notices {position:absolute;z-index:5;right:0;top:100%;width:min(350px,94vw);max-height:65vh;overflow:auto;padding:18px;background:white;color:#18283a;border:1px solid #bbc5cf;border-radius:8px;box-shadow:0 8px 24px #18283a18;white-space:normal}
+.order-notices ul {padding:0;list-style:none;margin:8px 0 0}
+.order-notices li {border-top:1px solid #dae0e5}
+html body .topbar .order-notices li a {display:block;padding:10px 0;white-space:normal;overflow-wrap:anywhere}
+.order-notices small {display:block;margin-top:3px;font-weight:400}
+@media(max-width:600px){.order-notices{position:fixed;right:8px;top:var(--nav-height,64px);box-sizing:border-box}}
