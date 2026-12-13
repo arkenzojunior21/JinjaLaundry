@@ -1,6 +1,7 @@
 import {randomBytes,scryptSync} from 'node:crypto';
 import {transaction} from './postgres.mjs';
 // Names, addresses, coordinates and rates are illustrative demo fixtures.
+// Daftar contoh membentuk katalog awal untuk latihan dan pengujian.
 const stores = [
   ['Bening Laundry', 'Gubeng', -7.2783, 112.7525, 7000],
   ['Lipat Rapi', 'Tegalsari', -7.2733, 112.7369, 6500],
@@ -17,6 +18,7 @@ export const DEMO_PASSWORD = 'JinjaDemo123!';
 export async function seedDemo(pool) {
   await transaction(pool, async db => {
     await db.query('LOCK TABLE shops, accounts IN SHARE ROW EXCLUSIVE MODE');
+    // Periksa isi database sebelum menambah data agar inisialisasi tidak menghasilkan toko ganda.
     if ((await db.query('SELECT 1 FROM accounts LIMIT 1')).rowCount) return;
     const addAccount = async (username, name, role, shopId = null) => {
       const salt = randomBytes(16).toString('hex');

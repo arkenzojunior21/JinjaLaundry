@@ -1,8 +1,10 @@
 import {spawn} from 'node:child_process';
 import {createServer} from 'vite';
 
+// Mulai backend sebagai proses terpisah agar pengembangan frontend dan API bisa dijalankan bersama.
 const api = spawn(process.execPath,['--env-file-if-exists=.env','backend/index.ts'],{stdio:'inherit'});
 const web = await createServer({configFile:'frontend/vite.config.mjs'});
+// Saat pengembangan dihentikan, hentikan juga proses pendamping agar port dapat dipakai kembali.
 async function stop() {
   api.kill();
   await web.close();

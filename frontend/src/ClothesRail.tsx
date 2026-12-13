@@ -1,7 +1,7 @@
 import {motionPaused} from './motion';
 import {useRef} from 'react';
 
-const links = [['Layanan','layanan'], ['Harga','harga'], ['Pesan Laundry','reservasi'], ['Lacak cucian','lacak']];
+// Urutan data di sini menentukan posisi pakaian pada gantungan.
 const clothes = ['Kemeja denim', 'Blus putih', 'Kaus garis', 'Kemeja merah'];
 
 function moveHanger(button: HTMLButtonElement, distance: number) {
@@ -10,6 +10,7 @@ function moveHanger(button: HTMLButtonElement, distance: number) {
   button.style.setProperty('--tilt', -offset / 6 + 'deg');
 }
 
+// Ikuti posisi awal pointer, pergeseran, lalu akhir sentuhan untuk membedakan ketukan dan gerakan seret.
 export function ClothesRail() {
   const drag = useRef<{button: HTMLButtonElement; start: number; pointer: number} | null>(null);
   return <figure className="clothes-rail">
@@ -33,7 +34,7 @@ export function ClothesRail() {
             event.currentTarget.querySelector('img')?.animate([{rotate:'0deg'},{rotate:'7deg'},{rotate:'-4deg'},{rotate:'0deg'}],{duration:620,easing:'ease-out'});
         }}>
         <span className="hanger-pivot"><img src={'/images/hanger-'+i+'.webp'} alt="" loading="lazy" draggable="false"/></span>
-      </button><a href={'#'+links[i][1]}>{links[i][0]}</a></div>)}
+      </button></div>)}
     </div>
     <figcaption>Geser atau ketuk gantungan baju.</figcaption>
   </figure>;

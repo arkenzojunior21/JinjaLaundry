@@ -1,6 +1,7 @@
 import {randomBytes,createHash} from 'node:crypto';
 import {connect,migrate,transaction} from './postgres.mjs';
 
+// Perintah pemulihan akun dijalankan dari terminal. Identitas tujuan diperoleh dari lingkungan proses.
 const username=process.argv[2]?.trim().toLowerCase();
 if (!username) throw new Error('Berikan nama pengguna yang telah diverifikasi oleh operator.');
 const pool=connect();
@@ -8,6 +9,7 @@ try {
   await migrate(pool);
   const token=randomBytes(32).toString('hex');
   const digest=createHash('sha256').update(token).digest('hex');
+  // Satukan perubahan yang saling bergantung agar kegagalan tidak meninggalkan akun dalam keadaan setengah diperbarui.
   await transaction(pool,async db=>{
     const {rows}=await db.query('SELECT id FROM accounts WHERE username=$1 FOR UPDATE',[username]);
     if (!rows.length) throw new Error('Akun tidak ditemukan.');

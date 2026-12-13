@@ -2,6 +2,7 @@ import {spawnSync} from 'node:child_process';
 import {randomBytes} from 'node:crypto';
 import {connect} from './postgres.mjs';
 
+// Pilih berkas cadangan yang akan diuji. Keberadaan berkas saja belum membuktikan data bisa dibaca kembali.
 const dump=process.argv[2];
 if(!dump)throw new Error('Berikan file dump yang akan diperiksa.');
 const source=connect();
@@ -19,6 +20,7 @@ try{
   url.pathname='/'+name;
   const restored=connect({connectionString:url.href});
   try{
+    // Periksa tabel hasil pemulihan untuk memastikan cadangan dapat digunakan.
     const {rows}=await restored.query("SELECT current_schema() AS name,(SELECT count(*) FROM accounts) AS accounts,(SELECT count(*) FROM orders) AS orders,(SELECT count(*) FROM shops) AS shops");
     if(rows[0].name!==schema)throw new Error('Skema pemulihan tidak sesuai.');
     console.log('Pemulihan terverifikasi.',rows[0]);

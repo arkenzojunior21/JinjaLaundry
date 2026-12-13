@@ -14,7 +14,7 @@ MVP berhasil dalam uji demo apabila pelanggan dapat menjelaskan **toko yang dipi
 - **Wilayah awal.** Demo menggunakan delapan akun Mitra Laundry yang mewakili delapan toko berbeda di Surabaya. Setiap toko memerlukan nama, area, koordinat, foto, dan sedikitnya satu penawaran agar alur pencarian bisa diuji. Nama serta lokasi contoh perlu ditandai sebagai data demo.
 - **Penemuan toko.** Pelanggan dapat menemukan toko pada peta dan membuka detailnya. Foto yang diganti oleh mitra harus tampil pada sisi pelanggan.
 - **Tiga peran.** Pelanggan mencari dan memesan, Mitra Laundry mengelola toko sendiri, dan Super Admin mengelola platform serta seluruh mitra.
-- **Pengalaman mitra.** Tampilan nyaman digunakan melalui ponsel, dengan bahasa yang akrab dan gaya visual hangat seperti referensi Chingu.
+- **Pengalaman mitra.** Tampilan nyaman digunakan melalui ponsel, dengan bahasa yang akrab dan gaya visual hangat.
 
 ## Ruang lingkup fungsional yang diusulkan
 
@@ -43,9 +43,9 @@ MVP berhasil dalam uji demo apabila pelanggan dapat menjelaskan **toko yang dipi
 
 Pada layar pelanggan, urutan informasi dimulai dari **toko → layanan → harga dan satuan → pesan**. Pada ponsel, usulannya adalah pilihan **Daftar / Peta** yang mempertahankan filter. Jika peta gagal dimuat, daftar toko dan pencarian area tetap bisa digunakan.
 
-Pada beranda mitra, prioritaskan pesanan yang perlu ditangani. Gunakan kartu dengan tindakan seperti **Terima pesanan** atau **Tandai selesai**. Judul membulat, aksen teal–aqua, dan tombol utama kuning mengikuti arah visual REA. Riwayat dapat memakai daftar yang lebih padat. Gunakan bukti lima ukuran layar untuk memeriksa keterbacaan nama toko, harga, dan tombol. [Referensi responsif](../rea-reference/chingu-laundry/RESPONSIVE_SPECIFICATION.md)
+Pada beranda mitra, prioritaskan pesanan yang perlu ditangani. Gunakan kartu dengan tindakan seperti **Terima pesanan** atau **Tandai selesai**. Judul membulat, aksen teal–aqua, dan tombol utama kuning. Riwayat dapat memakai daftar yang lebih padat. Gunakan bukti lima ukuran layar untuk memeriksa keterbacaan nama toko, harga, dan tombol.
 
-Pola kiloan/satuan, validasi keranjang kosong, dan pratinjau pesanan memiliki bukti pada situs referensi. Akun mitra, katalog per toko, dan aturan kepemilikan pesanan berasal dari kebutuhan marketplace JINJA LAUNDRY. Handoff WhatsApp pada referensi hanya teramati sampai tombol pengiriman. [Peta reservasi REA](../rea-reference/chingu-laundry/interaction-maps/reservation.md)
+Pelanggan dapat memilih kiloan atau satuan, memeriksa keranjang dan meninjau pesanan. Setiap toko memiliki katalog sendiri dan hanya dapat memproses pesanannya.
 
 ## Kriteria penerimaan MVP
 

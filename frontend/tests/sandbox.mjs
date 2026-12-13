@@ -1,5 +1,6 @@
 import {midtrans} from '../../backend/midtrans.mjs';
 
+// Simpan transaksi sementara untuk meniru balasan layanan pembayaran selama pengujian.
 const transactions=new Map();
 export const gateway=midtrans('test-only',false,async (url,options)=>{
   let entry;
@@ -13,6 +14,7 @@ export const gateway=midtrans('test-only',false,async (url,options)=>{
   return Response.json(entry?{...entry,status_code:'200'}:{status_code:'404'});
 });
 
+// Gunakan konteks browser ponsel agar pemindaian tidak bergantung pada sesi komputer.
 export async function sandboxOnPhone(context){
   // Playwright does not intercept the second request of an HTTP redirect chain.
   // Check the real response, then start a fresh navigation to the mocked provider.

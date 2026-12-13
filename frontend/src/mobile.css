@@ -1,3 +1,4 @@
+/* Penyesuaian layar kecil. Pada ukuran yang tumpang tindih, periksa kekhususan selector dan urutan aturan. */
 .mobile-work-menu,.resort-nav .nav-book-short {display:none}
 
 @media (max-width:800px) {
@@ -35,7 +36,7 @@
   .fold-intro .laundry-pile {justify-self:center;width:min(70%,180px)}
   #toko-jinja .cards {grid-template-columns:minmax(0,1fr);gap:0}
   #toko-jinja button.shopcard {display:grid;grid-template-columns:clamp(78px,24vw,110px) minmax(0,1fr);grid-template-rows:auto 1fr;column-gap:14px;padding:16px 0;border:0;border-top:1px solid #cad3de;text-align:left}
-  #toko-jinja .shopphoto {grid-row:1 / span 2;grid-column:1;align-self:stretch;aspect-ratio:auto;min-height:108px}
+  #toko-jinja .shopphoto {grid-row:1 / span 2;grid-column:1;align-self:start;aspect-ratio:4/5;min-height:0;height:auto}
   #toko-jinja .shopphoto img {height:100%;width:100%;object-fit:cover}
   #toko-jinja .shopcard .shop-area {grid-column:2;position:static;transform:none;align-self:start;justify-self:start;background:none;color:#495c72;padding:0;margin:0;font-size:.72rem}
   #toko-jinja .shopbody {grid-column:2;padding:4px 0 0;min-width:0}
@@ -58,9 +59,131 @@
 .order-bell {position:relative}
 .order-bell button {position:relative;min-width:40px;min-height:44px}
 .order-bell button i {position:absolute;top:7px;right:6px;width:9px;height:9px;border-radius:100%;background:#b23a2a;border:1px solid white}
+html body .topbar .order-bell button[data-unread="true"] {color:#b23a2a}
 .order-notices {position:absolute;z-index:5;right:0;top:100%;width:min(350px,94vw);max-height:65vh;overflow:auto;padding:18px;background:white;color:#18283a;border:1px solid #bbc5cf;border-radius:8px;box-shadow:0 8px 24px #18283a18;white-space:normal}
 .order-notices ul {padding:0;list-style:none;margin:8px 0 0}
 .order-notices li {border-top:1px solid #dae0e5}
 html body .topbar .order-notices li a {display:block;padding:10px 0;white-space:normal;overflow-wrap:anywhere}
+html body .topbar .order-notices li a[data-unread="true"] {color:#0755b8;font-weight:700}
+html body .topbar .order-notices li a[data-unread="false"] {color:#53637a;font-weight:400}
+.notice-unread-label {font-size:.75rem;font-weight:600}
 .order-notices small {display:block;margin-top:3px;font-weight:400}
+.completion-confirm {margin:18px 0;padding:16px;background:#eef4fb;border:1px solid #c5d5e9;border-radius:8px}
+.completion-confirm p {margin:0 0 12px}
+.customer-review {margin-top:18px;border-top:1px solid #dae0e5;padding-top:14px;text-align:center}
+.review-stars {min-width:0;border:0;padding:0;margin:0}
+.review-stars legend {font-weight:650;margin:0 auto 4px}
+.customer-review .review-stars label {position:relative;display:inline-grid;place-items:center;width:44px;height:44px;cursor:pointer}
+.review-stars input {position:absolute;inset:0;opacity:0;cursor:pointer;margin:0}
+.review-stars span {color:#687586;font-size:2rem;line-height:1}
+.review-stars span[data-filled=true] {color:#a65e00}
+.review-stars input:focus-visible + span {outline:2px solid #194e8a;outline-offset:3px}
+.reviews > .review-track {display:flex;gap:16px;min-width:0;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:10px}
+.review-track blockquote {flex:0 0 min(84%,340px);scroll-snap-align:start;overflow-wrap:anywhere}
+.reviews:has(.review-track),.explore-sections {min-width:0}
+.review-controls {display:flex;justify-content:center;gap:12px;margin:12px 0}
+.review-controls button {min-width:44px;min-height:44px}
+.customer-review form {display:grid;gap:14px;max-width:480px;margin:16px auto 0}
+.customer-review label {display:grid;gap:6px;font-weight:600}
+.customer-review :is(select,textarea) {width:100%;padding:10px 12px;border:1px solid #a9b8c9;border-radius:5px;background:white;font:inherit}
+.customer-review textarea {min-height:100px;resize:vertical}
+.customer-review button {justify-self:center}
 @media(max-width:600px){.order-notices{position:fixed;right:8px;top:var(--nav-height,64px);box-sizing:border-box}}
+
+.jinja-logo {display:block;width:clamp(94px,10vw,128px);height:auto;object-fit:contain}
+.topbar .brand img.jinja-logo {width:clamp(86px,10vw,128px);height:auto}
+.footer-brand .jinja-logo {width:144px;filter:brightness(0) invert(1)}
+.invoice-issuer .jinja-logo {width:86px;margin:4px 0 0 auto}
+.work-priorities:has(>button:only-child) {grid-template-columns:1fr}
+.work-priorities:has(>button:nth-child(2):last-child) {grid-template-columns:repeat(2,minmax(0,1fr))}
+
+/* Konten khusus HP disembunyikan secara default lalu ditampilkan pada breakpoint berikutnya. */
+.mobile-discovery,.about-toggle,.directory-pages button svg,.booking-expand svg {display:none}
+@media(max-width:700px){
+  html body .topbar .navinner .brand img.jinja-logo {width:clamp(76px,23vw,106px);height:auto}
+  html body header.topbar .navinner {padding-inline:12px 6px;gap:0}
+  html body .topbar .navinner nav.resort-nav {padding:0;gap:0;flex-wrap:nowrap}
+  html body .topbar .resort-nav .nav-action {padding-inline:9px}
+  .front-shortcuts {gap:0}
+  html body .topbar .resort-menu-grid .menu-logout {display:flex;align-items:center;gap:9px;width:100%;padding:8px 10px;min-height:44px;border:0;background:white;color:#152d52;font:600 1rem/1.3 var(--body)}
+  html body .topbar .resort-menu-grid .menu-logout:is(:hover,:focus-visible) {background:#edf2f8}
+  .resort-nav .nav-action span {display:none}
+  .resort-nav .nav-action span.nav-book-short {display:inline}
+  html body .topbar .resort-nav a.nav-action[href="#reservasi"] {background:#152d52;color:white;border-radius:7px}
+  html body .topbar .resort-nav a.nav-action[href="#reservasi"]:is(:hover,:focus-visible,[aria-current]) {background:#124b90;color:white}
+  .cycle-cover {padding:24px 12px 30px}
+  .cycle-cover .washer-cycle {width:100%}
+  html body .cycle-cover h1 {font-size:clamp(1.8rem,8.4vw,2.65rem);line-height:1.1;margin:18px 0 8px}
+  .mobile-discovery {display:block}
+  .mobile-discovery p {font-size:.96rem;margin:0 0 18px;color:#465b73}
+  .mobile-discovery a {display:inline-flex;align-items:center;justify-content:center;gap:16px;background:#152d52;color:white;min-height:48px;padding:10px 24px;font-weight:700;text-decoration:none;border-radius:7px}
+  .jinja-about {padding:12px 20px 26px;gap:20px}
+  .about-copy>p {margin-bottom:2px}
+  .about-toggle {display:inline-flex;gap:8px;align-items:center;min-height:44px;background:none;border:0;padding:0;color:#214e86;font-size:.94rem;font-weight:650}
+  .about-toggle span {font-size:1.2rem}
+  #about-more:not(.expanded) {display:none}
+  .about-copy .about-estimate {display:flex;width:fit-content;border-top:1px solid #cdd6df;margin-top:6px;padding-top:8px}
+  .fold-story .fold-intro {padding-block:24px;gap:10px}
+  .fold-intro .laundry-pile {max-width:170px}
+  .fold-estimate input[type=range] {min-height:44px;margin-block:0}
+  html body main :is(.fold-intro .fold-question,.jinja-about,.outlet-rack,.laundry-unit-guide,.garment-band,.booking-workspace .booking-mast,.jp-tracking,.payment-inner,.customer-faq,.reviews) h2,
+  html body #toko-jinja .sectionhead h2 {font:750 clamp(1.55rem,7vw,2rem)/1.14 var(--body);letter-spacing:-.04em;text-transform:none;text-align:left}
+  #toko-jinja .sectionhead {align-items:center;justify-content:space-between;gap:10px;margin:0;padding:18px 0;border-top:0}
+  #toko-jinja .sectionhead p {font-size:.9rem;margin:5px 0 0}
+  #toko-jinja .switch {border-radius:7px;overflow:hidden}
+  #toko-jinja .switch button {padding-inline:12px;min-height:44px;font-size:.88rem}
+  #toko-jinja .directory-search {border:0;padding:0;gap:0}
+  #toko-jinja .search {width:100%;border-radius:7px;border-color:#a6b5c8}
+  #toko-jinja .store-filters {margin-bottom:14px}
+  #toko-jinja .store-filters button {font-size:.94rem;min-height:44px;padding:8px 4px;flex:1}
+  #toko-jinja .filter-extra,.directory-pages button span {display:none}
+  .directory-pages button svg {display:block;width:18px;height:18px}
+  .directory-pages button {display:grid;place-items:center;padding:0 8px;border-radius:8px}
+  .directory-method {display:grid;gap:6px;margin:12px 0 18px}
+  .directory-method select {width:100%;border-radius:7px}
+  #toko-jinja .shopbody h3 {overflow-wrap:anywhere}
+  #toko-jinja .shopcard .shopphoto {border-radius:6px;overflow:hidden}
+  #toko-jinja .shopbody .cardbottom {gap:6px;flex-wrap:wrap}
+  .booking-mast button.booking-expand {display:grid;place-items:center;width:44px;min-width:44px;padding:0}
+  .booking-expand svg {display:block}
+  .booking-expand span {display:none}
+  .booking-form .booking-steps li {flex-direction:column;align-items:center;gap:6px;text-align:center;font-size:.82rem;line-height:1.3}
+  .booking-form .booking-steps li span {width:24px;height:24px}
+  html body #reservasi .booking-sheet {padding:14px}
+  .booking-form .handoff-choices button {padding:10px 6px;min-height:54px;font-size:.94rem}
+  html body main .explore-sections .jp-tracking h2 {text-align:center;margin-block:8px}
+  .jp-tracking .jp-button {min-height:46px}
+  .payment-methods>div {grid-template-columns:100px minmax(0,1fr);gap:12px}
+  .payment-methods dd {gap:10px}
+  .payment-methods dd img {width:clamp(52px,15vw,68px);max-width:100%}
+  .payment-methods dd:has(img:nth-child(3)) {display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+  html body .explore-sections .reviews .review-track blockquote {min-height:0;margin:0;padding:18px}
+  html body footer.jinja-footer {grid-template-columns:1fr 1fr;padding:36px 20px 24px;gap:24px 16px}
+  footer.jinja-footer>div,footer.jinja-footer>small {grid-column:1/-1;width:100%;max-width:none}
+  footer.jinja-footer p {margin:14px 0 0;line-height:1.6}
+  footer.jinja-footer nav {gap:0;min-width:0}
+  footer.jinja-footer nav strong {margin-bottom:6px}
+  footer.jinja-footer nav a {font-size:.9rem;line-height:1.35}
+}
+/* Saat lonceng muncul, sisakan ruang untuk ikon dengan menyembunyikan tulisan Pesan. */
+@media(max-width:420px){
+  .resort-nav:has(.order-bell) .nav-action span.nav-book-short {display:none}
+  .resort-nav:has(.order-bell) .nav-action .nav-book-long {display:none}
+}
+@media(max-width:360px){
+  html body header.topbar .navinner {padding-inline:8px 4px}
+  html body .topbar .resort-nav .nav-action {min-width:39px;padding-inline:6px}
+  html body .topbar .navinner:has(.order-bell) .brand img.jinja-logo {width:68px}
+  #toko-jinja .switch button {padding-inline:8px}
+  .booking-form .handoff-choices {grid-template-columns:1fr}
+  .booking-form .handoff-choices button {min-height:44px}
+  .payment-methods>div {grid-template-columns:1fr;gap:4px}
+}
+
+/* Pada lebar terkecil, tombol Pesan tetap bisa diakses melalui ikon dan nama aksesibel. */
+@media(max-width:340px){
+  .resort-nav .nav-action span.nav-book-short {display:none}
+}
+@media(min-width:701px) and (max-width:840px){
+  html body .topbar .resort-nav .nav-action {padding-inline:5px}
+}

@@ -1,3 +1,4 @@
+/* Tampilan pencarian dan daftar toko. Lebar kolom menentukan ruang untuk foto, nama toko, dan tarif. */
 /* The customer storefront uses laundry-label shapes and a constructed washer illustration. */
 .discovery{--outline:#193560;--aqua:#c7d5ea;--marigold:#ffdc65;--lavender:#cabaf5}
 .discovery h1,.discovery h2,.discovery h3,.discovery .service-options strong{font-family:"Baloo 2 Variable",system-ui,sans-serif;font-weight:800;letter-spacing:-.035em}
@@ -54,3 +55,11 @@ main:has(.discovery){width:100%;padding-top:0}
 .map-user-label { color:#16499b; font-weight:bold; }
 .jp .jp-partner button { background:#fff; color:#423050; border:2px solid #423050; border-radius:999px; font-weight:700; }
 .jp .jp-partner button:hover { background:#f4ebff; }
+
+.directory-method {display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin:12px 0 20px;font-size:.92rem;font-weight:600}
+.directory-method select {max-width:100%;min-height:44px;padding:6px 12px;background:white;border:1px solid #a9b8c9;border-radius:4px}
+.directory-method-info {display:block;margin:6px 0;color:#203e60;font-weight:600}
+
+.directory-pages {display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:6px;margin:24px auto 0}
+.directory-pages button {min-width:44px;min-height:44px}
+.directory-pages button[aria-current=page] {background:#152d52;color:white}

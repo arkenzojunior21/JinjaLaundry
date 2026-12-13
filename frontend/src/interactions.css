@@ -1,0 +1,65 @@
+/* Transisi akibat interaksi pengguna. Uji fokus keyboard dan sentuhan selain gerakan mouse. */
+#toko-jinja .cards {scroll-margin-top:82px;overflow-anchor:none}
+#toko-jinja .cards:focus {outline:none}
+#toko-jinja .cards:focus-visible .shopcard:first-child {border-color:var(--directory-blue)}
+@media(min-width:760px){
+  #toko-jinja .shopcard:only-child:has(.shopphoto) {
+    grid-column:1/-1;justify-self:center;width:min(100%,820px);
+    display:grid;grid-template-columns:1fr 1fr;column-gap:28px;align-items:center;border:0
+  }
+  #toko-jinja .shopcard:only-child .shopphoto {grid-area:1/1;aspect-ratio:1.6}
+  #toko-jinja .shopcard:only-child .shopphoto + .shop-area {
+    grid-area:1/1;align-self:end;justify-self:start;transform:none;margin:0
+  }
+  #toko-jinja .shopcard:only-child:has(.shopphoto) .shopbody {grid-area:1/2;padding:0}
+}
+.rating-gold,.review-stars span[data-filled=true] {color:#f7ba0b;letter-spacing:.07em}
+.rating-gold span {color:#788596}
+.reviews > .review-track {scrollbar-width:none;padding-bottom:0}
+.review-track::-webkit-scrollbar {display:none}
+.review-track blockquote {flex-basis:calc((100% - 32px)/3);min-width:0}
+.reviews blockquote .review-meta {margin-top:auto;padding-top:1rem;color:#506078;line-height:1.35}
+.review-meta a {color:#193f75;text-underline-offset:3px}
+.review-controls button {border-radius:50%;padding:0;width:44px;height:44px;font-size:1.2rem}
+@media(max-width:950px){.review-track blockquote {flex-basis:calc((100% - 16px)/2)}}
+@media(max-width:640px){.review-track blockquote {flex-basis:100%}}
+html body .explore-sections #faq {
+  display:grid;grid-template-columns:1fr 1.7fr;gap:clamp(24px,5vw,80px);
+  background:white;align-items:start
+}
+#faq h2 {text-align:left;max-width:11ch;margin:0}
+html body #faq details {
+  max-width:none;margin:0;background:none;border:none;border-bottom:1px solid #cdd6e0;
+  padding:0;border-radius:0
+}
+#faq details:first-child {border-top:1px solid #cdd6e0}
+#faq summary {align-items:center;gap:16px;padding:20px 0;font:650 1.05rem/1.45 var(--body);text-align:left}
+#faq summary::after {content:'+';font:400 1.55rem/1 var(--body);color:#255497}
+#faq details[open] summary::after {transform:rotate(45deg)}
+#faq summary:hover,#faq details[open] summary {color:#205592}
+#faq details p {margin:0;padding:0 1.6rem 1.3rem 0;color:#435670;line-height:1.65;text-align:left;max-width:65ch}
+@media(max-width:760px){
+  html body .explore-sections #faq {grid-template-columns:1fr}
+  #faq h2 {max-width:none}
+}
+@media(prefers-reduced-motion:no-preference){
+  .booking-form :is(.booking-columns,.order-review,.booking-fields,.booking-cart,.booking-service),
+  .booking-form > label,.booking-extras[open] > div {animation:jinja-rise .22s ease-out}
+  @supports (interpolate-size:allow-keywords) {
+    :is(#faq,.profile-layout) details::details-content {
+      interpolate-size:allow-keywords;block-size:0;overflow:clip;
+      transition:block-size .22s ease,content-visibility .22s allow-discrete
+    }
+    :is(#faq,.profile-layout) details[open]::details-content {block-size:auto}
+  }
+  .order-notices,.leaflet-popup-content-wrapper {animation:jinja-panel-enter .22s ease-out;transform-origin:top right}
+  .account-settings details[open] > :not(summary),.account-settings [role=status],
+  .booking-sheet [role=alert],.notice,.profile-layout,.shop-booking {animation:jinja-rise .24s ease-out}
+  #faq summary::after,.profile-layout summary::after,.cardbottom svg {transition:transform .22s ease}
+  .shopcard:hover .cardbottom svg {transform:translate(2px,-2px)}
+  :is(.review-controls,.directory-pages,.store-filters,.profile-layout,.booking-sheet,.switch) button {
+    transition:background-color .18s,color .18s,scale .16s
+  }
+  :is(.review-controls,.directory-pages,.store-filters,.profile-layout,.booking-sheet,.switch) button:active:not(:disabled) {scale:.96}
+  .review-controls button:hover {background:#152d52;color:white}
+}

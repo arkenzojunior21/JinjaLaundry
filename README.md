@@ -14,7 +14,7 @@ Rencana demo mencakup **delapan akun mitra untuk delapan toko di Surabaya**. Nam
 
 ## Arah desain
 
-Gunakan hasil investigasi REA Chingu Laundry sebagai referensi untuk katalog layanan, pilihan kiloan atau satuan, keranjang, serta pratinjau pesanan. Untuk marketplace, alur pelanggan dimulai dari mencari dan membandingkan toko.
+Pelanggan membandingkan toko, memilih layanan kiloan atau satuan, lalu meninjau keranjang sebelum mengirim pesanan.
 
 Tampilan mitra mengutamakan kenyamanan di ponsel. Arah visual yang diusulkan menggunakan teal dan aqua, aksen kuning, judul membulat, serta ruang yang cukup antarkontrol. Kartu pesanan dengan tindakan utama yang jelas menjadi pilihan awal untuk beranda mitra. Daftar atau tabel dapat dipakai untuk menelusuri riwayat.
 
@@ -40,7 +40,7 @@ Pada mesin Windows proyek ini, jika cluster lokal berhenti, jalankan `pg_ctl -D 
 
 Untuk penggunaan operasional, pilih database khusus aplikasi, jalankan dengan `JINJA_DEMO=0`, dan buat admin pertama melalui `npm run admin:create`. Pelanggan dan mitra mendaftar melalui formulir masing-masing. Saat publikasi gunakan `NODE_ENV=production` dan `PUBLIC_ORIGIN` berupa origin HTTPS persis seperti yang dibuka pengguna, tanpa garis miring di akhir.
 
-Akun baru memakai kata sandi minimal 15 karakter. Pengguna dapat menggantinya melalui tautan **Ganti kata sandi** di footer. Jika pengguna lupa, operator yang sudah memverifikasi kepemilikan akun dapat menjalankan `npm run account:recovery -- NAMA_PENGGUNA` pada database tujuan dan menyampaikan kode langsung kepada pemilik. Kode berlaku 15 menit, sekali pakai, dan kode baru menggantikan kode sebelumnya. Pengguna memasukkannya melalui **Lupa kata sandi?**. Perubahan dan pemulihan mencabut seluruh sesi akun.
+Akun baru memakai kata sandi minimal 8 karakter. Pengguna dapat menggantinya melalui tautan **Ganti kata sandi** di footer. Jika pengguna lupa, operator yang sudah memverifikasi kepemilikan akun dapat menjalankan `npm run account:recovery -- NAMA_PENGGUNA` pada database tujuan dan menyampaikan kode langsung kepada pemilik. Kode berlaku 15 menit, sekali pakai, dan kode baru menggantikan kode sebelumnya. Pengguna memasukkannya melalui **Lupa kata sandi?**. Perubahan dan pemulihan mencabut seluruh sesi akun.
 
 Batas percobaan login dan registrasi disimpan di PostgreSQL. Di belakang reverse proxy, atur `TRUSTED_PROXY_CIDRS` hanya ke IP atau CIDR proxy tepercaya yang mengelola header penerusan. Tanpa konfigurasi ini, pembatasan per IP menggunakan alamat koneksi langsung. Konfirmasi kata sandi mitra diperlukan untuk menyimpan rekening atau QRIS toko.
 
@@ -62,11 +62,6 @@ Batas percobaan login dan registrasi disimpan di PostgreSQL. Di belakang reverse
 - [Task dan hasil verifikasi MVP](docs/TASK_MVP.md)
 
 - [PRD MVP JINJA LAUNDRY — draf untuk persetujuan](docs/PRD_MVP.md)
-- [Indeks investigasi REA Chingu Laundry](rea-reference/chingu-laundry/README.md)
-- [Rekomendasi teknologi](architecture-planning/TECH_STACK_RECOMMENDATION.md)
-- [Rancangan arsitektur](architecture-planning/SYSTEM_ARCHITECTURE.md)
-- [Strategi deployment](architecture-planning/DEPLOYMENT_STRATEGY.md)
-- [Roadmap awal rekonstruksi](architecture-planning/IMPLEMENTATION_ROADMAP.md)
 
 ### Pembayaran simulasi di HP
 
@@ -76,10 +71,21 @@ Checkout juga menyediakan GoPay langsung di tab yang sama, VA BNI, BCA dan BRI, 
 
 Pilih pembayaran QR di nota dan pindai dengan kamera HP. Tautan membuka halaman JINJA untuk satu pesanan. Tekan **Bayar (simulasi)**, lalu konfirmasikan di simulator GoPay Midtrans. Setelah backend mencocokkan status settlement, referensi, mata uang dan nominal, HP menampilkan nota **Lunas (simulasi)**. Jika browser membuka simulator dalam tab yang sama, gunakan **Go to Callback URL** setelah muncul **PAID**. Penagihan baru hanya melalui Sandbox. Simpan kunci di luar Git.
 
-Untuk login admin di staging produksi, buat secret TOTP terpisah untuk tiap admin di pengelola rahasia, daftarkan ke autentikator admin secara privat dan isi `ADMIN_TOTP_SECRETS` sebagai objek JSON dengan nama pengguna sebagai kunci dan secret Base32 sebagai nilai. Saat rotasi, cabut sesi admin, ganti secret dan uji login dengan kode baru. Simpan prosedur pemulihan dan akses pengelola rahasia pada operator berwenang.
 
 ### Akun dan ulasan presentasi
 
 Di database khusus demo, jalankan `npm run demo:orders -- --reviews-only` dengan `JINJA_DEMO=1`. Perintah ini menyiapkan 9 akun pelanggan dan 12 riwayat pembelian simulasi di 8 toko. Menjalankannya kembali mempertahankan pesanan dan ulasan yang sudah ada.
 
 Nama pengguna demo adalah `alvino`, `risky`, `amir`, `neil`, `satya`, `bangil`, `delon`, `firman`, dan `daksa`. Pilih nama di **Masuk → Coba akun demo**, lalu buka **Pesanan saya** untuk melihat pembelian dan ulasannya. Alvino dan Risky pernah memesan di dua toko, Neil memakai dua layanan di toko yang sama, dan Daksa memakai jemput-antar. Beranda menampilkan tiga ulasan terbaru, sedangkan halaman toko memuat ulasan toko itu. Mode operasional hanya menampilkan ulasan operasional.
+
+### Login email dan Mailpit lokal
+
+Di Windows x64, jalankan `npm run mailpit` sebelum `npm run dev`. Mailpit menyimpan pesan di `.local/mailpit` dan hanya mendengarkan koneksi loopback. Pada sistem lain, jalankan Mailpit dengan port host `127.0.0.1:1025` untuk SMTP dan `127.0.0.1:8025` untuk kotak masuk. Tambahkan konfigurasi lokal berikut ke `.env`.
+
+```dotenv
+SMTP_URL=smtp://127.0.0.1:1025
+MAIL_FROM="JINJA Laundry <noreply@jinja.test>"
+MAIL_WEB_ORIGIN=http://127.0.0.1:5173
+```
+
+Daftar dengan alamat seperti `pelanggan@example.test`, buka Mailpit dari Pengaturan akun, lalu masukkan kode verifikasi. Akun lama dapat menambahkan email dari halaman yang sama. Setelah terverifikasi, gunakan username atau email dengan kata sandi yang sama. Di halaman Lupa kata sandi, masukkan email lalu buka tautan dari kotak masuk. Tautan berlaku 15 menit dan hanya dapat dipakai satu kali. Untuk hosting publik, gunakan SMTP operasional dan `PUBLIC_ORIGIN` HTTPS. Login admin memakai kolom yang sama dengan pengguna lain.

@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "mailpit": "powershell -NoProfile -ExecutionPolicy Bypass -File backend/start-mailpit.ps1",
     "dev": "node --env-file-if-exists=.env dev.mjs",
     "dev:frontend": "node --env-file-if-exists=.env node_modules/vite/bin/vite.js --config frontend/vite.config.mjs",
     "start:backend": "node --env-file-if-exists=.env backend/index.ts",
@@ -11,6 +12,7 @@
     "demo:orders": "node --env-file-if-exists=.env backend/seed-demo-orders.mjs",
     "db:import": "node --env-file-if-exists=.env backend/import-sqlite.mjs",
     "test": "node --env-file-if-exists=.env --test backend/api.test.mjs backend/midtrans.test.mjs backend/production.test.mjs",
+    "test:mailpit": "npm run build && node --env-file-if-exists=.env frontend/tests/mailpit.mjs",
     "test:browser": "node --env-file-if-exists=.env frontend/tests/run.mjs",
     "admin:create": "node --env-file-if-exists=.env backend/create-admin.mjs",
     "account:recovery": "node --env-file-if-exists=.env backend/password-reset.mjs",
@@ -26,12 +28,12 @@
     "leaflet": "^1.9.4",
     "lucide-react": "^0.468.0",
     "nodemailer": "10.6.5",
-    "otpauth": "9.6.0",
     "pg": "^8.23.1",
     "qrcode": "^1.5.4",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
-    "web-push": "4.0.0"
+    "web-push": "4.0.0",
+    "write-excel-file": "^4.1.13"
   },
   "devDependencies": {
     "@playwright/test": "^1.56.0",

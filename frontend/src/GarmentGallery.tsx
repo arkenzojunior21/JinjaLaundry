@@ -1,5 +1,6 @@
 import {useState} from 'react';
 
+// Tambah kategori cucian di daftar ini beserta ilustrasi dan tip penanganannya.
 const garments = [
   {name:'Baju', tip:'Kosongkan saku dan beri tahu mitra jika ada noda pada kerah atau lengan.'},
   {name:'Celana', tip:'Periksa saku depan dan belakang, lalu lepaskan ikat pinggang sebelum diserahkan.'},
@@ -9,6 +10,7 @@ const garments = [
   {name:'Selimut', tip:'Sebutkan ukuran selimut dan jenis isiannya agar mitra bisa memeriksa pilihan layanan.'},
 ];
 
+// Pilihan aktif menentukan penjelasan yang ditampilkan tanpa pindah halaman.
 export function GarmentGallery() {
   const [active,setActive]=useState<number | null>(null);
   return <section className="care-index" aria-labelledby="care-title">
@@ -24,6 +26,6 @@ export function GarmentGallery() {
     <div id="garment-tip" className="garment-tip" aria-live="polite">
       {active===null?'Pilih jenis cucian untuk melihat tips persiapannya.':garments[active].tip}
     </div>
-    <a href="#harga">Lihat layanan dan tarif →</a>
+
   </section>;
 }

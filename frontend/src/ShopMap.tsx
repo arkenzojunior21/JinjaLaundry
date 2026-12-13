@@ -4,10 +4,12 @@ import 'leaflet/dist/leaflet.css';
 import {MapPin} from 'lucide-react';
 import type {Shop} from './api';
 
+// Terima daftar toko dari direktori sehingga mode daftar dan peta mengikuti filter yang sama.
 export function ShopMap({shops,coords,onOpen}:{shops:Shop[];coords:L.LatLngTuple|null;onOpen:(s:Shop)=>void}){
  const host=useRef<HTMLDivElement>(null);
  const [selected,setSelected]=useState<Shop|null>(null);
  const [tileError,setTileError]=useState(false);
+ // Bangun peta sesudah elemen tersedia dan bersihkan saat pengguna berpindah tampilan.
  useEffect(()=>{
   if(!host.current)return;
   setTileError(false);setSelected(null);

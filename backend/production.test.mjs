@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
-import {TOTP,Secret} from 'otpauth';
 import {maintainOrders} from './maintenance.mjs';
 import {testDatabase} from './test-database.mjs';
 import {createApi} from './api.mjs';
 
+// Uji aturan yang berlaku ketika mode demo dimatikan. Jalankan pada database uji terpisah.
 test('akun dan sesi produksi pada database kosong',async t=>{
   const db=await testDatabase({demo:false});
   const pool=db.connect();
@@ -23,8 +23,8 @@ test('akun dan sesi produksi pada database kosong',async t=>{
   }
   const cookie=res=>res.headers['set-cookie'].split(';')[0];
   const me=async token=>(await api.inject({url:'/api/me',headers:{cookie:token}})).json();
-  const account={username:'Ayu_Baru',name:'Ayu',password:'Kata sandi panjang milik Ayu'};
-  await post('register',{...account,password:'pendek'},'',422);
+  const account={username:'Ayu_Baru',name:'Ayu',password:'Awal1234'};
+  await post('register',{...account,password:'Awal123'},'',422);
   await post('register',account,'',403,'http://laundry.example');
   const first=await post('register',{...account,role:'admin'});
   assert.match(first.headers['set-cookie'],/HttpOnly/);
@@ -51,12 +51,7 @@ test('akun dan sesi produksi pada database kosong',async t=>{
   const catalog=await post('shops/'+store.json().user.shopId+'/services',{unit:'pcs',name:'Selimut',price:18000,eta:'3 hari',available:true},cookie(store));
   const adminAccount=await post('register',{...account,username:'pengawas'});
   await pool.query("UPDATE accounts SET role='admin' WHERE id=$1",[adminAccount.json().user.id]);
-  const secret=new Secret().base32;
-  process.env.ADMIN_TOTP_SECRETS=JSON.stringify({pengawas:secret});
-  await post('login',{...account,username:'pengawas'},'',401);
-  const otp=new TOTP({secret}).generate();
-  await post('login',{...account,username:'pengawas',otp});
-  await post('login',{...account,username:'pengawas',otp},'',401);
+  await post('login',{...account,username:'pengawas'});
   const activate=await api.inject({method:'PATCH',url:shopUrl+'/active',headers:{cookie:cookie(adminAccount),origin},payload:{active:true}});
   assert.equal(activate.statusCode,200,activate.body);
   assert.deepEqual((await api.inject({url:shopUrl})).json().accounts,[{bank:'BNI'}]);
@@ -89,6 +84,8 @@ test('akun dan sesi produksi pada database kosong',async t=>{
   await post(reviewPath,feedback,session,409);
   assert.equal((await action('handover',cookie(store))).json().status,'Sudah diserahkan');
   await post(reviewPath,feedback,cookie(store),403);
+  await post(reviewPath,feedback,session,409);
+  assert.equal((await action('confirm-completion',session)).json().status,'Selesai');
   await post(reviewPath,{rating:6},session,422);
   await post(reviewPath,feedback,session);
   await post(reviewPath,feedback,session,409);
@@ -138,7 +135,8 @@ test('akun dan sesi produksi pada database kosong',async t=>{
   }
   assert.deepEqual((await get('shops/'+order.shopId,contentAdmin)).accounts,[{bank:'BNI'}]);
   await pool.query('UPDATE accounts SET admin_scopes=NULL WHERE id=$1',[adminAccount.json().user.id]);
-  const newPassword='Frasa pengganti yang panjang';
+  const newPassword='Baru1234';
+  await post('change-password',{currentPassword:account.password,newPassword:'Baru123'},session,422);
   await post('change-password',{currentPassword:'keliru',newPassword},session,403);
   assert.equal((await me(other)).user.username,'ayu_baru');
   await post('change-password',{currentPassword:account.password,newPassword},session);
@@ -166,9 +164,10 @@ test('akun dan sesi produksi pada database kosong',async t=>{
   };
   const expired=await issue();
   const code=await issue();
-  const recovered='Kata sandi sesudah pemulihan akun';
+  const recovered='Ubah1234';
   await post('reset-password',{code:expired,newPassword:recovered},'',403);
   const beforeReset=cookie(await post('login',{...account,password:newPassword}));
+  await post('reset-password',{code,newPassword:'Ubah123'},'',422);
   await post('reset-password',{code,newPassword:recovered});
   await post('reset-password',{code,newPassword:recovered},'',403);
   assert.equal((await me(beforeReset)).user,null);

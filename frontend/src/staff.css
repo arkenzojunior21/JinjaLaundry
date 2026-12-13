@@ -1,3 +1,4 @@
+/* Ruang kerja admin dan mitra. Periksa daftar pesanan panjang dan navigasi di HP saat mengubah grid. */
 .staff {
   --ink: #1b3761;
   --aqua: #eaf0f9;
@@ -86,6 +87,12 @@
 .staff-details { border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
 .staff-details summary { cursor: pointer; font-weight: 700; color: var(--teal); }
 .staff-details[open] summary { margin-bottom: 10px; }
+.sales-preview { min-width: 0; }
+.sales-scroll { overflow: auto; max-height: 45vh; margin-bottom: 14px; }
+.sales-scroll table { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sales-scroll .sales-table :is(td,th):not(:first-child) { text-align: right; padding-left: 16px; }
+.sales-scroll th { position: sticky; top: 0; background: #162234; color: white; }
+.sales-scroll tbody tr:nth-child(even) { background: #f2f6fa; }
 .staff-pending-photo { position: relative; }
 .staff-pending-photo .staff-status { position: absolute; left: 10px; bottom: 10px; }
 @media(max-width:800px){
@@ -122,3 +129,51 @@
 .sales-totals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.sales-totals>div{background:#e8edf3;padding:16px;border-radius:15px}.sales-totals>div+div{background:#fff0cb}.sales-totals strong{display:block;font-size:clamp(1.2rem,3vw,2rem);overflow-wrap:anywhere}.sales-graph{margin:0}.sales-graph svg{width:100%;display:block;margin-top:16px}.sales-graph figcaption{font-size:1.3rem;font-weight:800}.sales-axis{display:flex;justify-content:space-between}.sales-table{width:100%;border-collapse:collapse}.sales-table :is(td,th){padding:7px 4px;text-align:left;border-bottom:1px solid #dfe3e9}
 .staff-nav-group {padding:10px 12px 2px;color:#485b74;font-size:.78rem;font-weight:650}
 @media(max-width:900px){.staff-nav-group{display:none}}
+
+/* Shared partner and administrator workspace */
+html body main .staff[data-role] .staff-hero {
+  background: #152d52;
+  color: #fff;
+  padding: clamp(18px, 2.6vw, 32px);
+  border: 0;
+  border-radius: 18px;
+}
+html body main .staff[data-role] .staff-hero h1 { color: white; font-size: clamp(1.4rem, 2.5vw, 2rem); }
+html body main .staff .staff-hero .staff-role { color: #ffda71; margin-bottom: 4px; }
+.workspace-stats { display: flex; flex-wrap: wrap; gap: 18px; margin: 0; }
+.workspace-stats div { padding-left: 18px; border-left: 1px solid #ffffff40; }
+.workspace-stats dt { font-size: .84rem; color: #d1e0f3; }
+.workspace-stats dd { margin: 5px 0 0; font-weight: 700; font-size: 1.4rem; }
+html body main .staff .staff-layout > .staff-nav { border-radius: 14px; padding: 10px; gap: 3px; }
+html body main .staff .staff-nav button { padding: 10px; font-size: .92rem; border-radius: 8px; }
+.staff-nav button svg { flex: none; }
+.staff-nav-group { text-transform: uppercase; letter-spacing: .09em; font-size: .69rem; color: #62748b; }
+.staff-layout > .staff-column {
+  padding: clamp(14px, 2vw, 26px);
+  background: white;
+  border: 1px solid #d6dee8;
+  border-radius: 16px;
+  overflow-wrap: anywhere;
+}
+.staff-layout > .staff-column:empty { display: none; }
+html body main .staff .staff-layout h2 { font-size: clamp(1.25rem, 2vw, 1.6rem); }
+html body main .staff .work-entry { border-radius: 10px; }
+.staff-layout :is(input[type=search],select) { width: 100%; min-width: 0; }
+.account-filters { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 12px; }
+.account-filters label { min-width: 0; }
+.account-list { display: grid; gap: 8px; min-width: 0; }
+.access-state { font-size: .8rem; font-weight: 700; color: #136547; background: #e4f6ed; border-radius: 20px; padding: 5px 10px; }
+.access-state[data-frozen=true] { background: #fcece6; color: #963c24; }
+@media(max-width: 900px) {
+  .staff[data-role] .staff-hero { grid-template-columns: minmax(0,1fr); }
+  .workspace-stats { justify-content: space-between; gap: 10px; }
+  .workspace-stats div { padding: 0; border: 0; }
+  .workspace-stats dt { font-size: .75rem; }
+  .workspace-stats dd { font-size: 1.05rem; }
+  .account-filters { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .account-filters label:first-child { grid-column: 1/-1; }
+}
+@media(max-width: 620px) {
+  .account-list summary svg { display: none; }
+  .staff-layout > .staff-column { padding: 12px; }
+}

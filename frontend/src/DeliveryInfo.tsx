@@ -1,8 +1,10 @@
 import {rupiah,type Delivery} from './api';
 
+// Kolom datetime-local membutuhkan tanggal dan jam tanpa akhiran zona. Tampilkan jam Surabaya dalam WIB.
 export function wibInput(date=new Date()) {
   return new Date(date.getTime()+7*3600000).toISOString().slice(0,16);
 }
+// Gunakan rincian pengantaran yang sama di daftar pesanan dan nota agar jadwal konsisten.
 export function DeliveryInfo({delivery}: {delivery:Delivery}) {
   const display=(value:string)=>new Date(value).toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Jakarta'})+' WIB';
   return <section className="delivery-info"><strong>Jemput &amp; antar oleh toko</strong>

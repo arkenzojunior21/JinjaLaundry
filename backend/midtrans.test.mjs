@@ -6,6 +6,7 @@ import {createApi} from './api.mjs';
 import {testDatabase} from './test-database.mjs';
 import {DEMO_PASSWORD} from './demo-fixtures.mjs';
 
+// Latihan pembayaran menggunakan respons terkontrol agar perubahan status dapat diuji berulang.
 test('QRIS merchant pusat: notifikasi, nota pelanggan, dan pencairan per toko', async t => {
   const db = await testDatabase();
   const key = 'test-only';

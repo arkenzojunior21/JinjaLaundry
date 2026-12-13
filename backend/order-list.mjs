@@ -1,5 +1,6 @@
 import {fail} from './domain.mjs';
 
+// Pisahkan status akhir dari antrean yang masih membutuhkan tindakan.
 const closed="doc->>'status' IN ('Dibatalkan','Ditolak','Sudah diserahkan','Selesai')";
 const done="doc->>'status' IN ('Sudah diserahkan','Selesai')";
 const central="doc->'payment'->>'provider'='midtrans' AND doc->'payment'->>'status'='Lunas'";
@@ -9,6 +10,7 @@ const waiting="doc->'payment'->>'status'='Menunggu verifikasi'";
 const unpaid="coalesce((doc->'payment'->>'amount')::bigint,0)+coalesce((doc->>'priorRefunds')::bigint,0)+least(0,coalesce((doc->'balance'->>'amount')::bigint,0))-coalesce((doc->'payout'->>'amount')::bigint,0)";
 const payable=`(${central} AND ${done} AND coalesce(doc->'support'->>'open','false')<>'true' AND (NOT doc ? 'balance' OR doc->'balance' ? 'closedAt') AND ${unpaid}>0)`;
 const paidOut="(doc->'payout'->>'amount')::bigint >= (doc->'payout'->>'gross')::bigint";
+// Nama antrean pada dashboard dipetakan ke kondisi SQL di sini.
 const queues={
  'Riwayat':closed,'Meja timbang':weigh,'Bantuan pesanan':"doc->'support'->>'open'='true'",'Pencairan QRIS':central,
  'Pembayaran':"doc->'payment' IS NOT NULL",'Penjemputan':"doc->'delivery' IS NOT NULL AND doc->>'status' IN ('Menunggu jadwal','Menunggu pembayaran','Menunggu konfirmasi','Siap dijemput','Dalam penjemputan')",
@@ -30,6 +32,7 @@ export async function orderList(db,user,query,summary=false){
  else if(Object.hasOwn(queues,query.queue))where.push(queues[query.queue]);
  const add=value=>{values.push(value);return '$'+values.length};
  const schedule=query.queue==='Penjemputan'?"doc->'delivery'->>'pickupAt'":query.queue==='Pengantaran'?"doc->'delivery'->>'returnAt'":null;
+ // Urutan prioritas menentukan pesanan mana yang dilihat petugas terlebih dahulu.
  const priority=schedule?`coalesce(${schedule},'')`:null;
  if(query.queue==='Pembayaran' && query.pending==='1')where.push(waiting);
  if(query.queue==='Pesanan' && query.status==='Menunggu konfirmasi' && user.role==='partner')where.push(confirmation);

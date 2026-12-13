@@ -1,4 +1,4 @@
-/* Customer storefront dimensions follow the measured Chingu desktop and mobile layouts. */
+/* Tampilan halaman toko dan layanan yang bisa dipesan. Uji nama panjang serta kondisi tanpa foto. */
 body:has(.discovery){--ink:#172f54;--sea:#427fdb;--sun:#ffd84d;background:#f9fafd;color:var(--ink);font:500 16.5px/1.65 "Baloo 2 Variable",sans-serif}
 body:has(.discovery) :is(input,select,button){font-family:inherit}
 

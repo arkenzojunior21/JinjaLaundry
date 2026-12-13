@@ -3,6 +3,7 @@ import {seedReviewVisits} from './demo-reviews.mjs';
 import {seedDemo} from './demo-fixtures.mjs';
 import { changeOrder, makeOrder } from './domain.mjs';
 
+// Periksa mode lingkungan sebelum menambahkan transaksi contoh.
 if (process.env.JINJA_DEMO !== '1' || process.env.NODE_ENV === 'production') throw new Error('Aktifkan mode demo lokal terlebih dahulu.');
 const pool = connect();
 const ages = [24, 18, 12, 8, 6, 4, 2, 1, 0, 0, 0];
@@ -21,6 +22,7 @@ try {
       const available = shop.services.filter(s => s.available);
       if (!shop.active || !available.length) continue;
       for (const [index, age] of ages.entries()) {
+        // Gunakan id pesanan demo yang bisa dikenali saat memeriksa hasil latihan.
         const id = 'JL-DEMO-' + store + '-' + String(index + 1).padStart(2, '0');
 
         const customer = (await db.query('SELECT id,name,role FROM accounts WHERE username=$1',[index % 2 ? 'pelanggan2' : 'pelanggan'])).rows[0];

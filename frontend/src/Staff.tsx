@@ -1,10 +1,14 @@
+// Ruang kerja mitra dan admin. Mulai dari Workspace untuk navigasi lalu OrderCard untuk tombol tindakan per pesanan.
+import {confirmAction} from './confirmAction';
+import {HoursRange,Holidays,VisitTime} from './ScheduleFields';
 import {OrderDetails} from './OrderDetails';
 import type {Balance,Payout,Delivery,DeliveryOption} from './api';
 import {DeliveryInfo,wibInput} from './DeliveryInfo';
+import {AccountAccess, Operations, PrivacyRequests} from './AdminTools';
 import {SalesReport} from './SalesReport';
 import {banks,TransferDetails,type Payment,type Destination} from './Banks';
-import { Truck, PackageCheck, ChevronDown, Store, ReceiptText, ClipboardList, Scale, Tags, History, ChartNoAxesColumn, ArrowUpRight} from "lucide-react";
-import { Fragment, useCallback, useEffect, useRef, useState } from "react";
+import { Users, ShieldCheck, Activity, Truck, PackageCheck, ChevronDown, Store, ReceiptText, ClipboardList, Scale, Tags, History, ChartNoAxesColumn, ArrowUpRight} from "lucide-react";
+import { createContext,useContext,Fragment, useCallback, useEffect, useRef, useState } from "react";
 import type { ChangeEvent, FormEvent, ReactNode } from "react";
 import "./staff.css";
 
@@ -28,6 +32,7 @@ const rupiah = (value: number) => new Intl.NumberFormat("id-ID", {
 }).format(value);
 const unitLabel = (unit: string) => unit === "pcs" ? "buah" : "kg";
 const closedStatuses = ["Selesai", "Sudah diserahkan", "Dibatalkan", "Ditolak"];
+// Status pencairan ke mitra berbeda dari status pembayaran pelanggan.
 function payoutState(order: Order) {
   if (order.payout && order.payout.amount>=order.payout.gross) return "Sudah ditransfer";
   if(order.support?.open)return "Belum memenuhi syarat";
@@ -38,6 +43,7 @@ function payoutState(order: Order) {
 const dateFormat = new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Jakarta" });
 const messageOf = (error: unknown) => error instanceof Error ? error.message : "Terjadi kesalahan. Silakan coba lagi.";
 
+// Permintaan ruang kerja melewati satu fungsi agar pemanggil menangani respons secara konsisten.
 async function request<T>(path: string, method = "GET", body?: object): Promise<T> {
   const response = await fetch("/api" + path, {
     method, credentials: "same-origin",
@@ -46,10 +52,12 @@ async function request<T>(path: string, method = "GET", body?: object): Promise<
   const result = await response.json();
   if(response.status===401) window.dispatchEvent(new Event('jinja-session-expired'));
   if (!response.ok) throw new Error(result.error || result.message || "Permintaan belum berhasil.");
+  if(method!=='GET'&&path.startsWith('/orders/'))window.dispatchEvent(new Event('jinja-order-updated'));
   return result as T;
 }
 
 type ActivityEntry={id:string;occurred_at:string;username:string;shop:string;order_id:string|null;description:string};
+// Log membantu pengelola menelusuri tindakan yang sudah dilakukan.
 function ActivityLog(){
   const [pages,setPages]=useState<ActivityEntry[]>([]);
   const [next,setNext]=useState<string|null>(null);
@@ -90,6 +98,7 @@ function Badge({ value }: { value: string }) {
   return <span className="staff-status" data-tone={tone}>{value}</span>;
 }
 
+// Area dan biaya yang disimpan toko dipakai untuk menyaring pilihan jemput di Reservation.tsx.
 function DeliverySettings({shop,save,busy}:{shop:Shop;save:Mutation;busy:boolean}) {
   const [enabled,setEnabled]=useState(!!shop.delivery);
   return <form className="staff-card staff-form" onSubmit={event=>{
@@ -101,16 +110,16 @@ function DeliverySettings({shop,save,busy}:{shop:Shop;save:Mutation;busy:boolean
     <label><input type="checkbox" checked={enabled} onChange={event=>setEnabled(event.target.checked)}/> Tersedia untuk pesanan baru</label>
     {enabled&&<div className="staff-grid">
       <Field label="Area layanan"><input name="area" required maxLength={160} defaultValue={shop.delivery?.area}/></Field>
-      <Field label="Jam mulai (WIB)"><input type="number" name="start" min="0" max="23" defaultValue={shop.delivery?.start??8} required/></Field>
-      <Field label="Jam tutup (WIB)"><input type="number" name="end" min="1" max="24" defaultValue={shop.delivery?.end??18} required/></Field>
+      <HoursRange start={shop.delivery?.start} end={shop.delivery?.end}/>
       <Field label="Kapasitas kunjungan per jam"><input type="number" name="capacity" min="1" max="1000" defaultValue={shop.delivery?.capacity??4} required/></Field>
-      <Field label="Tanggal libur (YYYY-MM-DD, pisahkan dengan koma)"><input name="holidays" maxLength={1500} defaultValue={shop.delivery?.holidays}/></Field>
+      <Holidays initial={shop.delivery?.holidays}/>
       <Field label="Ongkir pulang-pergi (Rp)"><input type="number" name="fee" required min={0} max={1000000} defaultValue={shop.delivery?.fee}/></Field>
     </div>}
     <button disabled={busy}>Simpan pengaturan antar-jemput</button>
   </form>;
 }
 
+// Pisahkan data profil yang sedang diedit dari data toko yang sudah disimpan.
 function ShopProfile({ shop, save, busy }: { shop: Shop; save: Mutation; busy: boolean }) {
   const [draft, setDraft] = useState({ name: shop.name, area: shop.area, address: shop.address, hours: shop.hours });
   const [candidate, setCandidate] = useState("");
@@ -119,6 +128,7 @@ function ShopProfile({ shop, save, busy }: { shop: Shop; save: Mutation; busy: b
   const file = useRef<HTMLInputElement>(null);
   const generation = useRef(0);
 
+  // Pemilihan berkas menyiapkan foto terlebih dahulu. Pengiriman dilakukan melalui submitPhoto.
   async function choosePhoto(event: ChangeEvent<HTMLInputElement>) {
     const selected = event.target.files?.[0];
     const token = ++generation.current;
@@ -199,13 +209,15 @@ function ShopProfile({ shop, save, busy }: { shop: Shop; save: Mutation; busy: b
     }}>
       <h3>Informasi toko</h3>
       <div className="staff-grid">
-        {([["name","Nama toko"],["area","Area"],["address","Alamat"],["hours","Jam operasional"]] as const).map(([key,label]) =>
+        {([["name","Nama toko"],["area","Area"],["address","Alamat"]] as const).map(([key,label]) =>
           <Field key={key} label={label}><input required value={draft[key]} onChange={event => setDraft({ ...draft, [key]: event.target.value })}/></Field>)}
+        <details><summary>Jam operasional · {draft.hours}</summary><HoursRange start={Number(shop.hours.match(/^(\d{1,2})[:.]/)?.[1]??8)} end={Number(shop.hours.match(/[-–]\s*(\d{1,2})[:.]/)?.[1]??18)} onChange={hours=>setDraft({...draft,hours})}/></details>
       </div><button className="staff-primary" disabled={busy}>Simpan profil</button>
     </form>
   </div>;
 }
 
+// Form yang sama menangani tambah dan edit. Keberadaan service menentukan operasi yang dikirim.
 function ServiceForm({ shopId, service, save, busy, close }: { shopId: string; service?: Service; save: Mutation; busy: boolean; close: () => void }) {
   const [draft, setDraft] = useState(service || { name: "", price: 6000, unit: "kg" as Service["unit"], eta: "", available: true });
   async function submit(event: FormEvent) {
@@ -228,6 +240,7 @@ function ServiceForm({ shopId, service, save, busy, close }: { shopId: string; s
   </form>;
 }
 
+// Katalog menyusun daftar layanan milik satu toko beserta kontrol pengelolaannya.
 function Catalog({ shop, busy, save }: { shop: Shop; busy: boolean; save: Mutation }) {
   const [editor, setEditor] = useState<string | null>(null);
   return <div className="staff-column"><div className="staff-heading"><h2>Layanan dan harga</h2>
@@ -242,13 +255,18 @@ function Catalog({ shop, busy, save }: { shop: Shop; busy: boolean; save: Mutati
   </div>;
 }
 
+const VisitConfig=createContext<DeliveryOption|undefined>(undefined);
+// Tombol bergantung pada status pesanan dan peran. Cocokkan setiap aksi dengan pemeriksaan di backend/api.mjs.
 function OrderCard({ order, admin, busy, save }: { order: Order; admin: boolean; busy: boolean; save: Mutation }) {
+  const visitConfig=useContext(VisitConfig);
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState("");
+  // Satuan per potong tidak perlu ditimbang ulang. Gunakan id layanan agar berat tidak tertukar jika urutannya berubah.
   const weighted = order.items.filter(item => item.unit === "kg");
   const [weights, setWeights] = useState<Record<string, string>>(() => Object.fromEntries(
     weighted.map(item => [item.serviceId, String(order.actualQuantities?.[item.serviceId] ?? item.quantity)])
   ));
+  // Contoh penimbangan mengirim aksi weigh beserta rincian berat melalui extra.
   const action = (value: string, feedback: string, extra: object = {}) =>
     save("/orders/" + order.id + "/action", "POST", { action: value, ...extra }, feedback);
   const needsWeighing = weighted.length > 0 && order.weightStatus !== "approved";
@@ -274,7 +292,7 @@ function OrderCard({ order, admin, busy, save }: { order: Order; admin: boolean;
           {courier:values.get('courier'),scheduledAt:String(values.get('time'))+'+07:00'});
       }}><div className="staff-grid">
         <Field label="Nama kurir"><input required maxLength={80} name="courier" defaultValue={order.delivery.pickupCourier}/></Field>
-        <Field label={order.status!=='Siap diantar'?'Jadwal penjemputan (WIB)':'Jadwal pengantaran (WIB)'}><input required name="time" type="datetime-local" min={wibInput()} defaultValue={order.status==='Menunggu jadwal'?wibInput(new Date(order.delivery.pickupAt)):undefined}/></Field>
+        <VisitTime config={visitConfig} label={order.status!=='Siap diantar'?'Jadwal penjemputan (WIB)':'Jadwal pengantaran (WIB)'} initial={order.status==='Menunggu jadwal'?wibInput(new Date(order.delivery.pickupAt)):''}/>
       </div><button disabled={busy}>{order.status==='Menunggu jadwal'?'Konfirmasi jadwal jemput':order.status==='Siap dijemput'?'Ubah jadwal jemput':'Jadwalkan pengantaran'}</button></form>}
     {!admin&&order.status==='Siap dijemput'&&<button disabled={busy} onClick={()=>void action('pickup-dispatch','Kurir berangkat menjemput.')}>Mulai penjemputan</button>}
     {!admin&&order.status==='Dalam penjemputan'&&<button disabled={busy} onClick={()=>void action('pickup-received','Cucian diterima toko.')}>Cucian tiba di toko</button>}
@@ -343,6 +361,7 @@ function OrderCard({ order, admin, busy, save }: { order: Order; admin: boolean;
   </article>;
 }
 
+// Entri antrean menyajikan ringkasan sebelum detail pesanan dibuka.
 function OrderEntry({queue,...props}: Parameters<typeof OrderCard>[0] & {queue?:string}) {
   const {order,admin}=props;
   const returning=queue==="Pengantaran";
@@ -363,21 +382,21 @@ function OrderEntry({queue,...props}: Parameters<typeof OrderCard>[0] & {queue?:
 const historyDay = new Intl.DateTimeFormat("id-ID", {day:"numeric",month:"long",year:"numeric",timeZone:"Asia/Jakarta"});
 const historyMonth = new Intl.DateTimeFormat("id-ID", {month:"long",year:"numeric",timeZone:"Asia/Jakarta"});
 
-function OrderHistory({orders,admin,busy,save}: {orders:Order[];admin:boolean;busy:boolean;save:Mutation}) {
-  const [query,setQuery]=useState("");
+type OrderSearch = {query:string; setQuery:(query:string)=>void};
+
+// Riwayat memisahkan pesanan terdahulu dari daftar yang masih perlu ditangani.
+function OrderHistory({orders,admin,busy,save,query,setQuery}: OrderSearch & {orders:Order[];admin:boolean;busy:boolean;save:Mutation}) {
   const [status,setStatus]=useState("");
   const [month,setMonth]=useState("");
   const sorted=[...orders].sort((a,b)=>Date.parse(b.createdAt)-Date.parse(a.createdAt));
   const months=new Set<string>();
   const groups=new Map<string,Order[]>();
-  const search=query.trim().toLocaleLowerCase("id");
   let count=0;
   for(const order of sorted){
     const date=new Date(order.createdAt);
     const period=historyMonth.format(date);
     months.add(period);
     if((month && period!==month)||(status && order.status!==status))continue;
-    if(![order.id,order.customerName,order.shopName].join(" ").toLocaleLowerCase("id").includes(search))continue;
     const day=historyDay.format(date);
     if(!groups.has(day))groups.set(day,[]);
     groups.get(day)!.push(order);
@@ -385,39 +404,38 @@ function OrderHistory({orders,admin,busy,save}: {orders:Order[];admin:boolean;bu
   }
   return <section className="staff-column history-view">
     <div className="staff-heading"><h2>Riwayat pesanan</h2><small aria-live="polite">{count} pesanan</small></div>
-    {orders.length>0 && <div className="history-filters">
+    <div className="history-filters">
       <Field label="Cari riwayat"><input type="search" placeholder={admin?"Pelanggan, nomor, atau toko":"Pelanggan atau nomor pesanan"} value={query} onChange={e=>setQuery(e.target.value)}/></Field>
       <Field label="Bulan pemesanan"><select value={month} onChange={e=>setMonth(e.target.value)}><option value="">Semua bulan</option>{Array.from(months,m=><option key={m}>{m}</option>)}</select></Field>
       <Field label="Status akhir"><select value={status} onChange={e=>setStatus(e.target.value)}><option value="">Semua status</option>{["Selesai","Sudah diserahkan","Ditolak"].map(s=><option key={s}>{s}</option>)}</select></Field>
-    </div>}
+    </div>
     {Array.from(groups,([day,entries])=><section className="history-day" key={day}>
       <h3>{day}</h3>{entries.map(order=><OrderEntry key={order.id} order={order} admin={admin} busy={busy} save={save}/>)}
     </section>)}
-    {!count && <Empty title={orders.length?"Tidak ada hasil":"Belum ada riwayat"}>{orders.length?<button type="button" onClick={()=>{setQuery("");setStatus("");setMonth("")}}>Hapus filter</button>:"Pesanan selesai, diserahkan, dan ditolak akan tampil di sini."}</Empty>}
+    {!count && <Empty title={orders.length||query?"Tidak ada hasil":"Belum ada riwayat"}>{orders.length||query?<button type="button" onClick={()=>{setQuery("");setStatus("");setMonth("")}}>Hapus filter</button>:"Pesanan selesai, diserahkan, dan ditolak akan tampil di sini."}</Empty>}
   </section>;
 }
 
-function OrderList({ orders, admin, busy, save, filter, setFilter }: { filter:string; setFilter:(s:string)=>void; orders: Order[]; admin: boolean; busy: boolean; save: Mutation }) {
+// Daftar ini meneruskan data dan callback ke setiap baris agar perubahan bisa memuat ulang daftar induk.
+function OrderList({ orders, admin, busy, save, filter, setFilter, query, setQuery }: OrderSearch & { filter:string; setFilter:(s:string)=>void; orders: Order[]; admin: boolean; busy: boolean; save: Mutation }) {
 
-  const [query, setQuery] = useState("");
-  const results = orders.filter(o => (filter === "Semua" || o.status === filter) &&
-    [o.id, o.customerName, o.shopName].join(" ").toLocaleLowerCase("id").includes(query.trim().toLocaleLowerCase("id")));
-  return <section className="staff-column"><div className="staff-heading"><h2>{admin ? "Pesanan platform" : "Pesanan toko"}</h2><small>{results.length} pesanan</small></div>
+  const filtered = query.trim() || filter !== "Semua";
+  return <section className="staff-column"><div className="staff-heading"><h2>{admin ? "Pesanan platform" : "Pesanan toko"}</h2><small>{orders.length} pesanan</small></div>
     <div className="staff-grid"><Field label="Cari pesanan"><input type="search" value={query} placeholder={admin ? "Nomor pesanan atau toko" : "Nomor pesanan atau pelanggan"}
       onChange={event => setQuery(event.target.value)}/></Field>
       <Field label="Status pesanan"><select value={filter} onChange={event => setFilter(event.target.value)}>
         {["Semua","Menunggu jadwal","Siap dijemput","Dalam penjemputan","Siap diantar","Terjadwal diantar","Dalam pengantaran", "Menunggu pembayaran","Menunggu konfirmasi","Diterima","Diproses","Siap diambil",...(admin?closedStatuses:[])].map(s => <option key={s}>{s}</option>)}
       </select></Field></div>
-    {results.map(order => <OrderEntry key={order.id} order={order} admin={admin} busy={busy} save={save}/>)}
-    {!results.length && <Empty title={orders.length ? "Pesanan tidak ditemukan" : "Belum ada pesanan"}>
-      {orders.length ? "Coba ganti kata pencarian atau pilihan status." : admin ? "Pesanan yang dibuat pelanggan akan tampil di sini." : "Pesanan pelanggan untuk toko Anda akan tampil di sini."}
+    {orders.map(order => <OrderEntry key={order.id} order={order} admin={admin} busy={busy} save={save}/>)}
+    {!orders.length && <Empty title={filtered ? "Pesanan tidak ditemukan" : "Belum ada pesanan"}>
+      {filtered ? "Coba ganti kata pencarian atau pilihan status." : admin ? "Pesanan yang dibuat pelanggan akan tampil di sini." : "Pesanan pelanggan untuk toko Anda akan tampil di sini."}
     </Empty>}
   </section>;
 }
 
+// Pengelola memilih toko dari daftar mitra. Perubahan status memengaruhi ketersediaannya di direktori.
 function Partners({ shops, busy, save }: { shops: Shop[]; busy: boolean; save: Mutation }) {
   const [query, setQuery] = useState("");
-  const [selected, setSelected] = useState<string | null>(null);
   const shown = shops.filter(shop => (shop.name + " " + shop.area).toLocaleLowerCase("id").includes(query.trim().toLocaleLowerCase("id")));
   return <section className="staff-column"><div className="staff-heading"><h2>Mitra laundry</h2></div>
     <Field label="Cari mitra"><input type="search" placeholder="Nama toko atau area" value={query} onChange={event => setQuery(event.target.value)}/></Field>
@@ -429,24 +447,23 @@ function Partners({ shops, busy, save }: { shops: Shop[]; busy: boolean; save: M
       {!shop.accounts?.length&&!shop.qris&&!shop.automaticQris&&<small>Rekening atau QRIS belum diatur</small>}
       {!shop.services.some(s=>s.available)&&<small>Belum ada layanan tersedia</small>}
       <div className="staff-row"><p className="staff-muted">{shop.address}</p>
-        <button className="staff-secondary" disabled={busy} onClick={() => setSelected(shop.id)}>{shop.active ? "Nonaktifkan" : "Aktifkan"} toko</button></div>
-      {selected === shop.id && <div className="staff-callout staff-column">
-        <p>{shop.active ? "Nonaktifkan " + shop.name + "? Pesanan baru akan dihentikan. Riwayat tetap tersedia." : "Aktifkan " + shop.name + " agar pelanggan dapat memesan kembali?"}</p>
-        <div className="staff-actions"><button className="staff-primary" disabled={busy} onClick={async () => {
-          if (await save("/shops/" + shop.id + "/active", "PATCH", { active: !shop.active }, "Status mitra sudah diperbarui.")) setSelected(null);
-        }}>Ya, {shop.active ? "nonaktifkan" : "aktifkan"}</button>
-          <button className="staff-secondary" disabled={busy} onClick={() => setSelected(null)}>Batal</button></div></div>}
+        <button className="staff-secondary" disabled={busy} onClick={async () => {
+          const verb=shop.active?'Nonaktifkan':'Aktifkan';
+          if(await confirmAction(verb+' '+shop.name+'?',shop.active?'Pesanan baru akan dihentikan. Riwayat tetap tersedia.':'Pelanggan dapat memesan di toko ini kembali.', 'Ya, '+verb.toLowerCase()))
+            await save("/shops/" + shop.id + "/active", "PATCH", { active: !shop.active }, "Status mitra sudah diperbarui.");
+        }}>{shop.active ? "Nonaktifkan" : "Aktifkan"} toko</button></div>
     </div></details>)}
     {!shown.length && <Empty title="Mitra tidak ditemukan">Coba cari dengan nama toko atau area lain.</Empty>}
   </section>;
 }
 
 export default function Staff({ user, onChange }: { user: User; onChange?: () => void }) {
-  if(user.role==='admin' && user.scopes && !user.scopes.some(s=>['partners','support','finance'].includes(s)))
+  if(user.role==='admin' && user.scopes && !user.scopes.some(s=>['partners','support','finance','access'].includes(s)))
     return <section><h1>Ruang admin</h1><a href="#pengaturan">Pengaturan akun</a></section>;
   return <Workspace key={user.id || user.role + (user.shopId || "")} user={user} onChange={onChange}/>;
 }
 
+// Pusat state ruang kerja. Telusuri sumber data di sini jika angka kartu dan daftar berbeda.
 function Workspace({ user, onChange }: { user: User; onChange?: () => void }) {
   const admin = user.role === "admin";
   const [orderFilter,setOrderFilter]=useState("Semua");
@@ -455,7 +472,8 @@ function Workspace({ user, onChange }: { user: User; onChange?: () => void }) {
   const [payoutFilter,setPayoutFilter]=useState("Semua");
   const allowed=(scope:string)=>!admin||!user.scopes||user.scopes.includes(scope);
   const canSeeOrders=allowed('support')||allowed('finance');
-  const [tab, setTab] = useState(admin ? (allowed('partners')?'Mitra laundry':allowed('finance')?'Pencairan QRIS':'Bantuan pesanan') : 'Pesanan');
+  // Tab awal mengikuti izin staf. Bandingkan dengan visibleSections saat menambah menu admin.
+  const [tab, setTab] = useState(admin ? (allowed('partners')?'Mitra laundry':allowed('finance')?'Pencairan QRIS':allowed('support')?'Bantuan pesanan':'Akses pengguna') : 'Pesanan');
   const [cursor,setCursor]=useState(""),[search,setSearch]=useState("");
   const [data, setData] = useState<{ shops: Shop[]; orders: Order[];next:string|null;summary:Totals[] } | null>(null);
   const [notice, setNotice] = useState<{ error: boolean; text: string } | null>(null);
@@ -464,8 +482,10 @@ function Workspace({ user, onChange }: { user: User; onChange?: () => void }) {
   const sequence = useRef(0);
   const shopCache=useRef<{at:number;shops:Shop[]}|null>(null);
   const refresh = useCallback(async (force=false) => {
+    // Setiap refresh mendapat nomor urut. Respons lambat harus diabaikan jika pengguna sudah pindah tab.
     const id = ++sequence.current;
-    const params=new URLSearchParams({page:'1',queue:tab,before:cursor,q:search,status:tab==='Pesanan'?orderFilter:'Semua',pending:pendingOnly?'1':'0',payout:payoutFilter,shop:payoutStore});
+    const params=new URLSearchParams({page:'1',queue:tab,before:cursor,q:search.trim(),status:tab==='Pesanan'?orderFilter:'Semua',pending:pendingOnly?'1':'0',payout:payoutFilter,shop:payoutStore});
+    // Jalankan permintaan independen bersamaan. Cache toko mengurangi pembacaan katalog berulang.
     const [shops,page,summary]=await Promise.all([(!force&&shopCache.current&&Date.now()-shopCache.current.at<60000?shopCache.current.shops:request<Shop[]>('/shops')),(['Pesanan','Riwayat','Bantuan pesanan','Pencairan QRIS','Pembayaran','Penjemputan','Pengantaran','Meja timbang'].includes(tab)?request<{orders:Order[];next:string|null}>('/orders?'+params):{orders:[],next:null}),canSeeOrders?request<Totals[]>('/orders?summary=1'):[]]);
     if (sequence.current === id){
       if(shopCache.current?.shops!==shops)shopCache.current={at:Date.now(),shops};
@@ -480,11 +500,13 @@ function Workspace({ user, onChange }: { user: User; onChange?: () => void }) {
       });
     };
     update();
+    // Penyegaran berkala mengambil perubahan dari perangkat lain saat dashboard terbuka.
     const timer = window.setInterval(update, 20000);
     window.addEventListener("focus", update);
     return () => { active = false; sequence.current++; window.clearInterval(timer); window.removeEventListener("focus", update); };
   }, [refresh]);
   const save: Mutation = async (path, method, body, text) => {
+    // Ref diperiksa sebelum menunggu respons agar dua klik cepat tidak mengirim dua mutasi.
     if (running.current) return false;
     running.current = true; setBusy(true); setNotice(null);
     try {
@@ -506,18 +528,22 @@ function Workspace({ user, onChange }: { user: User; onChange?: () => void }) {
     try { return await save(...args); }
     finally { running.current = false; setBusy(false); }
   };
+  // Cocokkan shopId pada akun mitra dengan toko yang akan dikelola.
   const shop = data?.shops.find(s => s.id === user.shopId);
   const payments = (data?.orders || []).filter(o=>o.payment);
   const waiting = payments.filter(o=>o.payment?.status==='Menunggu verifikasi').sort((a,b)=>
     (a.payment?.reportedAt || a.createdAt).localeCompare(b.payment?.reportedAt || b.createdAt));
   const [catalogShop,setCatalogShop]=useState("");
   const managedShop=data?.shops.find(s=>s.id===catalogShop) ?? data?.shops[0];
+  // Bedakan pembayaran yang ditangani penyedia dengan penyaringan pencairan per toko.
   const allCentral=payments.filter(o=>o.payment?.provider==='midtrans' && o.payment.status==='Lunas');
   const centralPayments=allCentral.filter(o=>!payoutStore || o.shopId===payoutStore);
   const shownPayouts=centralPayments.filter(o=>payoutFilter==="Semua" || payoutState(o)===payoutFilter);
 
   const sections: [string, [string, typeof Store][]][] = admin ? [
     ["Mitra", [["Mitra laundry",Store],["Katalog mitra",Tags],["Rekap toko",ChartNoAxesColumn]]],
+    ["Pengguna", [["Akses pengguna",Users],["Permintaan privasi",ShieldCheck]]],
+    ["Operasional", [["Pemeriksaan operasional",Activity]]],
     ["Keuangan", [["Pencairan QRIS",ReceiptText],["Pembayaran",ReceiptText],["Laporan penjualan",ChartNoAxesColumn]]],
     ["Pengawasan", [["Bantuan pesanan",ClipboardList],["Pesanan",ClipboardList],["Riwayat",History],["Log aktivitas",ClipboardList]]]
   ] : [
@@ -525,31 +551,50 @@ function Workspace({ user, onChange }: { user: User; onChange?: () => void }) {
     ["Keuangan", [["Pembayaran",ReceiptText],["Pencairan QRIS",ReceiptText],["Laporan penjualan",ChartNoAxesColumn]]],
     ["Toko", [["Layanan dan harga",Tags],["Toko saya",Store]]]
   ];
-  const visibleSections=sections.filter(([group])=>!admin||allowed(group==='Mitra'?'partners':group==='Keuangan'?'finance':'support'));
+  // Penyaringan grup menu membantu navigasi. Hak akses sebenarnya tetap diputuskan oleh API.
+  const visibleSections = sections.filter(([group]) => {
+    if (!admin) return true;
+    if (group === 'Operasional') return canSeeOrders;
+    if (group === 'Pengguna') return allowed('access');
+    return allowed(group === 'Mitra' ? 'partners' : group === 'Keuangan' ? 'finance' : 'support');
+  });
   function chooseSection(name:string){
     setCursor("");setSearch("");setOrderFilter("Semua");setTab(name);setNotice(null);
   }
+  // Saat kata pencarian berganti, hasil harus disesuaikan dengan filter baru.
+  function searchOrders(value:string) {
+    setCursor("");
+    setSearch(value);
+  }
+  // Satu pesanan dapat berpindah antrean ketika status penjemputan atau pengantaran berubah.
   const queueStatuses=tab==="Penjemputan"?["Menunggu jadwal","Menunggu pembayaran","Menunggu konfirmasi","Siap dijemput","Dalam penjemputan"]:["Siap diantar","Terjadwal diantar","Dalam pengantaran"];
   const deliveryQueue=(data?.orders??[]).filter(o=>o.delivery&&queueStatuses.includes(o.status))
     .sort((a,b)=>tab==="Pengantaran"?(a.delivery!.returnAt??"").localeCompare(b.delivery!.returnAt??""):Date.parse(a.delivery!.pickupAt)-Date.parse(b.delivery!.pickupAt));
   const weighing = data?.orders.filter(order => order.status === "Diterima" && ["none","declined"].includes(order.weightStatus) && order.items.some(item => item.unit === "kg")) ?? [];
   const history = data?.orders.filter(order => closedStatuses.includes(order.status)) ?? [];
-  return <section className="staff" data-role={admin ? "admin" : "mitra"}>
-    <header className="staff-hero"><div>
-      <span className="staff-role">{admin ? "Super Admin" : "Ruang Mitra"}</span>
-      <h1>{admin ? "Operasional platform" : shop?.name || "Toko saya"}</h1>
-      {!admin && shop?.area && <small>{shop.area} · Surabaya</small>}
-    </div></header>
-    {data && <div className="work-priorities" aria-label="Akses cepat">
-      {(admin ? [
-        {name:"Toko terdaftar", value:data.shops.length, to:"Mitra laundry"},
+  // Hitung prioritas dari data yang tersedia sesuai peran pengguna.
+  const priorities=data ? (admin ? [
         {name:"QRIS siap dicairkan",value:data.summary.reduce((n,r)=>n+r.payable,0),to:"Pencairan QRIS"},
-        {name:"Seluruh pesanan",value:data.summary.reduce((n,r)=>n+r.total,0),to:"Pesanan"}
       ] : [
         {name:"Pesanan menunggu konfirmasi",value:data.summary.reduce((n,r)=>n+r.confirmation,0),to:"Pesanan"},
         {name:"Siap ditimbang",value:data.summary.reduce((n,r)=>n+r.weighing,0),to:"Meja timbang"},
         {name:"Transfer perlu verifikasi",value:data.summary.reduce((n,r)=>n+r.waiting,0),to:"Pembayaran"}
-      ]).filter(item=>!admin||allowed(item.to==='Mitra laundry'?'partners':item.to==='Pesanan'?'support':'finance')).map(item=><button key={item.name} onClick={()=>{setCursor("");setSearch("");setPendingOnly(true);setTab(item.to);setNotice(null);if(item.to==="Pencairan QRIS"){setPayoutStore("");setPayoutFilter("Siap dicairkan")}setOrderFilter(!admin && item.to==="Pesanan"?"Menunggu konfirmasi":"Semua")}}><span>{item.name}</span><strong>{item.value}</strong><ArrowUpRight size={17}/></button>)}
+      ]).filter(item=>item.value>0&&(!admin||allowed('finance'))).slice(0,2) : [];
+  return <VisitConfig.Provider value={shop?.delivery}><section className="staff" data-role={admin ? "admin" : "mitra"}>
+    <header className="staff-hero"><div>
+      <span className="staff-role">{admin ? (user.scopes ? "Ruang Admin" : "Super Admin") : "Ruang Mitra"}</span>
+      <h1>{admin ? "Operasional platform" : shop?.name || "Toko saya"}</h1>
+      {!admin && shop?.area && <small>{shop.area}{shop.area === "Surabaya" ? "" : " · Surabaya"}</small>}
+    </div>
+      {data && <dl className="workspace-stats">
+        {admin && allowed('partners') && <div><dt>Toko aktif</dt><dd>{data.shops.filter(s=>s.active).length} / {data.shops.length}</dd></div>}
+        {canSeeOrders && <><div><dt>Total pesanan</dt><dd>{data.summary.reduce((n,r)=>n+r.total,0)}</dd></div>
+        <div><dt>Selesai</dt><dd>{data.summary.reduce((n,r)=>n+r.completed,0)}</dd></div></>}
+        {!admin && shop && <div><dt>Status toko</dt><dd>{shop.active?'Aktif':shop.pendingReview?'Ditinjau':'Nonaktif'}</dd></div>}
+      </dl>}
+    </header>
+    {priorities.length>0 && <div className="work-priorities" aria-label="Akses cepat">
+      {priorities.map(item=><button key={item.name} onClick={()=>{setCursor("");setSearch("");setPendingOnly(true);setTab(item.to);setNotice(null);if(item.to==="Pencairan QRIS"){setPayoutStore("");setPayoutFilter("Siap dicairkan")}setOrderFilter(!admin && item.to==="Pesanan"?"Menunggu konfirmasi":"Semua")}}><span>{item.name}</span><strong>{item.value}</strong><ArrowUpRight size={17}/></button>)}
     </div>}
     <div className="staff-layout"><nav className="staff-nav" aria-label={admin ? "Navigasi admin" : "Navigasi mitra"}>
       <select className="mobile-work-menu" aria-label={admin?"Menu admin":"Menu mitra"} value={tab} onChange={e=>chooseSection(e.target.value)}>
@@ -559,12 +604,16 @@ function Workspace({ user, onChange }: { user: User; onChange?: () => void }) {
         <button key={name} aria-current={tab === name ? "page" : undefined} onClick={() => chooseSection(name)}><Icon size={19} aria-hidden="true"/>{name}</button>)}</Fragment>)}
     </nav><div className="staff-column">
       {data&&tab==="Bantuan pesanan"&&<section><h2>Bantuan pesanan</h2>{!data?.orders.some(o=>o.support?.open)&&<p>Belum ada laporan terbuka.</p>}{data?.orders.filter(o=>o.support?.open).map(o=><OrderEntry key={o.id} order={o} admin={admin} busy={busy} save={guardedSave}/>)}</section>}
-      {data&&['Pesanan','Riwayat','Bantuan pesanan','Pencairan QRIS','Pembayaran','Penjemputan','Pengantaran','Meja timbang'].includes(tab)&&<div><label>Cari di seluruh antrean<input type="search" value={search} onChange={e=>{setCursor('');setSearch(e.target.value)}}/></label>
-      {cursor&&<button onClick={()=>setCursor('')}>Halaman pertama</button>}{data.next&&<button onClick={()=>setCursor(data.next!)}>Halaman berikutnya</button>}</div>}
+      {data&&['Pesanan','Riwayat','Bantuan pesanan','Pencairan QRIS','Pembayaran','Penjemputan','Pengantaran','Meja timbang'].includes(tab)&&<>
+      {tab!=="Pesanan" && tab!=="Riwayat" && <label className="staff-field">Cari di seluruh antrean<input type="search" value={search} onChange={e=>searchOrders(e.target.value)}/></label>}
+      {cursor&&<button onClick={()=>setCursor('')}>Halaman pertama</button>}{data.next&&<button onClick={()=>setCursor(data.next!)}>Halaman berikutnya</button>}</>}
       {notice && <p className="staff-notice" role={notice.error ? "alert" : "status"}>{notice.text}</p>}
       {!data && (!notice ? <p role="status">Memuat ruang kerja…</p> : <button className="staff-secondary" onClick={() => {
         setNotice(null); void refresh().catch(error => setNotice({ error: true, text: messageOf(error) }));
       }}>Coba lagi</button>)}
+      {admin && allowed('access') && tab === "Akses pengguna" && <AccountAccess onChange={() => {void refresh(true).catch(error => setNotice({error:true,text:messageOf(error)})); onChange?.()}}/>}
+      {admin && allowed('access') && tab === "Permintaan privasi" && <PrivacyRequests/>}
+      {admin && canSeeOrders && tab === "Pemeriksaan operasional" && <Operations/>}
       {admin && tab === "Log aktivitas" && <ActivityLog/>}
       {data && tab === "Laporan penjualan" && <SalesReport shops={admin?data.shops:undefined}/>}
       {data && tab === "Pencairan QRIS" && <section className="staff-column">
@@ -595,7 +644,7 @@ function Workspace({ user, onChange }: { user: User; onChange?: () => void }) {
           </article>;
         })}</div>
       </section>}
-      {data && tab === "Riwayat" && <OrderHistory orders={history} admin={admin} busy={busy} save={guardedSave}/>}
+      {data && tab === "Riwayat" && <OrderHistory query={search} setQuery={searchOrders} orders={history} admin={admin} busy={busy} save={guardedSave}/>}
       {data&&["Penjemputan","Pengantaran"].includes(tab)&&<section className="staff-column">
         <div className="staff-heading"><h2>{tab}</h2><small>{deliveryQueue.length} pesanan</small></div>
         {deliveryQueue.map(order=><OrderEntry key={order.id} order={order} queue={tab} admin={admin} busy={busy} save={guardedSave}/>)}
@@ -607,11 +656,11 @@ function Workspace({ user, onChange }: { user: User; onChange?: () => void }) {
           <OrderEntry key={order.id} order={order} admin={admin} busy={busy} save={guardedSave}/>)}
         {tab === "Meja timbang" && !weighing.length && <Empty title="Meja timbang kosong">Pesanan kiloan muncul di sini setelah kamu menerimanya.</Empty>}
       </section>}
-      {data && tab === "Pesanan" && <OrderList filter={orderFilter} setFilter={setOrderFilter} orders={admin?data.orders:data.orders.filter(o=>!closedStatuses.includes(o.status))} admin={admin} busy={busy} save={guardedSave}/>}
+      {data && tab === "Pesanan" && <OrderList query={search} setQuery={searchOrders} filter={orderFilter} setFilter={value=>{setCursor("");setOrderFilter(value)}} orders={admin?data.orders:data.orders.filter(o=>!closedStatuses.includes(o.status))} admin={admin} busy={busy} save={guardedSave}/>}
       {admin && data && tab === "Mitra laundry" && <Partners shops={data.shops} busy={busy} save={guardedSave}/>}
       {admin && data && tab === "Katalog mitra" && <section className="staff-column"><h2>Katalog mitra</h2><Field label="Pilih toko"><select value={managedShop?.id || ""} onChange={e=>setCatalogShop(e.target.value)}>{data.shops.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></Field>{managedShop && <Catalog key={managedShop.id} shop={managedShop} busy={busy} save={guardedSave}/>}</section>}
       {shop && tab === "Toko saya" && <ShopProfile key={shop.id} shop={shop} busy={busy} save={guardedSave}/>}
       {shop && tab === "Layanan dan harga" && <Catalog shop={shop} busy={busy} save={guardedSave}/>}
     </div></div>
-  </section>;
+  </section></VisitConfig.Provider>;
 }

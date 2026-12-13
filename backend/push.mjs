@@ -1,5 +1,6 @@
 import {sendNotification} from 'web-push';
 
+// Kunci publik diperlukan browser untuk mendaftarkan langganan notifikasi.
 export function pushKey(){
   return process.env.VAPID_PRIVATE_KEY && process.env.VAPID_SUBJECT && process.env.VAPID_PUBLIC_KEY || null;
 }
@@ -13,6 +14,7 @@ export function validSubscription(subscription){
 export async function deliverPush(pool){
   if(!pushKey())return;
   for(let i=0;i<20;i++){
+    // Ambil antrean pengiriman dari database. Status pengiriman berbeda dari tanda sudah dibaca pada lonceng.
     const {rows}=await pool.query(`WITH due AS (
       SELECT q.event_id,q.endpoint,d.subscription,s.expires FROM push_queue q JOIN push_devices d USING(endpoint)
         JOIN sessions s ON s.digest=d.session_digest WHERE next_at<=now() AND attempts<6 ORDER BY next_at LIMIT 1 FOR UPDATE OF q SKIP LOCKED

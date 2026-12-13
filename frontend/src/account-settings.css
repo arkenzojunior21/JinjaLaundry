@@ -1,0 +1,68 @@
+/* Susunan biodata, alamat, dan keamanan akun. Uji teks email yang panjang di layar sempit. */
+.panel.account-settings {
+  max-width: 1080px;
+  margin-inline: auto;
+  padding: clamp(14px, 3vw, 34px);
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  color: #172e4e;
+  font-family: var(--body);
+}
+.account-settings > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.account-settings > header a, .account-settings .profile-options a {
+  color: #225695;
+  font-weight: 600;
+  text-underline-offset: 4px;
+  justify-self: start;
+}
+.profile-layout {
+  display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);
+  align-items:start;background:white;border-block:1px solid #ccd6e1;
+  padding:clamp(20px,3vw,38px);gap:clamp(24px,4vw,56px);overflow-wrap:anywhere
+}
+.profile-options {display:grid;min-width:0}
+.profile-options > * + * {border-top:1px solid #dbe4ed;margin-top:22px;padding-top:22px}
+.profile-layout .profile-identity {border-bottom:1px solid #dbe4ed;padding-bottom:18px}
+.profile-identity small,.profile-options p {color:#485e77}
+.profile-layout .profile-options h2 {font-size:1.15rem;letter-spacing:-.025em}
+.profile-layout summary {color:#225695;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.profile-layout summary::after {content:'';width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);margin-right:4px}
+.profile-layout details[open] > summary::after {transform:rotate(225deg)}
+.account-settings .profile-layout button {border-radius:6px;min-height:42px}
+.account-settings .profile-bio button.primary {background:#152d52;color:white;border:0}
+.account-settings .profile-bio button.primary:hover {background:#235592}
+.profile-layout :is(input,textarea,select):focus-visible {outline:2px solid #346db6;outline-offset:2px}
+@media(max-width:760px) {
+  .profile-layout {grid-template-columns:minmax(0,1fr);padding:18px}
+  .profile-options {border-top:1px solid #dbe4ed;padding-top:22px}
+}
+.account-settings section,.account-settings form,.account-settings label {display:grid;gap:.55rem;min-width:0}
+.account-settings form {gap:.85rem;max-width:36rem}
+.account-settings form + form {margin-top:1rem}
+.account-settings :is(h1,h2,p) {margin:0}
+.account-settings h2 {font-size:1.3rem}
+.account-settings :is(input,textarea,select) {width:100%;min-width:0;box-sizing:border-box;min-height:44px;padding:.65rem .8rem;border:1px solid #aebdcc;border-radius:6px;font:inherit;color:inherit;background:white}
+.account-settings textarea {min-height:5rem}
+.account-settings button {justify-self:start}
+.account-settings .profile-identity {display:flex;align-items:center;gap:1rem;margin:0}
+.account-settings .profile-avatar {width:5rem;height:5rem;border-radius:50%;overflow:hidden;display:grid;place-items:center;flex:none;background:#e6edf5;color:#193458;font-size:1.7rem;font-weight:700}
+.account-settings .profile-identity > div:last-child { min-width: 0; }
+.account-settings .profile-email { padding-block: .35rem;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap; overflow-wrap: anywhere; }
+.account-settings .profile-email p { color: #485e77; margin-top: .2rem; }
+.profile-avatar img {width:100%;height:100%;object-fit:cover}
+.account-settings .profile-identity h2 {font-size:clamp(1.3rem,3vw,1.75rem);overflow-wrap:anywhere}
+.account-settings .profile-bio h3 {margin:0}
+.account-settings summary {cursor:pointer;font-weight:600;padding-block:.55rem}
+.account-settings details form {margin-block:.6rem}
+.profile-address {padding-block:.65rem;border-bottom:1px solid #d4dee8}
+.profile-address small {margin-inline-start:.65rem;color:#31577c}
+.account-settings label.profile-check {display:flex;align-items:center;gap:.6rem}
+.account-settings .profile-check input {min-height:0;width:1.1rem;height:1.1rem}

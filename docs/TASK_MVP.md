@@ -23,3 +23,9 @@ Build TypeScript/Vite dan pengujian API lulus. API dan Playwright memakai skema 
 4. Catat penyelesaian selisih, proses cucian, jadwalkan pengantaran, dan catat serah terima. Periksa nota pelanggan dan riwayat mitra. Masuk sebagai `admin` untuk melihat aktivitas serta laporan penjualan lintas toko.
 
 Form masuk menyediakan pemilih akun demo. Pengujian Chrome juga memeriksa pemindaian QR simulasi dari sesi browser kedua, penggantian foto toko, dan akses admin. Pengujian perangkat fisik, hosting publik, dan transaksi merchant nyata memerlukan verifikasi tersendiri.
+
+## Revisi ERD yang ditunda
+
+- [ ] Tambahkan atribut `primary_email` pada entitas `accounts`.
+- [ ] Tambahkan entitas `account_profiles` dengan atribut `account_id` (kunci primer), `phone`, dan `photo`.
+- [ ] Hubungkan `account_profiles.account_id` ke `accounts.id`. Setiap profil wajib memiliki satu akun dan setiap akun dapat memiliki nol atau satu profil.

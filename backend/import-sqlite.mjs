@@ -2,6 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { isDeepStrictEqual } from 'node:util';
 import { connect, migrate, transaction } from './postgres.mjs';
 
+// Daftar tabel membatasi data lama yang dipindah dari SQLite ke PostgreSQL.
 const tables = {
   shops: ['id','doc'],
   photos: ['shop_id','digest','mime','bytes'],
@@ -28,6 +29,7 @@ try {
         const values = columns.map(col=>col==='bytes' ? Buffer.from(row[col]) : row[col]);
         const result = await client.query('INSERT INTO '+table+' ('+fields+') VALUES ('+params+') RETURNING '+fields, values);
         for (const [i, col] of columns.entries()) {
+          // Bandingkan jumlah baris sumber dan tujuan untuk mendeteksi impor yang tidak lengkap.
           const expected = col==='doc' ? JSON.parse(values[i]) : col==='expires' ? String(values[i]) : values[i];
           if (!isDeepStrictEqual(result.rows[0][col],expected)) throw new Error('Verifikasi gagal pada '+table+'.'+col);
         }

@@ -1,6 +1,8 @@
+// Satu preferensi mengatur gerakan pada beberapa komponen agar pengguna tidak perlu mematikan animasi satu per satu.
 const preferenceKey='jinja-motion-paused';
 const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
 
+// Periksa preferensi perangkat dan pilihan pengguna sebelum memulai animasi.
 export function motionPaused(){
   return reduced.matches || document.documentElement.dataset.motion==='paused';
 }

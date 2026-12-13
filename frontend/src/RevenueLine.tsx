@@ -1,11 +1,13 @@
 import {rupiah} from './api';
 
+// Terjemahkan angka pendapatan menjadi posisi pada grafik SVG.
 export function RevenueLine({values,labels}:{values:number[];labels:string[]}) {
   if (!values.length) return <p>Belum ada data penjualan.</p>;
   const maximum = Math.max(1000,...values);
   const step = 10 ** Math.floor(Math.log10(maximum));
   const ceiling = Math.ceil(maximum / step) * step;
   const x = (i:number) => 4 + 612 * i / Math.max(1,values.length-1);
+  // Koordinat Y bertambah ke bawah. Balik skalanya agar pendapatan besar berada lebih tinggi.
   const y = (v:number) => 128 - 120 * v / ceiling;
   return <div className="revenue-line">
     <div className="revenue-scale"><span>{rupiah(ceiling)}</span><span>Rp 0</span></div>

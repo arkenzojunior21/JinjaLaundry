@@ -4,6 +4,7 @@ import {createApi} from './api.mjs';
 import {DEMO_PASSWORD} from './demo-fixtures.mjs';
 import {testDatabase} from './test-database.mjs';
 
+// Ikuti skenario dari pembuatan akun sampai pesanan. Bandingkan respons yang diizinkan dengan respons yang harus ditolak.
 test('isolasi toko, foto, transaksi pesanan, penimbangan dan penyimpanan setelah restart', async t => {
   const db = await testDatabase();
   let server, base;
@@ -68,6 +69,14 @@ test('isolasi toko, foto, transaksi pesanan, penimbangan dan penyimpanan setelah
     assert.equal(events.some(event=>event.orderId===order.id),actor===customer || actor===partner1);
   }
   await request('GET','/notifications','',undefined,401);
+  async function checkBell(actor,expected){
+    const notices=(await request('GET','/notifications',actor)).filter(row=>row.orderId===order.id);
+    assert.ok(notices.length);
+    assert.equal(notices.filter(row=>row.needsAttention).length,expected);
+    assert.ok(notices.slice(1).every(row=>!row.needsAttention));
+  }
+  await checkBell(customer,1);
+  await checkBell(partner1,0);
   const detail = '/orders/' + order.id;
   assert.equal((await request('POST','/orders',customer,cart)).id, order.id);
   await request('POST','/orders',customer,{...cart,shopId:'2'},409);
@@ -81,12 +90,21 @@ test('isolasi toko, foto, transaksi pesanan, penimbangan dan penyimpanan setelah
   await action(partner1,{action:'accept'},409);
   await db.legacyInvoice(order.id,'QRIS');
   assert.equal((await action(customer,{action:'transferred'})).status,'Menunggu konfirmasi');
+  await checkBell(customer,0);
+  await checkBell(partner1,1);
   await action(customer,{action:'verify-transfer'},403);
   assert.equal((await action(partner1,{action:'verify-transfer',reference:'ref-order'})).status,'Diterima');
+  await checkBell(customer,0);
+  await checkBell(partner1,0);
+  const updatedNotices=await request('GET','/notifications',customer);
+  assert.ok(updatedNotices.filter(event=>event.orderId===order.id).every(event=>event.orderStatus==='Diterima'));
   await action(partner1,{action:'verify-transfer',reference:'ref-order'},409);
   await action(partner1,{action:'process'},409);
   assert.equal((await action(partner1,{action:'weigh',actualQuantities:{[item.id]:3}})).weightStatus, 'pending');
+  await checkBell(customer,1);
   await action(customer,{action:'decline',proposedTotal:3*item.price});
+  await checkBell(customer,0);
+  await checkBell(partner1,1);
   await action(partner1,{action:'process'},409);
   await action(partner1,{action:'weigh',actualQuantities:{[item.id]:2.75}});
   await action(customer,{action:'approve',proposedTotal:3*item.price},409);
@@ -94,6 +112,14 @@ test('isolasi toko, foto, transaksi pesanan, penimbangan dan penyimpanan setelah
   await action(partner1,{action:'process'});
   await action(partner1,{action:'finish'});
   await action(partner1,{action:'handover'});
+  await request('POST',detail+'/review',customer,{rating:5},409);
+  await action(otherCustomer,{action:'confirm-completion'},404);
+  await action(partner1,{action:'confirm-completion'},403);
+  assert.equal((await action(customer,{action:'confirm-completion'})).status,'Selesai');
+  await checkBell(customer,0);
+  await checkBell(partner1,0);
+  await action(customer,{action:'confirm-completion'},409);
+  await request('POST',detail+'/review',customer,{rating:5,comment:'Baik'});
   const report = await request('GET','/reports/sales?days=7',partner1);
   assert.equal(report.length,7);
   assert.equal(report.reduce((n,day)=>n+day.amount,0),order.total);
@@ -165,7 +191,7 @@ test('isolasi toko, foto, transaksi pesanan, penimbangan dan penyimpanan setelah
   await request('POST','/orders',customer,{...cart,requestId:'nonaktif'},409);
   await stop();
   await start();
-  assert.equal((await request('GET',detail,customer)).status,'Sudah diserahkan');
+  assert.equal((await request('GET',detail,customer)).status,'Selesai');
   assert.equal((await request('GET','/shops/1',partner1)).active,false);
   const account = {bank:'BNI',number:'1234567890',holder:'Pemilik'};
   await request('PATCH','/shops/1',partner1,{currentPassword:DEMO_PASSWORD,account,qris:'https://example.com/merchant'});

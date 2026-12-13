@@ -1,0 +1,19 @@
+/* Dialog konfirmasi. Beri jarak cukup antara Batal dan tindakan yang menghapus data. */
+dialog.confirm-action {
+  width: min(26rem, calc(100vw - 2rem));
+  margin: auto;
+  padding: 1.5rem;
+  border: 0;
+  border-radius: 1rem;
+  background: white;
+  color: #152d4f;
+  box-shadow: 0 16px 60px #101d3438;
+  overflow-wrap: anywhere;
+}
+.confirm-action::backdrop { background: #0a1d3866; }
+.confirm-action h2 { margin: 0; font-size: 1.3rem; line-height: 1.25; }
+.confirm-action p { margin: .75rem 0 1.5rem; color: #435570; line-height: 1.55; }
+.confirm-action div { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .75rem; }
+.confirm-action button { min-height: 44px; padding: .6rem 1rem; border: 1px solid #bdcadd; border-radius: .55rem; background: white; color: inherit; }
+.confirm-action button:last-child { background: #ae3026; border-color: #ae3026; color: white; }
+.confirm-action button:focus-visible { outline: 2px solid #2163bc; outline-offset: 3px; }

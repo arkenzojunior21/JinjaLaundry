@@ -1,15 +1,68 @@
 import {useEffect,useState} from 'react';
 import {api,errorText,rupiah} from './api';
 import {RevenueLine} from './RevenueLine';
+// Tanggal laporan perlu konsisten dengan tanggal yang tampil pada grafik dan berkas ekspor.
 const shortDate = new Intl.DateTimeFormat('id-ID',{day:'numeric',month:'short',timeZone:'UTC'});
 const label = (day:string)=>shortDate.format(new Date(day+'T00:00:00Z'));
 
+type SalesDay = {day:string; amount:number; count:number; net:number};
+const headers = ['Tanggal', 'Pesanan lunas', 'Bruto', 'Neto'];
+const currencyFormat = '"Rp" #,##0';
+
+function SalesPreview({rows}:{rows:SalesDay[]}) {
+  const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  // Ekspor memakai data laporan. Sesuaikan judul kolom dan urutan nilai bersama-sama saat menambah kolom.
+  async function download() {
+    setSaving(true);
+    setFailed(false);
+    try {
+      const {default: writeExcelFile} = await import('write-excel-file/browser');
+      const header = headers.map(value => ({
+        value, fontWeight: 'bold' as const, backgroundColor: '#162234', color: '#FFFFFF'
+      }));
+      const data = rows.map(row => [
+        {value: new Date(row.day + 'T00:00:00Z'), format: 'yyyy-mm-dd'},
+        {value: row.count},
+        {value: row.amount, format: currencyFormat},
+        {value: row.net, format: currencyFormat}
+      ]);
+      await writeExcelFile([header, ...data], {
+        sheet: 'Penjualan', stickyRowsCount: 1,
+        columns: [16, 18, 24, 24].map(width => ({width}))
+      }).toFile('laporan-penjualan.xlsx');
+    } catch {
+      setFailed(true);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return <details className="staff-details sales-preview">
+    <summary>Pratinjau Excel · Rincian per hari</summary>
+    <div className="sales-scroll" tabIndex={0} role="region" aria-label="Rincian penjualan harian">
+      <table className="sales-table">
+        <thead><tr>{headers.map(title => <th scope="col" key={title}>{title}</th>)}</tr></thead>
+        <tbody>{rows.map(row => <tr key={row.day}>
+          <td>{row.day}</td><td>{row.count}</td><td>{rupiah(row.amount)}</td><td>{rupiah(row.net)}</td>
+        </tr>)}</tbody>
+      </table>
+    </div>
+    <button type="button" className="staff-primary" disabled={saving} onClick={download}>
+      {saving ? 'Menyiapkan Excel…' : 'Unduh Excel (.xlsx)'}
+    </button>
+    {failed && <p role="alert">Gagal membuat file Excel. Silakan coba lagi.</p>}
+  </details>;
+}
+
 export function SalesReport({shops}:{shops?:{id:string;name:string}[]}){
  const [basis,setBasis]=useState('order');
+ // Periode yang dipilih mengatur cakupan data yang diminta dari server.
  const [period,setPeriod]=useState(7);
  const [from,setFrom]=useState(''),[to,setTo]=useState('');
  const [store,setStore]=useState('');
- const [rows,setRows]=useState<{day:string;amount:number;count:number;net:number}[]>([]);
+ const [rows,setRows]=useState<SalesDay[]>([]);
  const [loading,setLoading]=useState(true),[error,setError]=useState('');
  useEffect(()=>{
    let active=true;
@@ -34,11 +87,11 @@ export function SalesReport({shops}:{shops?:{id:string;name:string}[]}){
    {loading?<p role="status">Memuat laporan…</p>:error?<p role="alert">{error}</p>:<>
    <div className="sales-totals"><div>Pembayaran bruto<strong>{rupiah(total)}</strong></div><div>Pesanan lunas<strong>{count}</strong></div></div>
    <p>Setelah selisih terselesaikan · {rupiah(values.reduce((n,r)=>n+r.net,0))}</p>
-   <a download="laporan-penjualan.csv" href={'data:text/csv;charset=utf-8,'+encodeURIComponent(['Tanggal,Pesanan,Bruto,Neto',...values.map(r=>[r.day,r.count,r.amount,r.net].join(','))].join('\r\n'))}>Unduh CSV</a>
+   <SalesPreview rows={rows}/>
    <figure className="staff-card sales-graph"><figcaption>Penjualan harian</figcaption><p>Pembayaran sebelum pengembalian dana, menurut tanggal {basis==='paid'?'verifikasi pembayaran':'pesanan'} (WIB).</p>
      <RevenueLine values={values.map(v=>v.amount)} labels={days.map(label)}/>
      {!count&&<p>Belum ada pesanan lunas dalam periode ini.</p>}
    </figure>
-   <details className="staff-details"><summary>Rincian per hari</summary><table className="sales-table"><thead><tr><th>Tanggal</th><th>Pesanan lunas</th><th>Penjualan</th></tr></thead><tbody>{days.map((day,i)=><tr key={day}><td>{label(day)}</td><td>{values[i].count}</td><td>{rupiah(values[i].amount)}</td></tr>)}</tbody></table></details></>}
+   </>}
  </section>
 }

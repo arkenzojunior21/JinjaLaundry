@@ -1,6 +1,7 @@
 import {useId} from 'react';
 import './handoff-scene.css';
 
+// Objek ilustrasi digambar dengan koordinat SVG. Atur gerakannya di handoff-scene.css.
 function Scooter(){
   return <g strokeLinejoin="round" strokeLinecap="round">
     {[5,40].map(x=><g key={x} transform={`translate(${x} 0)`}><circle r="7.3" fill="#18283a"/><circle r="4" fill="#b6c4cf"/><g className="rim-spokes" stroke="#677e92" strokeWidth=".9"><path d="M-3.6 0h7.2M0-3.6v7.2"/></g><circle r="1.3" fill="#47576b"/></g>)}
@@ -37,6 +38,7 @@ function WalkingCustomer(){
   </g>;
 }
 
+// Metode penyerahan menentukan tokoh dan tahapan yang muncul pada ilustrasi.
 export function HandoffScene({pickup,status}:{pickup:boolean;status?:string}){
   const sky=useId();
   const riding=pickup&&['Dalam penjemputan','Dalam pengantaran'].includes(status||'');

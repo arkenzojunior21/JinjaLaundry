@@ -7,12 +7,33 @@ import {chromium} from '@playwright/test';
 const url=process.env.JINJA_TEST_URL;
 if(!url)throw new Error('Set JINJA_TEST_URL to an isolated demo server');
 const browser=await chromium.launch({channel:process.env.JINJA_BROWSER || 'chrome',executablePath:process.env.JINJA_BROWSER_PATH});
+async function logout(page){
+ // Di HP, Keluar ada di menu tambahan. Pada desktop tombolnya langsung terlihat.
+ if(!await page.getByLabel('Keluar dari akun').isVisible())await page.getByRole('button',{name:'Buka menu'}).click();
+ await page.getByLabel('Keluar dari akun').click();
+}
 try{
  const page=await browser.newPage({viewport:{width:390,height:844}});
  const errors=[];
  page.on('response',async response=>{if(response.url().includes('/api/') && response.status()>=400) console.error(response.status(),response.url(),await response.text())});
  page.on('pageerror',e=>errors.push(e.message));
- await page.goto(url);
+ await page.goto(url+'#toko-jinja');
+ await page.locator('.shopcard').first().waitFor();
+ await page.waitForFunction(()=>Math.abs(document.querySelector('.directory').getBoundingClientRect().top)<150);
+ await page.evaluate(()=>window.scrollTo({top:document.documentElement.scrollHeight,behavior:'instant'}));
+ await page.reload();
+ await page.locator('.shopcard').first().waitFor();
+ await page.waitForFunction(()=>Math.abs(document.documentElement.scrollHeight-innerHeight-scrollY)<3,null,{timeout:5000});
+ await page.getByRole('link',{name:'Beranda',exact:true}).click();
+ await page.waitForFunction(()=>scrollY<3);
+ assert.ok((await page.locator('.topbar .brand img').boundingBox()).width>=76);
+ await page.locator('.about-toggle').click();
+ assert.ok(await page.locator('#about-more').isVisible());
+ await page.locator('.about-toggle').click();
+ await page.locator('.mobile-discovery a').click();
+ await page.waitForFunction(()=>Math.abs(document.querySelector('.directory').getBoundingClientRect().top)<150);
+ await page.locator('.topbar .brand').click();
+ await page.waitForFunction(()=>scrollY<3);
  await page.locator('.shopcard').first().waitFor();
  assert.equal(await page.locator('.shopcard').count(),8);
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
@@ -27,11 +48,9 @@ try{
  assert.equal(await booking.getByLabel('Toko mitra').locator('option').count(),8);
  assert.match(await booking.locator('.cost-total').innerText(),/21.000/);
  assert.equal(await page.locator('.outlet-rack .hanger-pivot').count(),4);
- await page.locator('.fold-links').getByRole('link',{name:'Bandingkan tarif'}).click();
- await page.locator('.rate-controls').getByRole('combobox',{name:'Toko mitra'}).selectOption('2');
- await page.locator('.rate-controls').getByRole('button',{name:'Satuan'}).click();
- await page.locator('.rate-results').getByText('Selimut',{exact:true}).waitFor();
- assert.equal(await page.locator('.rate-order').getAttribute('href'),'#toko/2');
+ assert.equal(await page.locator('.fold-story, .outlet-rack').getByRole('link').count(),2);
+ assert.equal(await page.locator('.fold-estimate').getByRole('link',{name:'Pesan Laundry'}).getAttribute('href'),'#reservasi');
+ assert.equal(await page.getByRole('heading',{name:'Layanan dan harga',exact:true}).count(),0);
  await page.getByLabel('Cari nama toko atau area').fill('zzzz');
  await page.getByText('Toko belum ditemukan').waitFor();
  await page.getByRole('button',{name:'Tampilkan semua toko'}).click();
@@ -68,6 +87,7 @@ try{
  await page.getByRole('button',{name:'Lanjut ke pembayaran'}).click();
  await page.getByRole('heading',{name:'Pilih metode pembayaran'}).waitFor();
  assert.equal(await page.locator('.receipt .handoff-scene').count(),0);
+ // Ikuti interaksi browser seperti pengguna dan periksa hasilnya lewat kondisi halaman.
  await page.getByRole('button',{name:/QRIS/}).click();
  const scan=page.getByRole('img',{name:'Kode QR simulasi pesanan'});
  await scan.waitFor();
@@ -75,6 +95,9 @@ try{
  const decoded=jsQR(new Uint8ClampedArray(pixels.data),pixels.width,pixels.height);
  const orderId=new URL(page.url()).hash.split('/').pop();
  assert.ok(decoded?.data.includes('/api/simulasi-qris/'));
+ assert.equal(new URL(decoded.data).origin,new URL(url).origin,'QR mempertahankan alamat dan port yang dibuka lewat jaringan');
+ const bell=page.locator('.order-bell button');
+ await page.locator('.order-bell button[data-unread=true]').waitFor();
  const phoneContext=await browser.newContext({viewport:{width:390,height:844}});
  await sandboxOnPhone(phoneContext);
  const phone=await phoneContext.newPage();
@@ -95,9 +118,19 @@ try{
  await page.getByRole('button',{name:'Lihat nota pesanan'}).click();
  await page.getByRole('heading',{name:'Nota pesanan'}).waitFor();
  await page.getByText('Lunas (simulasi) · QRIS',{exact:true}).waitFor();
+ await bell.click();
+ const notices=page.locator('.order-notices a').filter({hasText:orderId.slice(-6)});
+ await notices.first().waitFor();
+ await page.waitForFunction(suffix=>{
+   const entries=[...document.querySelectorAll('.order-notices a')].filter(a=>a.textContent.includes(suffix));
+   return entries.length>=2 && entries.every(a=>a.dataset.unread==='false');
+ },orderId.slice(-6),{timeout:10000});
+ await bell.click();
  const receiptUrl=page.url();
+ await page.getByRole('link',{name:'Kembali ke pesanan saya'}).click();
+ await page.getByRole('heading',{name:'Pesanan saya',exact:true}).waitFor();
  await page.getByText('Menunggu konfirmasi',{exact:true}).first().waitFor();
- await page.getByLabel('Keluar dari akun').click();
+ await logout(page);
  async function login(account){
  await page.getByRole('button',{name:'Masuk',exact:true}).click();
  await confirmLogin(account);
@@ -113,13 +146,14 @@ try{
  }
  await login('mitra1');
  await checkWorkspace('mitra');
- await page.getByRole('button',{name:/Transfer perlu verifikasi/}).click();
+ assert.equal(await page.getByRole('button',{name:/Transfer perlu verifikasi/}).count(),0);
+ await page.getByLabel('Menu mitra',{exact:true}).selectOption('Pembayaran');
  await page.getByText('Semua transfer sudah diperiksa').waitFor();
  await page.getByLabel('Menu mitra',{exact:true}).selectOption('Toko saya');
  await page.locator('input[type=file]').setInputFiles('frontend/public/images/pressing.webp');
  await page.getByRole('button',{name:'Simpan foto'}).click();
  await page.getByText('Foto sampul toko sudah diperbarui.').waitFor();
- await page.getByLabel('Keluar dari akun').click();
+ await logout(page);
  await page.locator('.shopcard img').first().waitFor();
  const updated=await page.locator('.shopcard img').first().getAttribute('src');
  assert.notEqual(updated,'/images/courtyard.webp');
@@ -130,26 +164,30 @@ try{
  await page.locator('.shop-booking').waitFor();
  assert.equal(await page.locator('.booking-photo').getAttribute('src'),updated);
  await page.goto(receiptUrl);
- await page.getByRole('button',{name:'Masuk untuk melihat nota'}).click();
+ await page.waitForURL('**/#masuk');
  await confirmLogin('pelanggan');
  await page.getByText('Lunas (simulasi) · QRIS',{exact:true}).waitFor();
- await page.getByLabel('Keluar dari akun').click();
+ await logout(page);
  await login('admin');
  await page.getByRole('heading',{name:'Mitra laundry',exact:true}).waitFor();
  await checkWorkspace('admin');
  await page.setViewportSize({width:1366,height:850});
- await page.getByRole('button',{name:/QRIS siap dicairkan/}).click();
+ await page.getByRole('navigation',{name:'Navigasi admin'}).getByRole('button',{name:'Pencairan QRIS'}).click();
+ await page.getByLabel('Status pencairan').selectOption('Siap dicairkan');
  assert.equal(await page.getByLabel('Status pencairan').inputValue(),'Siap dicairkan');
  await page.getByRole('navigation',{name:'Navigasi admin'}).getByRole('button',{name:'Mitra laundry'}).click();
  await page.setViewportSize({width:390,height:844});
  await page.locator('.work-entry summary').first().click();
- await page.getByRole('button',{name:'Nonaktifkan toko'}).first().waitFor();
+ const disableShop=page.getByRole('button',{name:'Nonaktifkan toko'}).first();
+ await disableShop.click();
+ await page.getByRole('dialog',{name:/Nonaktifkan/}).getByRole('button',{name:'Batal'}).click();
+ await disableShop.waitFor();
  await page.getByLabel('Menu admin',{exact:true}).selectOption('Katalog mitra');
  await page.getByLabel('Pilih toko').selectOption('2');
  await page.getByRole('button',{name:'Tambah layanan'}).waitFor();
  await page.getByLabel('Menu admin',{exact:true}).selectOption('Log aktivitas');
  await page.getByRole('heading',{name:'Log aktivitas'}).waitFor();
- await page.getByLabel('Keluar dari akun').click();
+ await logout(page);
  await login('pelanggan');
  await page.goto(new URL('#toko/1',url).href);
  await page.getByRole('button',{name:'Jemput & antar oleh toko'}).click();
@@ -159,8 +197,9 @@ try{
  await page.getByRole('button',{name:'Tutup peta'}).click();
  await page.getByLabel('Simpan alamat saat memesan').check();
  await page.getByLabel('Jadikan alamat utama').check();
- const slot=new Date(Date.now()+2*86400000).toISOString().slice(0,16);
+ const slot=new Date(Date.now()+2*86400000).toISOString().slice(0,10);
  await page.getByLabel('Usulan jadwal jemput').fill(slot);
+ await page.getByLabel('Jam kunjungan (WIB)').selectOption('10:00');
  await page.getByLabel('Jumlah Cuci lipat').fill('2');
  await page.getByRole('button',{name:'Lanjut ke identitas'}).click();
  await page.getByLabel('Nomor telepon').fill('081234567890');
@@ -177,7 +216,7 @@ try{
  const viewer=await browser.newContext({viewport:{width:390,height:844}});
  const liveReceipt=await viewer.newPage();
  await liveReceipt.goto(pickupReceipt);
- await liveReceipt.getByRole('button',{name:'Masuk untuk melihat nota'}).click();
+ await liveReceipt.waitForURL('**/#masuk');
  const viewerForm=liveReceipt.locator('.auth-page form');
  await viewerForm.locator('details summary').click();
  await viewerForm.getByRole('combobox').selectOption('pelanggan');
@@ -190,14 +229,14 @@ try{
    if(await entry.getAttribute('open')===null)await entry.locator(':scope > summary').click();
    return entry;
  }
- await page.getByLabel('Keluar dari akun').click();
+ await logout(page);
  await login('mitra1');
  let entry=await openQueue('Penjemputan');
  assert.match(await entry.locator(':scope > summary').innerText(),/Usulan.*WIB.*Belum ada kurir/s);
  await entry.getByLabel('Nama kurir').fill('Rina');
  await entry.getByRole('button',{name:'Konfirmasi jadwal jemput'}).click();
  await entry.locator(':scope > summary').getByText('Menunggu pembayaran').waitFor();
- await page.getByLabel('Keluar dari akun').click();
+ await logout(page);
  await login('pelanggan');
  await page.goto(pickupReceipt);
  await page.getByRole('button',{name:/QRIS/}).click();
@@ -212,7 +251,7 @@ try{
  await scanPage.getByRole('heading',{name:'Selamat, pembayaran berhasil!'}).waitFor();
  await scanPage.getByRole('link',{name:'Lihat nota pesanan'}).click();
  await scanPage.getByText('Lunas (simulasi)').waitFor();await secondPhone.close();
- await page.getByLabel('Keluar dari akun').click();
+ await logout(page);
  await login('mitra1');
  entry=await openQueue('Penjemputan');
  await entry.getByRole('button',{name:'Mulai penjemputan'}).click();
@@ -239,6 +278,7 @@ try{
  entry=await openQueue('Pengantaran');
  await entry.getByLabel('Nama kurir').fill('Dimas');
  await entry.getByLabel('Jadwal pengantaran').fill(slot);
+ await entry.getByLabel('Jam kunjungan (WIB)').selectOption('12:00');
  await entry.getByRole('button',{name:'Jadwalkan pengantaran'}).click();
  await entry.locator(':scope > summary').getByText(/WIB.*Dimas/).waitFor();
  await entry.getByRole('button',{name:'Mulai pengantaran'}).click();
@@ -252,7 +292,7 @@ try{
  assert.equal(await page.locator('.work-entry summary').filter({hasText:pickupId}).count(),0);
  await page.getByLabel('Menu mitra',{exact:true}).selectOption('Riwayat');
  await page.locator('.work-entry summary').filter({hasText:pickupId}).waitFor();
- await page.getByLabel('Keluar dari akun').click();
+ await logout(page);
  await login('pelanggan');
  await page.goto(pickupReceipt);
  await page.getByText('Sudah diserahkan',{exact:true}).waitFor();

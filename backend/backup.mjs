@@ -4,9 +4,11 @@ import path from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {connect} from './postgres.mjs';
 
+// Buat nama cadangan unik agar dua proses berdekatan tidak menimpa berkas yang sama.
 const dir = process.env.BACKUP_DIR || '.local/backups';
 mkdirSync(dir,{recursive:true});
 const name = path.join(dir,'jinja-'+new Date().toISOString().replaceAll(':','-')+'-'+randomUUID().slice(0,8)+'.dump');
+// Tulis ke berkas sementara terlebih dahulu. Berkas .dump hanya boleh muncul sesudah proses berhasil.
 const partial = name+'.partial';
 const url = new URL(process.env.DATABASE_URL);
 const env = {...process.env, PGHOST:url.hostname, PGPORT:url.port || '5432', PGUSER:decodeURIComponent(url.username),

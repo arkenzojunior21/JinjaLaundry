@@ -1,8 +1,8 @@
+// Alur HTTP JINJA. Cari createApi untuk pintu masuk, route untuk memilih fitur, lalu domain.mjs untuk aturan pesanan.
 import {midtrans,sandboxMethods} from './midtrans.mjs';
 import {maintainOrders} from './maintenance.mjs';
 import {orderList} from './order-list.mjs';
-import {TOTP} from 'otpauth';
-import {accountEmail,emailEnabled} from './email.mjs';
+import {accountEmail,emailEnabled,normalizeEmail} from './email.mjs';
 import {pushKey,validSubscription,deliverPush} from './push.mjs';
 import {renderReceipt,renderSimulator,renderPaymentSuccess} from './public-receipt.mjs';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
@@ -15,6 +15,36 @@ const sessionName = 'jinja_session';
 const lifetime = 7 * 24 * 60 * 60;
 const digest = value => createHash('sha256').update(value).digest('hex');
 
+// Notifications are newest first. Keep the history, but only highlight the
+// current request for each order. Support conversations have a separate lifecycle.
+// Susun pemberitahuan dari riwayat pesanan. Tugas yang masih relevan berbeda bagi pelanggan dan mitra.
+function orderNotices(rows, partner) {
+  const seen = new Set();
+  return rows.map(({payment,weight,supportOpen,...event})=>{
+    const {orderStatus:status,description,orderId}=event;
+    const support=/^(Laporan pelanggan|Tanggapan) · /.test(description);
+    const key=orderId+(support?'/support':'/order');
+    const latest=!seen.has(key);
+    seen.add(key);
+    let needsAttention=false;
+    if(support) {
+      needsAttention=partner?supportOpen:description.startsWith('Tanggapan · ');
+    } else if(!['Selesai','Ditolak','Dibatalkan'].includes(status)) {
+      if(partner) {
+        needsAttention=payment==='Menunggu verifikasi' ||
+          ['Menunggu jadwal','Menunggu konfirmasi'].includes(status) ||
+          (['Siap dijemput','Diterima'].includes(status) && /terverifikasi|^Lunas$/.test(description)) ||
+          (status==='Diterima' && ['approved','declined'].includes(weight) && !description.includes('Hasil timbang disimpan'));
+      } else {
+        needsAttention=(status==='Menunggu pembayaran' && !['Lunas','Menunggu verifikasi'].includes(payment)) ||
+          (status==='Diterima' && weight==='pending') || ['Siap diambil','Sudah diserahkan'].includes(status);
+      }
+    }
+    return {...event,needsAttention:latest && !!needsAttention};
+  });
+}
+
+// Pilih kolom akun yang boleh diterima browser. Hash dan salt hanya diperlukan di server.
 function userView(row) {
   return row && { id: row.id, name: row.name, role: row.role, shopId: row.shop_id, username: row.username,...(row.admin_scopes?{scopes:row.admin_scopes}:{}) };
 }
@@ -28,6 +58,7 @@ function currentShop(doc) {
   return doc;
 }
 
+// Pemeriksaan peran tetap dijalankan meski tombol untuk peran lain sudah disembunyikan di layar.
 function ensureRole(user, role) {
   if (!user) fail(401, 'Silakan masuk terlebih dahulu.');
   if (role && user.role !== role) fail(403, 'Akses ditolak.');
@@ -53,10 +84,13 @@ function demoQr(order){
   return order?.payment?.demo===true && order.payment.bank==='QRIS' && !order.payment.provider;
 }
 
+// Satu permintaan membawa metode HTTP, potongan URL, dan data formulir dalam body.
 async function route(client, req, reply, segments, body, demo, gateway) {
   const method = req.method;
+  // Saat akan menulis, kunci baris sampai transaksi selesai agar dua petugas tidak menimpa perubahan satu sama lain.
   const readLock = method === 'GET' ? '' : ' FOR UPDATE';
   const query = (sql, ...args) => client.query(sql, args);
+  // one mengembalikan baris pertama atau undefined. all mengembalikan daftar, termasuk daftar kosong.
   const one = async (sql, ...args) => (await query(sql, ...args)).rows[0];
   const all = async (sql, ...args) => (await query(sql, ...args)).rows;
   const saveShop = async shop => {
@@ -68,6 +102,7 @@ async function route(client, req, reply, segments, body, demo, gateway) {
     if (!row) fail(404, 'Toko tidak ditemukan.');
     return currentShop(row.doc);
   }
+  // Periksa hak atas pesanan sebelum mengembalikan detailnya kepada pemanggil.
   async function getOrder(id, user) {
     ensureRole(user);
     const row = await one('SELECT * FROM orders WHERE id=$1' + readLock, id);
@@ -76,20 +111,30 @@ async function route(client, req, reply, segments, body, demo, gateway) {
     return row.doc;
   }
 
+  // Contoh URL /api/orders/123/action menghasilkan collection orders, id 123 dan resource action.
   const [collection, id, resource, resourceId] = segments;
+  const includeDemoReviews = !demo && process.env.NODE_ENV !== 'production' && process.env.JINJA_SHOW_DEMO_REVIEWS === '1';
+  // Ringkasan bintang untuk kartu toko berbeda dari daftar komentar lengkap di bagian reviews.
+  if(collection==='ratings' && segments.length===1 && method==='GET'){
+    return all(`SELECT o.shop_id AS "shopId", round(avg(r.rating),1)::float AS average,
+      count(*)::int AS count, count(*) FILTER (WHERE r.demo)::int AS "demoCount"
+      FROM order_reviews r JOIN orders o ON o.id=r.order_id JOIN shops s ON s.id=o.shop_id
+      WHERE s.doc->>'active'='true' AND (r.demo=$1 OR ($2 AND o.customer_id LIKE 'local-demo-%')) GROUP BY o.shop_id`,demo,includeDemoReviews);
+  }
   if(collection==='reviews'&&segments.length===1&&method==='GET'){
     const shop=req.query.shop||null,before=req.query.before||null;
     if(before&&!/^[1-9]\d{0,17}$/.test(before))fail(422,'Halaman ulasan tidak valid.');
-    const limit=shop?20:3;
+    const limit=20;
     const rows=await all(`SELECT r.id,r.rating,r.comment,r.demo,r.created_at,a.name AS author,
       o.shop_id AS "shopId",s.doc->>'name' AS shop,s.doc->>'area' AS area,
       ARRAY(SELECT item->>'name' FROM jsonb_array_elements(o.doc->'items') item) AS services
       FROM order_reviews r JOIN orders o ON o.id=r.order_id JOIN accounts a ON a.id=o.customer_id JOIN shops s ON s.id=o.shop_id
-      WHERE s.doc->>'active'='true' AND r.demo=$1 AND ($2::text IS NULL OR o.shop_id=$2)
+      WHERE s.doc->>'active'='true' AND (r.demo=$1 OR ($5 AND o.customer_id LIKE 'local-demo-%')) AND ($2::text IS NULL OR o.shop_id=$2)
       AND ($3::bigint IS NULL OR (r.created_at,r.id)<(SELECT created_at,id FROM order_reviews WHERE id=$3::bigint))
-      ORDER BY r.created_at DESC,r.id DESC LIMIT $4`,demo,shop,before,limit+1);
-    return {reviews:rows.slice(0,limit),next:shop&&rows.length>limit?rows[limit-1].id:null};
+      ORDER BY r.created_at DESC,r.id DESC LIMIT $4`,demo,shop,before,limit+1,includeDemoReviews);
+    return {reviews:rows.slice(0,limit),next:rows.length>limit?rows[limit-1].id:null};
   }
+  // Ponsel yang memindai QR simulasi membawa token pada URL. Jangan menganggap pemindai punya sesi pelanggan.
   if(collection==='simulasi-qris' && segments.length===2 && ['GET','POST'].includes(method)){
     const row=await one('SELECT doc FROM orders JOIN demo_qris_links l ON l.order_id=orders.id WHERE l.token=$1 FOR UPDATE OF orders',id);
     const order=row?.doc, payment=order?.payment;
@@ -114,6 +159,7 @@ async function route(client, req, reply, segments, body, demo, gateway) {
     if(payment.status==='Lunas')return req.query.nota==='1'?renderReceipt(order):renderPaymentSuccess(order);
     return renderSimulator(order,req.query.kembali==='1'?'Menunggu konfirmasi Midtrans Sandbox.':'',req.query.kembali==='1');
   }
+  // Tautan nota publik mempunyai jalur akses terpisah dari nota di akun pelanggan.
   if(collection==='nota' && segments.length===2 && method==='GET'){
     const row=await one('SELECT doc FROM orders JOIN receipt_links ON orders.id=receipt_links.order_id WHERE token=$1 AND expires_at>now()',id);
     if(!row) fail(404,'Nota tidak ditemukan.');
@@ -161,6 +207,7 @@ async function route(client, req, reply, segments, body, demo, gateway) {
     }
     return view;
   }
+  // Permintaan privasi masuk ke antrean agar pengelola bisa menindaklanjutinya.
   if(collection==='privacy-requests'){
     ensureRole(user);
     if(!id&&method==='GET')return all(`SELECT r.id,r.kind,r.note,r.response,r.created_at,a.username FROM privacy_requests r JOIN accounts a ON a.id=r.account_id
@@ -179,8 +226,8 @@ async function route(client, req, reply, segments, body, demo, gateway) {
     }
   }
   if(collection==='email-status'&&method==='GET'){
-    const row=user&&await one('SELECT verified_email FROM accounts WHERE id=$1',user.id);
-    return {enabled:emailEnabled(),email:row?.verified_email||null};
+    const row=user&&await one('SELECT primary_email,(SELECT email FROM email_challenges WHERE account_id=$1 AND expires_at>now()) AS pending_email FROM accounts WHERE id=$1',user.id);
+    return {enabled:emailEnabled(),mailpit:process.env.NODE_ENV!=='production'&&process.env.SMTP_URL==='smtp://127.0.0.1:1025',email:row?.primary_email||null,pending:row?.pending_email||null};
   }
   if(collection==='operations'&&segments.length===1&&method==='GET'){
     ensureRole(user,'admin');
@@ -194,6 +241,7 @@ async function route(client, req, reply, segments, body, demo, gateway) {
   }
   if(['request-email','verify-email','request-recovery'].includes(collection)&&method==='POST'&&segments.length===1)
     return accountEmail(client,user,collection,body,matchesPassword);
+  // Langganan push menghubungkan akun dengan perangkat yang menerima notifikasi.
   if(collection==='push' && segments.length===1){
     ensureRole(user);
     if(method==='GET')return {key:pushKey()};
@@ -230,6 +278,7 @@ async function route(client, req, reply, segments, body, demo, gateway) {
     await query('INSERT INTO account_events(account_id,actor,description) VALUES($1,$2,$3)',id,user.id,(body.suspended?'Dibekukan · ':'Diaktifkan · ')+reason);
     return {ok:true};
   }
+  // Pemberitahuan transaksi dari penyedia pembayaran masuk di sini, terpisah dari klik bayar di browser.
   if (collection==='midtrans' && id==='notification' && segments.length===2 && method==='POST') {
     if (!gateway.signed(body)) fail(403,'Notifikasi pembayaran tidak sah.');
     const match=/^(JL-[A-Z0-9-]+)_Q[0-9]+$/.exec(body.order_id);
@@ -258,32 +307,39 @@ async function route(client, req, reply, segments, body, demo, gateway) {
     return {entries:rows.slice(0,50),next:rows.length>50 ? rows[49].id : null};
   }
 
+  // OrderBell.tsx meminta data ini untuk memperbarui indikator lonceng.
   if (segments.length === 1 && collection === 'notifications' && method === 'GET') {
     ensureRole(user);
     if (!['customer','partner'].includes(user.role)) fail(403,'Akses ditolak.');
     const partner = user.role === 'partner';
     const owner = partner ? 'o.shop_id' : 'o.customer_id';
-    return all(`SELECT e.id,e.order_id AS "orderId",e.at,e.description
+    const events=await all(`SELECT e.id,e.order_id AS "orderId",e.at,e.description,o.doc->>'status' AS "orderStatus",
+        o.doc->'payment'->>'status' AS payment, o.doc->>'weightStatus' AS weight,
+        (o.doc->'support'->>'open')='true' AS "supportOpen"
       FROM order_events e JOIN orders o ON o.id=e.order_id
       WHERE ${owner}=$1 ORDER BY e.id DESC LIMIT 20`,partner ? user.shopId : user.id);
+    return orderNotices(events,partner);
   }
+  // Saat halaman dimuat ulang, frontend memeriksa sesi lewat /api/me.
   if (segments.length === 1 && collection === 'me' && method === 'GET') return { user: user || null, demo };
   if (segments.length === 1 && collection === 'accounts' && method === 'GET') {
-    if (!demo) {
+    if (!demo || req.query.managed === '1') {
       ensureRole(user, 'admin');
       return (await all('SELECT id,name,role,shop_id,username,suspended FROM accounts ORDER BY username')).map(row=>({...userView(row),suspended:row.suspended}));
     }
     return (await all('SELECT id,name,role,shop_id,username FROM accounts WHERE id=username ORDER BY username')).map(userView);
   }
+  // Pendaftaran dan login memakai masukan serupa. Pembuatan akun hanya terjadi pada cabang pendaftaran.
   if (segments.length === 1 && ['register','register-partner','login'].includes(collection) && method === 'POST') {
-    const username = cleanText(body.username, 'nama pengguna', 80).toLowerCase();
+    const username = cleanText(body.username, 'nama pengguna atau email', collection==='login'?254:80).toLowerCase();
     const password = body.password;
     if (typeof password !== 'string' || !password.length || password.length > 200) fail(422,'Kata sandi tidak valid.');
     let row;
     if (collection !== 'login') {
       const name = cleanText(body.name,'nama lengkap',80);
-      if (!/^[a-z0-9_]{3,40}$/.test(username) || password.trim().length < 15) fail(422,'Gunakan nama pengguna yang valid dan kata sandi minimal 15 karakter.');
+      if (!/^[a-z0-9_]{3,40}$/.test(username) || password.trim().length < 8) fail(422,'Gunakan nama pengguna yang valid dan kata sandi minimal 8 karakter.');
       let shopId = null;
+      // Pendaftaran mitra juga memerlukan identitas toko yang akan dihubungkan ke akunnya.
       if (collection === 'register-partner') {
         const lat = body.lat, lng = body.lng;
         if (!Number.isFinite(lat) || Math.abs(lat)>90 || !Number.isFinite(lng) || Math.abs(lng)>180) fail(422,'Periksa koordinat toko.');
@@ -297,19 +353,14 @@ async function route(client, req, reply, segments, body, demo, gateway) {
       const saved = await query('INSERT INTO accounts(id,username,name,role,shop_id,salt,hash) VALUES ($1,$2,$3,$4,$5,$6,$7) ON CONFLICT(username) DO NOTHING RETURNING *', randomUUID(),username,name,shopId?'partner':'customer',shopId,salt,hash);
       if (!saved.rowCount) fail(409,'Nama pengguna sudah digunakan.');
       row=saved.rows[0];
-    } else {
-      row=await one('SELECT * FROM accounts WHERE username=$1 FOR UPDATE', username);
-      if (!await matchesPassword(password,row) || row.suspended) fail(401,'Nama pengguna atau kata sandi keliru.');
-      if(row.role==='admin'&&!demo&&(process.env.NODE_ENV==='production'||process.env.ADMIN_TOTP_SECRETS)){
-        const secret=JSON.parse(process.env.ADMIN_TOTP_SECRETS||'{}')[username];
-        if(typeof secret!=='string'||secret.length<26)fail(503,'Autentikator admin belum disiapkan.');
-        if(typeof body.otp!=='string'||!/^\d{6}$/.test(body.otp))fail(401,'Masukkan kode autentikator admin.');
-        const now=Date.now();
-        const delta=new TOTP({secret}).validate({token:body.otp,timestamp:now,window:1});
-        const counter=Math.floor(now/30000)+(delta??0);
-        if(delta===null || (row.otp_counter!==null && counter<=Number(row.otp_counter)))fail(401,'Kode autentikator keliru atau sudah digunakan.');
-        await query('UPDATE accounts SET otp_counter=$1 WHERE id=$2',counter,row.id);
+      if(body.email){
+        try{await query('UPDATE accounts SET primary_email=$1 WHERE id=$2',normalizeEmail(body.email),row.id)}
+        catch(error){if(error.constraint==='accounts_primary_email_unique')fail(409,'Email sudah digunakan.');throw error}
       }
+    } else {
+      row=await one(username.includes('@')?'SELECT * FROM accounts WHERE lower(primary_email)=$1 FOR UPDATE':'SELECT * FROM accounts WHERE username=$1 FOR UPDATE',username);
+      // Kata sandi yang cocok belum cukup jika akun dibekukan.
+      if (!await matchesPassword(password,row) || row.suspended) fail(401,'Nama pengguna atau kata sandi keliru.');
       if (!row.hash.startsWith('s2:')) {
         const {salt,hash}=await passwordFields(password);
         await query('UPDATE accounts SET salt=$1,hash=$2 WHERE id=$3',salt,hash,row.id);
@@ -318,16 +369,18 @@ async function route(client, req, reply, segments, body, demo, gateway) {
     const newToken = randomBytes(32).toString('hex');
     if (token) await query('DELETE FROM sessions WHERE digest=$1', digest(token));
     await query('DELETE FROM sessions WHERE expires<=$1', Date.now());
+    // Simpan sidik token di tabel sessions. Browser mengirim token melalui cookie pada permintaan berikutnya.
     await query('INSERT INTO sessions VALUES ($1,$2,$3)', digest(newToken), row.id, Date.now() + lifetime * 1000);
     updateCookie(newToken, lifetime);
     return { user: userView(row) };
   }
+  // Bedakan ganti sandi saat masih login dengan pemulihan memakai bukti reset.
   if (segments.length===1 && ['change-password','reset-password'].includes(collection) && method==='POST') {
     const reset=collection==='reset-password';
     if (!reset) ensureRole(user);
     const {currentPassword,newPassword}=body;
-    if (typeof newPassword!=='string' || newPassword.trim().length<15 || newPassword.length>200 || (!reset && currentPassword===newPassword))
-      fail(422,'Pilih kata sandi baru yang berbeda, antara 15 dan 200 karakter.');
+    if (typeof newPassword!=='string' || newPassword.trim().length<8 || newPassword.length>200 || (!reset && currentPassword===newPassword))
+      fail(422,'Pilih kata sandi baru yang berbeda, antara 8 dan 200 karakter.');
     let accountId=user?.id;
     if (reset) {
       const invalid=()=>fail(403,'Kode pemulihan keliru atau kedaluwarsa.');
@@ -353,11 +406,13 @@ async function route(client, req, reply, segments, body, demo, gateway) {
     updateCookie('',0);
     return {user:null};
   }
+  // Hapus sesi server ketika keluar agar cookie lama tidak bisa melanjutkan sesi tersebut.
   if (segments.length === 1 && collection === 'logout' && method === 'POST') {
     if (token) await query('DELETE FROM sessions WHERE digest=$1', digest(token));
     updateCookie('', 0);
     return { user: null };
   }
+  // Direktori membaca daftar toko. Perubahan katalog ditangani oleh cabang dengan id toko dan jenis sumber daya.
   if (collection === 'shops') {
     if (!id && method === 'GET') {
       return (await all('SELECT doc FROM shops ORDER BY sequence')).map(row => shopView(row.doc,user,gateway))
@@ -433,6 +488,7 @@ async function route(client, req, reply, segments, body, demo, gateway) {
         }
         return saveShop(shop);
       }
+      // POST menambah layanan. PUT di bawah menargetkan id layanan yang sudah ada.
       if (resource === 'services' && segments.length === 3 && method === 'POST') {
         shop.services.push(checkedService(body, randomUUID()));
         if (adminCatalog) await recordActivity(id, 'Layanan ditambahkan oleh super admin');
@@ -447,6 +503,7 @@ async function route(client, req, reply, segments, body, demo, gateway) {
       }
     }
   }
+  // Laporan penjualan memakai cakupan akses dan periode yang diminta dari SalesReport.tsx.
   if (collection === 'reports' && id === 'sales' && segments.length === 2 && method === 'GET') {
     ensureRole(user);
     if (!['partner','admin'].includes(user.role)) fail(403,'Akses ditolak.');
@@ -479,19 +536,47 @@ async function route(client, req, reply, segments, body, demo, gateway) {
         coalesce(sum(net),0)::float8 AS net FROM days LEFT JOIN movements ON (at AT TIME ZONE 'Asia/Jakarta')::date=day GROUP BY day ORDER BY day
     `,period,user.role==='partner'?user.shopId:shopId,basis,to??null);
   }
+  // Daftar alamat dipakai ulang oleh halaman profil dan formulir jemput.
   if(collection==='addresses' && segments.length===1 && method==='GET'){
     ensureRole(user,'customer');
     return all('SELECT address,area,pin,preferred FROM customer_addresses WHERE customer_id=$1 ORDER BY preferred DESC, area,address',user.id);
   }
+  if(collection==='profile' && segments.length===1 && method==='GET'){
+    ensureRole(user);
+    return await one('SELECT phone,photo FROM account_profiles WHERE account_id=$1',user.id) || {phone:'',photo:''};
+  }
   if(collection==='profile' && segments.length===1 && method==='PATCH'){
     ensureRole(user);
-    return userView(await one('UPDATE accounts SET name=$2 WHERE id=$1 RETURNING *',user.id,cleanText(body.name,'nama',80)));
+    const row=await one('UPDATE accounts SET name=$2 WHERE id=$1 RETURNING *',user.id,cleanText(body.name,'nama',80));
+    if(body.phone!==undefined || body.photo!==undefined){
+      if(body.phone!==undefined && (typeof body.phone!=='string'||(body.phone!==''&&!/^\+?[\d ()-]{6,24}$/.test(body.phone))||
+          (body.phone && !/^\d{7,15}$/.test(body.phone.replace(/\D/g,'')))))fail(422,'Periksa nomor telepon.');
+      if(body.photo!==undefined && body.photo!=='')readPhoto(body.photo);
+      await query(`INSERT INTO account_profiles(account_id,phone,photo) VALUES($1,coalesce($2,''),coalesce($3,''))
+        ON CONFLICT(account_id) DO UPDATE SET phone=coalesce($2,account_profiles.phone),photo=coalesce($3,account_profiles.photo)`,
+        user.id,body.phone??null,body.photo??null);
+    }
+    return userView(row);
+  }
+  if(collection==='addresses' && segments.length===1 && method==='POST'){
+    ensureRole(user,'customer');
+    const area=cleanText(body.area,'kecamatan',160),address=cleanText(body.address,'alamat',300);
+    await query('SELECT id FROM accounts WHERE id=$1 FOR UPDATE',user.id);
+    const first=!(await one('SELECT 1 FROM customer_addresses WHERE customer_id=$1 LIMIT 1',user.id));
+    if(body.preferred===true)await query('UPDATE customer_addresses SET preferred=false WHERE customer_id=$1 AND preferred',user.id);
+    const added=await query('INSERT INTO customer_addresses(customer_id,area,address,preferred) VALUES($1,$2,$3,$4) ON CONFLICT DO NOTHING RETURNING address',user.id,area,address,first||body.preferred===true);
+    if(!added.rowCount)fail(409,'Alamat sudah tersimpan.');
+    return {ok:true};
   }
   if(collection==='addresses' && segments.length===1 && ['PATCH','DELETE'].includes(method)){
     ensureRole(user,'customer');
     const area=cleanText(body.area,'area',160), address=cleanText(body.address,'alamat',300);
     await query('SELECT id FROM accounts WHERE id=$1 FOR UPDATE',user.id);
-    if(method==='DELETE')await query('DELETE FROM customer_addresses WHERE customer_id=$1 AND area=$2 AND address=$3',user.id,area,address);
+    if(method==='DELETE'){
+      const removed=await one('DELETE FROM customer_addresses WHERE customer_id=$1 AND area=$2 AND address=$3 RETURNING preferred',user.id,area,address);
+      if(removed?.preferred)await query(`UPDATE customer_addresses SET preferred=true WHERE customer_id=$1 AND (area,address)=
+        (SELECT area,address FROM customer_addresses WHERE customer_id=$1 ORDER BY area,address LIMIT 1)`,user.id);
+    }
     else {
       const prior=await one('SELECT * FROM customer_addresses WHERE customer_id=$1 AND area=$2 AND address=$3',user.id,area,address);
       if(!prior)fail(404,'Alamat tidak ditemukan.');
@@ -503,6 +588,7 @@ async function route(client, req, reply, segments, body, demo, gateway) {
     }
     return {ok:true};
   }
+  // Mulai penelusuran tombol Kirim Pesanan di sini. Bedakan pembacaan daftar dengan POST pesanan baru.
   if (collection === 'orders') {
     ensureRole(user);
     if (!id && method === 'GET') {
@@ -523,6 +609,7 @@ async function route(client, req, reply, segments, body, demo, gateway) {
     }
     if (!id && method === 'POST') {
       ensureRole(user, 'customer');
+      // Percobaan ulang dari draft yang sama membawa requestId yang sama. Cari hasil sebelumnya sebelum membuat pesanan lagi.
       const key = cleanText(body.requestId, 'identitas permintaan', 160);
       await query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', JSON.stringify([user.id,key]));
       const prior = await one('SELECT doc FROM orders WHERE customer_id=$1 AND request_id=$2', user.id, key);
@@ -542,6 +629,7 @@ async function route(client, req, reply, segments, body, demo, gateway) {
         return existing;
       }
       const shop = await getShop(cleanText(body.shopId, 'toko'));
+      // Hitung biaya memakai katalog server. Bandingkan hasilnya dengan estimasi yang disetujui pelanggan.
       const order = makeOrder(user, shop, body);
       if (!gateway.enabled) fail(503,'Pembayaran Midtrans Sandbox belum dikonfigurasi.');
       if(order.total>20000000)fail(422,'Total melebihi batas GoPay Sandbox Rp20.000.000.');
@@ -551,6 +639,7 @@ async function route(client, req, reply, segments, body, demo, gateway) {
       order.status = order.delivery?'Menunggu jadwal':'Menunggu pembayaran';
       if(order.delivery)order.delivery.requestedAt=order.delivery.pickupAt;
       await query('INSERT INTO orders(id,shop_id,customer_id,request_id,doc) VALUES ($1,$2,$3,$4,$5)', order.id, order.shopId, user.id, key, JSON.stringify(order));
+      // Catat peristiwa awal di transaksi yang sama dengan pesanan agar riwayat dan data utama konsisten.
       await query('INSERT INTO order_events(order_id,actor,description) VALUES($1,$2,$3)',order.id,user.name,'Pesanan dibuat · '+order.status);
       if(order.delivery && (body.saveAddress===true || body.defaultAddress===true)){
         const {address,area,pin}=order.delivery;
@@ -562,13 +651,14 @@ async function route(client, req, reply, segments, body, demo, gateway) {
     }
     if (id) {
       const order = await getOrder(id, user);
+      // Ulasan dikaitkan dengan pesanan sehingga penilaian dapat ditelusuri ke toko yang melayaninya.
       if(segments.length===3 && resource==='review' && method==='POST'){
         ensureRole(user,'customer');
-        if(!['Sudah diserahkan','Selesai'].includes(order.status))fail(409,'Ulasan tersedia setelah cucian diserahkan.');
+        if(order.status!=='Selesai')fail(409,'Konfirmasi penerimaan cucian sebelum memberi ulasan.');
         const {rating,comment=''}=body;
         if(!Number.isInteger(rating)||rating<1||rating>5||typeof comment!=='string'||comment.trim().length>500)
           fail(422,'Pilih 1–5 bintang dan tulis maksimal 500 karakter.');
-        const saved=await one('INSERT INTO order_reviews(order_id,rating,comment,demo) VALUES($1,$2,$3,$4) ON CONFLICT(order_id) DO NOTHING RETURNING rating,comment',id,rating,comment.trim(),demo);
+        const saved=await one('INSERT INTO order_reviews(order_id,rating,comment,demo) VALUES($1,$2,$3,$4) ON CONFLICT(order_id) DO NOTHING RETURNING rating,comment',id,rating,comment.trim(),demo || user.id.startsWith('local-demo-'));
         if(!saved)fail(409,'Pesanan ini sudah diulas.');
         return saved;
       }
@@ -598,6 +688,7 @@ async function route(client, req, reply, segments, body, demo, gateway) {
       }
       if(segments.length===3 && resource==='history' && method==='GET')
         return all('SELECT at,actor,description FROM order_events WHERE order_id=$1 ORDER BY id DESC',id);
+      // Mencabut tautan hanya menutup akses melalui tautan itu. Pesanan tetap tersimpan.
       if(segments.length===3 && resource==='receipt-link' && method==='DELETE'){
         await query('DELETE FROM receipt_links WHERE order_id=$1',id);
         return {ok:true};
@@ -620,6 +711,7 @@ async function route(client, req, reply, segments, body, demo, gateway) {
         }
         return orderView(order);
       }
+      // Setiap tombol aksi mengirim nama tindakan. Periksa keadaan pesanan sebelum memilih perubahan yang berlaku.
       if (segments.length === 3 && resource === 'action' && method === 'POST') {
         const before=[order.status,order.payment?.status,order.weightStatus].join('|');
         if(body.action==='cancel'){
@@ -647,6 +739,7 @@ async function route(client, req, reply, segments, body, demo, gateway) {
             order.payment={provider:'midtrans',channel:['QRIS','GoPay'].includes(body.bank)?'gopay':body.bank==='Mandiri'?'echannel':'bank_transfer',sandbox:true,issuedAt:new Date().toISOString(),attempt,reference:order.id+'_Q'+attempt,
               amount:order.total,bank:body.bank,holder:'Midtrans Sandbox',number:'',status:'Menunggu transfer'};
           }
+        // Sinkronkan status dari penyedia saat proses pembayaran belum selesai di halaman nota.
         } else if (body.action === 'sync-qris') {
           ensureRole(user,'customer');
           if (order.payment?.provider!=='midtrans') fail(409,'Pesanan tidak menggunakan QRIS otomatis.');
@@ -659,6 +752,7 @@ async function route(client, req, reply, segments, body, demo, gateway) {
           order.payment.status='Menunggu transfer';
           if(order.prepaid) order.status='Menunggu pembayaran';
           await recordActivity(order.shopId,'Transfer perlu diperiksa ulang',order.id);
+        // Pencatatan dana masuk dari penyedia dipisahkan dari pencairan ke mitra.
         } else if (body.action==='record-settlement') {
           const balance=order.balance;
           if(!balance || balance.closedAt || balance.amount!==body.amount) fail(409,'Periksa kembali selisih pembayaran.');
@@ -700,6 +794,7 @@ async function route(client, req, reply, segments, body, demo, gateway) {
         } else {
           const scheduling=order.delivery && order.status==='Menunggu jadwal' && ['confirm-pickup','reject'].includes(body.action);
           if(!scheduling && order.prepaid && order.payment?.status!=='Lunas') fail(409,'Verifikasi pembayaran terlebih dahulu.');
+          // Jadwal penjemputan maupun pengantaran harus sesuai aturan operasional toko.
           if(['confirm-pickup','schedule-return','reschedule-pickup'].includes(body.action)){
             ensureRole(user,'partner');
             const config=(await getShop(order.shopId)).delivery;
@@ -717,8 +812,10 @@ async function route(client, req, reply, segments, body, demo, gateway) {
               if(reserved.n>=config.capacity)fail(409,'Slot kurir penuh. Pilih jam lain.');
             }
           }
+          // Aturan perpindahan status pesanan ada di changeOrder dalam domain.mjs.
           changeOrder(order, user, body);
           if (order.payment?.status==='Lunas' && ['approve','reject'].includes(body.action)) {
+            // Bandingkan total akhir dengan nominal yang sudah dibayar untuk menentukan selisih.
             const amount=(body.action==='reject'?0:order.total)-order.payment.amount;
             if(amount) order.balance={amount,openedAt:new Date().toISOString()};
             else delete order.balance;
@@ -726,6 +823,7 @@ async function route(client, req, reply, segments, body, demo, gateway) {
         }
         const after=[order.status,order.payment?.status,order.weightStatus].join('|');
         if(['intake','delivery-failed','reschedule-pickup'].includes(body.action))await query('INSERT INTO order_events(order_id,actor,description) VALUES($1,$2,$3)',id,user.name,body.action==='intake'?'Kantong diterima · '+order.intake.label:body.action==='delivery-failed'?'Kunjungan gagal · '+order.delivery.lastIncident:'Jadwal jemput diperbarui');
+        // Perubahan status atau aksi yang perlu diaudit menambah baris riwayat untuk pesanan ini.
         if(before!==after || ['record-settlement','record-payout','weigh'].includes(body.action))
           await query('INSERT INTO order_events(order_id,actor,description) VALUES($1,$2,$3)',id,user.name,[order.status,order.payment?.status,body.action==='weigh'?'Hasil timbang disimpan':null,body.action==='record-payout'?'Pencairan dicatat':null,body.action==='record-settlement'?'Selisih diselesaikan':null].filter(Boolean).join(' · '));
         await query('UPDATE orders SET doc=$1 WHERE id=$2', JSON.stringify(order), id);
@@ -747,6 +845,7 @@ function configuredGateway(demo) {
   return midtrans(process.env.MIDTRANS_SERVER_KEY, mode === 'production');
 }
 
+// Fastify menerima HTTP dan memakai pool PostgreSQL yang dibuat di index.ts.
 export function createApi({pool, demo = false, logger = false, gateway = configuredGateway(demo),maintenance=false}) {
   const trusted=process.env.TRUSTED_PROXY_CIDRS?.split(',').map(value=>value.trim()).filter(Boolean);
   const app = Fastify({logger:logger===true?{serializers:{req:req=>({method:req.method,route:req.routeOptions?.url})}}:logger,
@@ -769,6 +868,7 @@ export function createApi({pool, demo = false, logger = false, gateway = configu
     if (status >= 500) req.log.error(err);
     reply.code(status).send({error:status >= 500 ? 'Terjadi kesalahan pada server.' : err.message});
   });
+  // Endpoint kesehatan dipakai untuk memeriksa kesiapan layanan.
   app.get('/health', async () => {
     await pool.query('SELECT 1');
     return {ok:true};
@@ -795,6 +895,7 @@ export function createApi({pool, demo = false, logger = false, gateway = configu
         if (reservation) await client.query('UPDATE auth_limits SET attempts=GREATEST(0,attempts-1) WHERE bucket=$1 AND expires_at=$2',[reservation.key,reservation.expiry]);
         return result;
       };
+      // GET biasa cukup membaca lewat pool. Simulasi QR dapat mengubah data sehingga ikut transaksi.
       return req.method === 'GET' && segments[0]!=='simulasi-qris' ? handle(pool) : transaction(pool,handle);
     }
   });

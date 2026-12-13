@@ -1,6 +1,7 @@
 import {createHash,timingSafeEqual} from 'node:crypto';
 import {fail} from './domain.mjs';
 
+// Metode simulasi yang ditampilkan di nota harus sesuai dengan metode yang tersedia di penyedia.
 export function sandboxMethods(amount){
   return ['QRIS','GoPay','BNI',...(amount>=10000?['BCA']:[]),'BRI','Mandiri'];
 }
@@ -26,6 +27,7 @@ export function midtrans(serverKey = '', live = false, send = fetch) {
     enabled: Boolean(serverKey),
     sandbox: !live,
     signed(body) {
+      // Kunci server hanya dipakai oleh backend saat berkomunikasi dengan penyedia pembayaran.
       if (!serverKey || !/^[a-f0-9]{128}$/i.test(body.signature_key||'')) return false;
       const hash=createHash('sha512').update(body.order_id+body.status_code+body.gross_amount+serverKey).digest();
       return timingSafeEqual(hash,Buffer.from(body.signature_key,'hex'));
@@ -47,6 +49,7 @@ export function midtrans(serverKey = '', live = false, send = fetch) {
         return;
       }
       if (!result) fail(503,'Menunggu transaksi tersedia di gateway.');
+      // Cocokkan identitas transaksi sebelum hasil dari penyedia memengaruhi pesanan.
       if (result.order_id!==p.reference || Number(result.gross_amount)!==p.amount ||
           result.currency!=='IDR' || result.payment_type!==(p.channel || 'qris') || !result.transaction_id ||
           (p.transactionId && result.transaction_id!==p.transactionId)) fail(409,'Rincian transaksi gateway tidak cocok.');

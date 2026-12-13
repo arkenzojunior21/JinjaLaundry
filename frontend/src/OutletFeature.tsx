@@ -1,20 +1,43 @@
 import {ClothesRail} from './ClothesRail';
 import {WasherCycle} from './WasherCycle';
-import {useState} from 'react';
-import {ArrowRight, MapPin, Tags, ClipboardCheck} from 'lucide-react';
+import {useState,useSyncExternalStore} from 'react';
+import {motionPaused,observeMotion} from './motion';
+import {ArrowRight} from 'lucide-react';
 import {rupiah, type Shop} from './api';
 
+// Bagian pembuka beranda menggabungkan animasi mesin, informasi toko, dan estimasi cucian.
 export function OutletFeature({shops}: {shops: Shop[]}) {
   const outlets = shops.filter(shop => shop.active);
+  const [expanded,setExpanded]=useState(false);
   const [weight, setWeight] = useState(7);
+  const paused = useSyncExternalStore(observeMotion,motionPaused);
   const rates = outlets.flatMap(outlet => outlet.services.filter(service => service.available && service.unit === 'kg').map(service => service.price));
+  // Harga awal harus mengikuti katalog saat ini. Uji juga kondisi ketika tidak ada layanan kiloan.
   const lowestRate = rates.length ? Math.min(...rates) : null;
   return <div className="laundry-front">
     <section className="cycle-cover">
       <WasherCycle/>
       <h1>Laundry di Surabaya</h1>
-      <p>Temukan mitra untuk cucian sehari-hari.</p>
-      <a className="cycle-action" href="#cerita-jinja">Coba estimasi cucian <ArrowRight size={16}/></a>
+      <div className="mobile-discovery">
+        {lowestRate!==null&&<p>{outlets.length} toko · Mulai {rupiah(lowestRate)}/kg</p>}
+        <a href="#toko-jinja">Cari toko laundry <ArrowRight size={18} aria-hidden="true"/></a>
+      </div>
+    </section>
+    <section className="jinja-about" aria-labelledby="about-title">
+      <div className="about-print">
+        <img src={paused ? '/images/mitra-lokal-statis.webp' : '/images/di-tangan-mitra-lokal.webp'} width="864" height="576" loading="lazy"
+          alt="Kisah pelanggan dan mitra laundry JINJA di Surabaya."/>
+      </div>
+      <div className="about-copy">
+        <h2 id="about-title">Tentang JINJA</h2>
+        <p>Bandingkan harga dan waktu pengerjaan di toko laundry sekitarmu. Antar sendiri atau pilih layanan antar-jemput.</p>
+        <button className="about-toggle" aria-expanded={expanded} aria-controls="about-more" onClick={()=>setExpanded(!expanded)}>{expanded?'Tampilkan lebih sedikit':'Selengkapnya'} <span aria-hidden="true">{expanded?'−':'+'}</span></button>
+        <div id="about-more" className={expanded?'expanded':''}>
+        <p>Untuk pakaian sehari-hari, kamu bisa memilih layanan kiloan. Untuk barang seperti selimut, cek layanan satuan di toko pilihanmu. Setelah memesan, bawa cucian langsung ke toko atau pilih antar-jemput jika alamatmu masuk area layanan mitra.</p>
+        <p>Lewat Pesanan saya, kamu bisa melihat perkembangan cucian hingga siap diambil atau diantar pulang. Kalau hasil timbang mengubah total biaya, kamu bisa memeriksa rinciannya dan menyetujui perubahan itu sebelum cucian diproses.</p>
+        </div>
+        <a className="about-estimate" href="#cerita-jinja">Coba estimasi cucian <ArrowRight size={18}/></a>
+      </div>
     </section>
     <section id="cerita-jinja" className="fold-story">
       <div className="fold-intro">
@@ -28,14 +51,9 @@ export function OutletFeature({shops}: {shops: Shop[]}) {
           <input id="laundry-weight" type="range" min="1" max="10" value={weight} aria-valuetext={weight+' kilogram'} onChange={event=>setWeight(Number(event.target.value))}/>
           <span>Estimasi mulai dari</span>
           <output htmlFor="laundry-weight">{lowestRate === null ? 'Tarif belum tersedia' : rupiah(lowestRate * weight)}</output>
-          <a href="#harga">Lihat rincian tarif <ArrowRight size={16}/></a>
+          <a href="#reservasi">Pesan Laundry <ArrowRight size={16}/></a>
         </div>
       </div>
-      <nav className="fold-links" aria-label="Panduan pelanggan">
-        <a href="#toko-jinja"><MapPin/>Temukan toko</a>
-        <a href="#harga"><Tags/>Bandingkan tarif</a>
-        <a href="#lacak"><ClipboardCheck/>Lacak cucian</a>
-      </nav>
     </section>
     <section className="outlet-rack">
       <ClothesRail/>

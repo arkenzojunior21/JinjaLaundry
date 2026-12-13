@@ -2,10 +2,12 @@ import {randomUUID} from 'node:crypto';
 import {connect,migrate} from './postgres.mjs';
 import {seedDemo} from './demo-fixtures.mjs';
 
+// Setiap pengujian memakai ruang data terpisah agar tidak mengubah pesanan yang dipakai saat presentasi.
 export async function testDatabase({demo=true}={}) {
   const owner = connect();
   const schema = 'jinja_test_'+randomUUID().replaceAll('-','');
   await owner.query('CREATE SCHEMA '+schema);
+  // Arahkan koneksi uji ke skema yang disiapkan untuk skenario ini.
   const scopedUrl=new URL(process.env.DATABASE_URL);
   scopedUrl.searchParams.set('options','-c search_path='+schema);
   const scoped = () => connect({connectionString:scopedUrl.href});

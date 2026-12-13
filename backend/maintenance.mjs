@@ -1,5 +1,6 @@
 import {transaction} from './postgres.mjs';
 
+// Tugas berkala memeriksa pesanan yang memerlukan pembaruan walau pelanggan sudah menutup browser.
 export async function maintainOrders(pool,gateway,logger){
   await transaction(pool,async db=>{
     await db.query('DELETE FROM sessions WHERE expires<=$1',[Date.now()]);
@@ -21,6 +22,7 @@ export async function maintainOrders(pool,gateway,logger){
         AND doc->'payment'->>'status'='Menunggu transfer' AND (checked_at IS NULL OR checked_at<now()-interval '5 minutes')
         ORDER BY checked_at NULLS FIRST,sequence LIMIT 1 FOR UPDATE SKIP LOCKED
     ) UPDATE orders SET checked_at=now() FROM due WHERE orders.id=due.id RETURNING orders.id,orders.doc`);
+    // Jika kueri tidak menghasilkan pekerjaan, hentikan iterasi agar server tidak terus meminta data kosong.
     if(!rows.length)break;
     const {id,doc}=rows[0], original=JSON.stringify(doc);
     try{await gateway.sync(doc,false)}catch(error){logger.warn({orderId:id,status:error.status},'Periksa transaksi merchant');continue}

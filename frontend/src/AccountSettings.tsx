@@ -1,19 +1,22 @@
+import {confirmAction} from './confirmAction';
+import {ProfileBio} from './ProfileBio';
 import {useEffect,useState} from 'react';
+import './account-settings.css';
 import {api,errorText,type User} from './api';
 
 type Address={area:string;address:string;preferred:boolean};
-type Session={public_id:string;created_at:string;current:boolean};
-type Managed=User&{suspended:boolean};
+
+
 export function AccountSettings({user,onChange}:{user:User;onChange:(user:User)=>void}){
- const [sessions,setSessions]=useState<Session[]>([]),[addresses,setAddresses]=useState<Address[]>([]),[accounts,setAccounts]=useState<Managed[]>([]);
+ const [addresses,setAddresses]=useState<Address[]>([]);
  const [busy,setBusy]=useState(false),[message,setMessage]=useState('');
  const [pushKey,setPushKey]=useState('');
- const [operations,setOperations]=useState<{gateway:number;transfers:number;late:number;approvals:number;notifications:number}|null>(null);
  const [requests,setRequests]=useState<{id:string;username:string;kind:string;note:string;response:string|null}[]>([]);
- const access=user.role==='admin'&&(!user.scopes||user.scopes.includes('access'));
- const [mail,setMail]=useState({enabled:false,email:null as string|null});
+ const [mail,setMail]=useState<{enabled:boolean;email:string|null;pending:string|null}|null>(null);
  useEffect(()=>{api<{key:string|null}>('/api/push').then(r=>setPushKey(r.key||'')).catch(e=>setMessage(errorText(e)))},[]);
+ // Notifikasi perangkat memerlukan izin pengguna dan langganan browser.
  async function notify(enable:boolean){
+   if(!enable&&!await confirmAction('Matikan notifikasi?', 'Perangkat ini tidak akan menerima notifikasi pesanan lagi.', 'Ya, matikan'))return;
    setBusy(true);
    try{
      if(enable && await Notification.requestPermission()!=='granted')throw new Error('Izin notifikasi belum diberikan.');
@@ -28,38 +31,48 @@ export function AccountSettings({user,onChange}:{user:User;onChange:(user:User)=
      setMessage(enable?'Notifikasi pesanan aktif.':'Notifikasi dimatikan.');
    }catch(e){setMessage(errorText(e))}finally{setBusy(false)}
  }
+ // Baca ulang data akun setelah perubahan agar layar sesuai dengan data di server.
  async function refresh(){
    setMail(await api<typeof mail>('/api/email-status'));
-   if(user.role==='admin'&&(!user.scopes||user.scopes.some(s=>['finance','support'].includes(s))))setOperations(await api<NonNullable<typeof operations>>('/api/operations'));
-   if(access||user.role!=='admin')setRequests(await api<typeof requests>('/api/privacy-requests'));
-   const [s,a,m]=await Promise.all([api<Session[]>('/api/sessions'),user.role==='customer'?api<Address[]>('/api/addresses'):[],access?api<Managed[]>('/api/accounts'):[]]);
-   setSessions(s);setAddresses(a);setAccounts(m);
+   if(user.role!=='admin')setRequests(await api<typeof requests>('/api/privacy-requests'));
+   if(user.role==='customer')setAddresses(await api<Address[]>('/api/addresses'));
  }
  useEffect(()=>{void refresh().catch(e=>setMessage(errorText(e)))},[user.id]);
+ // Satukan proses simpan dan penanganan kesalahan dari beberapa formulir pengaturan.
  async function save(path:string,method:string,body?:object){
    setBusy(true);setMessage('');
-   try{const result=await api<User>(path,method,body);if(path==='/api/profile')onChange(result);await refresh();setMessage('Perubahan tersimpan.')}
-   catch(e){setMessage(errorText(e))}finally{setBusy(false)}
+   try{await api(path,method,body);await refresh();setMessage('Perubahan tersimpan.');return true}
+   catch(e){setMessage(errorText(e));return false}finally{setBusy(false)}
  }
- return <section className="panel staff-column"><h1>Pengaturan akun</h1><section><h2>Keamanan akun</h2><a href="#kata-sandi">Ganti kata sandi</a></section>
-   {operations&&<section><h2>Pemeriksaan operasional</h2><p>QRIS tertahan lebih dari sehari · {operations.gateway}</p><p>Transfer menunggu verifikasi lebih dari sehari · {operations.transfers}</p><p>Persetujuan timbang lebih dari sehari · {operations.approvals}</p><p>Cucian terlambat · {operations.late}</p><p>Notifikasi gagal terkirim · {operations.notifications}</p><button onClick={()=>void refresh().catch(e=>setMessage(errorText(e)))}>Perbarui pemeriksaan</button></section>}
-   {mail.enabled&&<section><h2>Email pemulihan</h2><p>{mail.email||'Belum ada email terverifikasi.'}</p>
+ return <section className="panel staff-column account-settings"><header><h1>Profil saya</h1><a href={user.role==='customer'?'#pesanan':'#ruang'}>{user.role==='customer'?'Ke pesanan saya':'Ke ruang kerja'}</a></header><div className="profile-layout"><ProfileBio user={user} onChange={onChange} email={mail?.email}/><div className="profile-options">
+   {mail?.enabled&&!mail.email&&<section><h2>Tambahkan email</h2>
+   {mail.pending&&<><p>Kode verifikasi sudah dikirim ke <strong>{mail.pending}</strong>. Masukkan kode dari email tersebut.</p><form onSubmit={e=>{e.preventDefault();void save('/api/verify-email','POST',Object.fromEntries(new FormData(e.currentTarget)))}}><label>Kode dari email<input name="code" autoComplete="one-time-code" required minLength={32} maxLength={32}/></label><button disabled={busy}>Verifikasi email</button></form></>}
+   <details key={mail.pending||'request'}><summary>{mail.pending?'Kirim ulang kode':'Tambahkan email untuk pemulihan akun'}</summary>
    <form onSubmit={e=>{e.preventDefault();const form=e.currentTarget;void save('/api/request-email','POST',Object.fromEntries(new FormData(form)));form.reset()}}>
-   <label>Email<input name="email" type="email" required/></label><label>Konfirmasi kata sandi<input type="password" name="currentPassword" autoComplete="current-password" required/></label><button disabled={busy}>Kirim kode verifikasi</button></form>
-   <form onSubmit={e=>{e.preventDefault();void save('/api/verify-email','POST',Object.fromEntries(new FormData(e.currentTarget)))}}><label>Kode dari email<input name="code" autoComplete="one-time-code" required minLength={32} maxLength={32}/></label><button disabled={busy}>Verifikasi email</button></form></section>}
-   {pushKey&&'PushManager' in window&&<section><h2>Notifikasi pesanan</h2><button disabled={busy} onClick={()=>void notify(true)}>Aktifkan di perangkat ini</button><button disabled={busy} onClick={()=>void notify(false)}>Matikan notifikasi</button></section>}
-   <form onSubmit={e=>{e.preventDefault();void save('/api/profile','PATCH',{name:new FormData(e.currentTarget).get('name')})}}>
-   <label>Nama lengkap<input name="name" defaultValue={user.name} required maxLength={80}/></label><button disabled={busy}>Simpan nama</button></form>
-   <h2>Sesi aktif</h2>{sessions.map(s=><p key={s.public_id}>{new Date(s.created_at).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})} WIB · {s.current?'Perangkat ini':<button disabled={busy} onClick={()=>void save('/api/sessions/'+s.public_id,'DELETE')}>Keluarkan sesi ini</button>}</p>)}
-   {user.role==='customer'&&<><h2>Alamat tersimpan</h2>{!addresses.length&&<p>Alamat dapat disimpan saat memesan penjemputan.</p>}{addresses.map(a=><form key={a.area+a.address} onSubmit={e=>{e.preventDefault();void save('/api/addresses','PATCH',{...a,newAddress:new FormData(e.currentTarget).get('address')})}}>
-     <label>{a.area}{a.preferred?' · Utama':''}<input name="address" defaultValue={a.address} required maxLength={300}/></label>
+   <label>Email<input name="email" type="email" defaultValue={mail.pending||''} autoComplete="email" required/></label><label>Konfirmasi kata sandi<input type="password" name="currentPassword" autoComplete="current-password" required/></label><button disabled={busy}>Kirim kode verifikasi</button></form>
+   </details></section>}
+   {user.role==='customer'&&<section><h2>Alamat penjemputan</h2>
+   {!addresses.length&&<p>Belum ada alamat tersimpan.</p>}
+   {addresses.map(a=><article className="profile-address" key={a.area+a.address}><strong>{a.area}</strong>{a.preferred&&<small>Alamat utama</small>}<p>{a.address}</p>
+     <details><summary>Kelola alamat</summary><form onSubmit={e=>{e.preventDefault();void save('/api/addresses','PATCH',{area:a.area,address:a.address,newAddress:new FormData(e.currentTarget).get('address')})}}>
+     <label>Alamat lengkap<input name="address" defaultValue={a.address} required maxLength={300}/></label>
      <button disabled={busy}>Simpan alamat</button>{!a.preferred&&<button type="button" disabled={busy} onClick={()=>void save('/api/addresses','PATCH',{...a,preferred:true})}>Jadikan utama</button>}
-     <button type="button" disabled={busy} onClick={()=>{if(confirm('Hapus alamat ini?'))void save('/api/addresses','DELETE',a)}}>Hapus alamat</button></form>)}</>}
-   {user.role==='admin'&&<><h2>Akses pengguna</h2>{accounts.filter(a=>a.role!=='admin').map(a=><form key={a.id} onSubmit={e=>{e.preventDefault();void save('/api/accounts/'+a.id+'/suspended','PATCH',{suspended:!a.suspended,reason:new FormData(e.currentTarget).get('reason')})}}>
-     <strong>{a.username} · {a.role}</strong><label>Alasan perubahan akses<input name="reason" required maxLength={200}/></label><button disabled={busy}>{a.suspended?'Pulihkan akses':'Bekukan akun'}</button></form>)}</>}
-   {(access||user.role!=='admin')&&<section><h2>Bantuan akun dan privasi</h2>
-   <form onSubmit={e=>{e.preventDefault();void save('/api/privacy-requests','POST',Object.fromEntries(new FormData(e.currentTarget)))}}>
+     <button type="button" disabled={busy} onClick={async()=>{if(await confirmAction('Hapus alamat di '+a.area+'?',a.address+' akan dihapus dari daftar alamat penjemputan.'))void save('/api/addresses','DELETE',a)}}>Hapus alamat</button></form></details></article>)}
+   <details><summary>Tambah alamat</summary><form onSubmit={async e=>{e.preventDefault();const form=e.currentTarget;const data=new FormData(form);
+     if(await save('/api/addresses','POST',{area:data.get('area'),address:data.get('address'),preferred:data.has('preferred')}))form.reset()}}>
+     <label>Kecamatan<input name="area" maxLength={160} required/></label><label>Alamat lengkap<textarea name="address" autoComplete="street-address" required maxLength={300}/></label>
+     {!!addresses.length&&<label className="profile-check"><input type="checkbox" name="preferred"/>Jadikan alamat utama</label>}<button disabled={busy}>Simpan alamat baru</button></form></details></section>}
+   <section><h2>Keamanan akun</h2><a href="#kata-sandi">Ganti kata sandi</a></section>
+   {pushKey&&'PushManager' in window&&<section><h2>Notifikasi pesanan</h2><button disabled={busy} onClick={()=>void notify(true)}>Aktifkan di perangkat ini</button><button disabled={busy} onClick={()=>void notify(false)}>Matikan notifikasi</button></section>}
+   {(user.role!=='admin')&&<details><summary>Bantuan akun dan privasi</summary>
+   <form onSubmit={async e=>{
+     e.preventDefault();
+     const data=new FormData(e.currentTarget);
+     if(data.get('kind')==='Penghapusan'&&!await confirmAction('Kirim permintaan penghapusan?', 'Pengelola akan meninjau permintaanmu. Data belum langsung dihapus.', 'Ya, kirim'))return;
+     void save('/api/privacy-requests','POST',Object.fromEntries(data));
+   }}>
    <label>Jenis permintaan<select name="kind">{['Bantuan akun','Koreksi','Penghapusan'].map(k=><option key={k}>{k}</option>)}</select></label><label>Rincian<textarea name="note" maxLength={600} required/></label><button disabled={busy}>Kirim ke pengelola</button></form>
-   {requests.map(r=><article key={r.id}><h3>{r.kind} · {r.username}</h3><p>{r.note}</p>{r.response?<p>{r.response}</p>:access?<form onSubmit={e=>{e.preventDefault();void save('/api/privacy-requests/'+r.id,'PATCH',Object.fromEntries(new FormData(e.currentTarget)))}}><label>Tindakan yang sudah dilakukan<textarea required name="response" maxLength={600}/></label><button disabled={busy}>Catat penyelesaian</button></form>:<p>Menunggu pengelola.</p>}</article>)}</section>}
+   {requests.map(r=><article key={r.id}><h3>{r.kind} · {r.username}</h3><p>{r.note}</p>{r.response?<p>{r.response}</p>:<p>Menunggu pengelola.</p>}</article>)}</details>}
+   </div></div>
    {message&&<p role="status">{message}</p>}</section>
 }

@@ -1,9 +1,12 @@
+// Aturan bisnis pesanan. Latihan perubahan tarif atau berat bisa diuji lewat api.test.mjs setelah mengubah batas di sini.
 import { createHash, randomUUID } from 'node:crypto';
 
+// Hentikan alur dengan kode HTTP dan pesan yang akan diteruskan ke pengguna.
 export function fail(status, message) {
   throw Object.assign(new Error(message), { status });
 }
 
+// Pastikan masukan berupa teks berisi setelah spasi tepi dibuang.
 export function cleanText(value, field, max = 100) {
   if (typeof value !== 'string' || !value.trim() || value.trim().length > max) {
     fail(422, 'Periksa isian ' + field + '.');
@@ -11,6 +14,7 @@ export function cleanText(value, field, max = 100) {
   return value.trim();
 }
 
+// Harga memakai rupiah utuh. Satuan menentukan apakah jumlah boleh pecahan.
 export function checkedService(body, id) {
   if (!['kg', 'pcs'].includes(body.unit)) fail(422, 'Pilih satuan kg atau pcs.');
   if (!Number.isSafeInteger(body.price) || body.price <= 0 || body.price > 10000000) {
@@ -21,12 +25,14 @@ export function checkedService(body, id) {
     eta: cleanText(body.eta, 'estimasi pengerjaan', 60), available: body.available };
 }
 
+// Foto datang sebagai data URL. Ukuran diperiksa setelah base64 diubah menjadi byte.
 export function readPhoto(input) {
   if (typeof input !== 'string') fail(422, 'Pilih foto JPG, PNG, atau WebP.');
   const match = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/.exec(input);
   if (!match) fail(422, 'Pilih foto JPG, PNG, atau WebP.');
   const bytes = Buffer.from(match[2], 'base64');
   if (bytes.length > 2 * 1024 * 1024) fail(413, 'Ukuran foto maksimal 2 MB.');
+  // Bandingkan penanda awal berkas dengan format yang dilaporkan pengunggah.
   const valid = {
     png: bytes.length > 44 && bytes.subarray(0,8).toString('hex') === '89504e470d0a1a0a'
       && bytes.toString('ascii', 12, 16) === 'IHDR' && bytes.subarray(-8,-4).toString('ascii') === 'IEND',
@@ -40,22 +46,28 @@ export function readPhoto(input) {
   return { mime: 'image/' + match[1], bytes, digest: createHash('sha256').update(bytes).digest('hex') };
 }
 
+// Saat mengubah batas jumlah, uji tepat di batas dan sedikit di atasnya, termasuk saat penimbangan ulang.
 function quantity(value, unit) {
   if (!Number.isFinite(value) || value <= 0 || value > 1000) fail(422, 'Jumlah harus lebih dari nol dan maksimal 1.000.');
+  // Selimut dihitung per potong sehingga 1,5 potong ditolak. Berat 1,5 kg sah.
   if (unit === 'pcs' && !Number.isInteger(value)) fail(422, 'Jumlah satuan harus bilangan bulat.');
+  // Kalikan 100 untuk memeriksa dua angka desimal. Toleransi kecil menghindari galat pecahan JavaScript.
   if (Math.abs(value * 100 - Math.round(value * 100)) > 0.000001) fail(422, 'Berat maksimal dua angka desimal.');
   return value;
 }
 
+// Periksa waktu terhadap jam server agar jadwal yang sudah lewat tidak diterima.
 function scheduledTime(value) {
   const date=new Date(value);
   if (typeof value!=='string' || !Number.isFinite(date.getTime()) || date.getTime()<=Date.now()) fail(422,'Pilih jadwal yang masih akan datang.');
   return date.toISOString();
 }
 
+// Bentuk objek pesanan dari pelanggan yang login, katalog toko, dan isi permintaan.
 export function makeOrder(user, shop, body) {
   if (!shop.active) fail(409, 'Toko sedang nonaktif.');
   if (!Array.isArray(body.items) || !body.items.length || body.items.length > 100) fail(422, 'Pilih layanan terlebih dahulu.');
+  // Set menyimpan id yang sudah diproses agar layanan yang sama tidak dihitung dua kali.
   const seen = new Set();
   const items = body.items.map(item => {
     const service = shop.services.find(s => s.id === item?.serviceId);
@@ -69,6 +81,7 @@ export function makeOrder(user, shop, body) {
   const method=body.method ?? 'dropoff';
   if (!['dropoff','pickup'].includes(method)) fail(422,'Metode penyerahan tidak valid.');
   let delivery;
+  // Penjemputan memerlukan area yang dilayani toko. Pelanggan yang mengantar sendiri melewati cabang ini.
   if (method==='pickup') {
     if (!shop.delivery) fail(409,'Toko tidak menyediakan antar-jemput.');
     if (!body.reservation) fail(422,'Kontak pemesan diperlukan.');
@@ -76,12 +89,14 @@ export function makeOrder(user, shop, body) {
     const area=body.area || (areas.length===1 ? areas[0] : null);
     if (!areas.includes(area)) fail(422,'Pilih area penjemputan yang dilayani toko.');
     delivery={area,fee:shop.delivery.fee,address:cleanText(body.address,'alamat antar-jemput',300),pickupAt:scheduledTime(body.pickupAt)};
+    // Pin opsional. Jika dikirim, koordinatnya tetap harus valid.
     if(body.pin!=null){
       const {lat,lng}=body.pin;
       if(!Number.isFinite(lat)||Math.abs(lat)>90||!Number.isFinite(lng)||Math.abs(lng)>180) fail(422,'Titik peta tidak valid.');
       delivery.pin={lat,lng};
     }
   }
+  // Bulatkan subtotal per layanan, jumlahkan, lalu tambahkan ongkir satu kali. Cocokkan rumus dengan Reservation.tsx.
   const estimatedTotal = (delivery?.fee ?? 0) + items.reduce((n, i) => n + Math.round(i.price * i.quantity), 0);
   if (estimatedTotal<=0) fail(422,'Total pesanan harus minimal satu rupiah.');
   return { method, delivery, id: 'JL-' + randomUUID().toUpperCase(), shopId: shop.id, shopName: shop.name,
@@ -91,13 +106,16 @@ export function makeOrder(user, shop, body) {
     weightStatus: 'none', proposedTotal: null };
 }
 
+// Setiap case mengatur perpindahan status yang sah dan mengubah objek order yang nanti disimpan API.
 export function changeOrder(order, user, body) {
-  const customerAction = ['approve', 'decline'].includes(body.action);
+  // Periksa peran sekaligus kepemilikan. Mitra A tidak boleh memproses pesanan milik toko B.
+  const customerAction = ['approve', 'decline', 'confirm-completion'].includes(body.action);
   if (customerAction && (user.role !== 'customer' || order.customerId !== user.id)) fail(403, 'Akses ditolak.');
   if (!customerAction && (user.role !== 'partner' || order.shopId !== user.shopId)) fail(403, 'Akses ditolak.');
   const invalid = () => fail(409, 'Tindakan ini tidak tersedia untuk status pesanan saat ini.');
   const kgLines = order.items.filter(i => i.unit === 'kg');
   switch (body.action) {
+    // Penerimaan di toko dan penjemputan mempunyai urutan serah terima yang berbeda.
     case 'intake':
       if(order.status!=='Diterima' || order.intake)invalid();
       if(!Number.isInteger(body.bags)||body.bags<1||body.bags>1000)fail(422,'Periksa jumlah kantong.');
@@ -113,6 +131,7 @@ export function changeOrder(order, user, body) {
       order.delivery.pickupAt=scheduledTime(body.scheduledAt);
       order.delivery.pickupCourier=cleanText(body.courier,'nama kurir',80);
       break;
+    // Konfirmasi jadwal mendahului keberangkatan petugas dan penerimaan cucian.
     case 'confirm-pickup':
       if (!order.delivery || order.status!=='Menunggu jadwal') invalid();
       order.delivery.pickupAt=scheduledTime(body.scheduledAt);
@@ -127,6 +146,7 @@ export function changeOrder(order, user, body) {
       if (!order.delivery || order.status!=='Dalam penjemputan') invalid();
       order.status='Diterima';
       break;
+    // Perjalanan pulang mempunyai jadwal sendiri, terpisah dari waktu jemput awal.
     case 'schedule-return':
       if (!order.delivery || order.status!=='Siap diantar') invalid();
       order.delivery.returnCourier=cleanText(body.courier,'nama kurir',80);
@@ -146,6 +166,7 @@ export function changeOrder(order, user, body) {
       order.status = 'Ditolak';
       order.reason = cleanText(body.reason, 'alasan penolakan', 500);
       break;
+    // Hanya baris kiloan yang ditimbang. Uji perubahan 2 kg menjadi 3 kg sambil mempertahankan item satuan.
     case 'weigh': {
       if (order.weightStatus === 'approved' || order.weightStatus === 'pending') invalid();
       if (order.status !== 'Diterima' || !kgLines.length) invalid();
@@ -159,6 +180,7 @@ export function changeOrder(order, user, body) {
       order.total = order.estimatedTotal;
       break;
     }
+    // Keputusan pelanggan atas biaya baru menentukan apakah pesanan dapat dilanjutkan.
     case 'approve':
     case 'decline':
       if (order.status !== 'Diterima' || order.weightStatus !== 'pending') invalid();
@@ -176,11 +198,17 @@ export function changeOrder(order, user, body) {
         if(days.every(n=>n>0))order.dueAt=new Date(Date.now()+Math.max(...days)*86400000).toISOString();
       }
       break;
+    // Pisahkan penyerahan oleh toko dari konfirmasi penerimaan oleh pelanggan.
     case 'handover':
       if (order.status !== (order.delivery?'Dalam pengantaran':'Siap diambil')) invalid();
       order.status='Sudah diserahkan';
       order.handedAt=new Date().toISOString();
       order.handedBy=user.id;
+      break;
+    case 'confirm-completion':
+      if (order.status !== 'Sudah diserahkan') invalid();
+      order.status='Selesai';
+      order.confirmedAt=new Date().toISOString();
       break;
     case 'finish':
       if (order.status !== 'Diproses') invalid();
