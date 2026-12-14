@@ -128,7 +128,7 @@ html body #reservasi .jp-button,html body .pricing .jp-button {background:var(--
 .rail-item button:active img {transition:none}
 .rail-item a {position:absolute;top:20%;right:-4%;z-index:1;background:white;color:#243044;border:1px solid #cbd3dd;border-radius:3px;padding:5px 8px;font:650 clamp(.68rem,1.2vw,.9rem) var(--body);text-decoration:none;transform:rotate(-6deg)}
 .rail-item a:hover,.rail-item a:focus-visible {color:var(--jinja-navy);text-decoration:underline}
-.clothes-rail figcaption {font-size:.83rem;color:#536175;margin-top:16px}
+.clothes-rail figcaption {font-size:clamp(1rem,1.4vw,1.125rem);font-weight:700;line-height:1.45;color:#241725;margin-top:16px}
 .rate-inner {max-width:1060px;margin:auto;padding:clamp(40px,6vw,90px) 5%}
 html body .rate-inner h2 {font:800 clamp(2.3rem,4vw,4rem)/1.05 var(--body);letter-spacing:-.05em;margin:0 0 30px}
 .rate-layout {display:grid;grid-template-columns:minmax(210px,.78fr) minmax(0,1.45fr);gap:clamp(24px,5vw,64px)}
