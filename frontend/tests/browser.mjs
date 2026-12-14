@@ -113,6 +113,8 @@ try{
  await phone.getByText('Lunas (simulasi)').waitFor();
  await phone.reload();
  await phone.getByText(orderId,{exact:true}).waitFor();
+ await phone.getByRole('link',{name:'Kembali ke JINJA Laundry'}).click();
+ assert.equal(new URL(phone.url()).pathname,'/');
  await phoneContext.close();
  await page.getByRole('heading',{name:'Selamat, pembayaran berhasil!'}).waitFor();
  await page.getByRole('button',{name:'Lihat nota pesanan'}).click();

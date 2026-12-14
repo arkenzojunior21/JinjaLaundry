@@ -33,8 +33,8 @@ export function renderReceipt(order){
     .total{border-top:1px solid;padding-top:9px;font-weight:bold}footer{margin-top:46px;border-top:1px solid #c6c6c0;padding-top:12px;font-size:13px}
     @media(max-width:560px){body{background:white;font-size:14px}main{margin:0;padding:28px 16px}.meta{margin:22px 0}.meta dd{font-size:12px}
     td,th{padding:10px 4px}table{font-size:12px}thead th{font-size:10px}.settlement{flex-direction:column;gap:18px}.totals{width:100%}footer{margin-top:28px}}
-    @media print{body{background:white}main{margin:0 auto;max-width:none}tr,.settlement{break-inside:avoid}}
-  </style></head><body><main>
+    a.kembali{display:inline-flex;align-items:center;min-height:44px;margin-bottom:20px;color:#152d52;font-weight:600;text-underline-offset:3px}@media print{a.kembali{display:none}body{background:white}main{margin:0 auto;max-width:none}tr,.settlement{break-inside:avoid}}
+  </style></head><body><main><a class="kembali" href="/" referrerpolicy="no-referrer">← Kembali ke JINJA Laundry</a>
     <header><h1 aria-label="Nota pesanan">NOTA</h1><div class="issuer"><strong>${escape(order.shopName)}</strong><img src="/images/jinja-logo.png" width="90" alt="JINJA Laundry"></div></header>
     <dl class="meta"><div><dt>Nomor nota</dt><dd>${escape(order.id)}</dd></div><div><dt>Tanggal pesanan</dt><dd>${date.format(new Date(order.createdAt))} WIB</dd></div></dl>
     <table aria-label="Rincian layanan"><thead><tr><th scope="col">Layanan</th><th scope="col">Harga</th><th scope="col">Jumlah</th><th scope="col">Total</th></tr></thead><tbody>${rows}</tbody></table>
