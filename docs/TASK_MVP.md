@@ -24,8 +24,8 @@ Build TypeScript/Vite dan pengujian API lulus. API dan Playwright memakai skema 
 
 Form masuk menyediakan pemilih akun demo. Pengujian Chrome juga memeriksa pemindaian QR simulasi dari sesi browser kedua, penggantian foto toko, dan akses admin. Pengujian perangkat fisik, hosting publik, dan transaksi merchant nyata memerlukan verifikasi tersendiri.
 
-## Revisi ERD yang ditunda
+## Revisi ERD skema versi 6
 
-- [ ] Tambahkan atribut `primary_email` pada entitas `accounts`.
-- [ ] Tambahkan entitas `account_profiles` dengan atribut `account_id` (kunci primer), `phone`, dan `photo`.
-- [ ] Hubungkan `account_profiles.account_id` ke `accounts.id`. Setiap profil wajib memiliki satu akun dan setiap akun dapat memiliki nol atau satu profil.
+- [x] Tambahkan atribut `primary_email` pada entitas `accounts`.
+- [x] Tambahkan entitas `account_profiles` dengan atribut `account_id` (kunci primer), `phone`, dan `photo`.
+- [x] Hubungkan `account_profiles.account_id` ke `accounts.id`. Setiap profil wajib memiliki satu akun dan setiap akun dapat memiliki nol atau satu profil.

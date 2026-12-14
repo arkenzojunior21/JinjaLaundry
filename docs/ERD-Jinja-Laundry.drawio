@@ -6,7 +6,7 @@
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
         <mxCell id="title" parent="1" vertex="1" value="JINJA LAUNDRY   /   Diagram entitas dan relasi" style="text;align=left;fontSize=28;fontStyle=1;fontFamily=Helvetica;fontColor=#202020;">
-          <mxGeometry x="16" y="7" width="850" height="40" as="geometry" />
+          <mxGeometry x="16" y="7" width="850" height="35" as="geometry" />
         </mxCell>
         <mxCell id="legend" parent="1" vertex="1" value="Garis bawah = kunci primer     |     1 = satu     |     0..1 = nol atau satu     |     0..N = nol atau banyak" style="text;align=left;fontSize=16;fontFamily=Helvetica;fontColor=#202020;">
           <mxGeometry x="16" y="43" width="1000" height="30" as="geometry" />
@@ -1554,6 +1554,49 @@
               <mxPoint x="575.8" y="755.62" />
               <mxPoint x="565.71" y="764.06" />
             </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="account_profiles" parent="1" vertex="1" value="account_profiles" style="rounded=0;fillColor=#dddddd;fontStyle=1;fontSize=16;strokeColor=#353535;fontFamily=Helvetica;fontColor=#202020;">
+          <mxGeometry x="1462" y="254" width="166" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="rel__account_profiles__account_id" parent="1" vertex="1" value="profil akun" style="rhombus;fillColor=#faf8f3;fontSize=13;strokeColor=#353535;fontFamily=Helvetica;fontColor=#202020;">
+          <mxGeometry x="1316" y="377" width="126" height="46" as="geometry" />
+        </mxCell>
+        <mxCell id="account_profiles__account_id" parent="1" vertex="1" value="account_id" style="ellipse;fillColor=#ffffff;fontSize=13;fontStyle=4;strokeColor=#353535;fontFamily=Helvetica;fontColor=#202020;">
+          <mxGeometry x="1414" y="178" width="100" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="account_profiles-account_profiles__account_id" value="" source="account_profiles" target="account_profiles__account_id" parent="1" edge="1" style="endArrow=none;startArrow=none;strokeColor=#505050;fontSize=13;labelBackgroundColor=#ffffff;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="account_profiles__phone" parent="1" vertex="1" value="phone" style="ellipse;fillColor=#ffffff;fontSize=13;strokeColor=#353535;fontFamily=Helvetica;fontColor=#202020;">
+          <mxGeometry x="1545" y="174" width="78" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="account_profiles-account_profiles__phone" value="" source="account_profiles" target="account_profiles__phone" parent="1" edge="1" style="endArrow=none;startArrow=none;strokeColor=#505050;fontSize=13;labelBackgroundColor=#ffffff;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="account_profiles__photo" parent="1" vertex="1" value="photo" style="ellipse;fillColor=#ffffff;fontSize=13;strokeColor=#353535;fontFamily=Helvetica;fontColor=#202020;">
+          <mxGeometry x="1661" y="261" width="78" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="account_profiles-account_profiles__photo" value="" source="account_profiles" target="account_profiles__photo" parent="1" edge="1" style="endArrow=none;startArrow=none;strokeColor=#505050;fontSize=13;labelBackgroundColor=#ffffff;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="accounts__primary_email" parent="1" vertex="1" value="primary_email" style="ellipse;fillColor=#ffffff;fontSize=13;strokeColor=#353535;fontFamily=Helvetica;fontColor=#202020;">
+          <mxGeometry x="1137" y="676" width="122" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="accounts-accounts__primary_email" value="" source="accounts" target="accounts__primary_email" parent="1" edge="1" style="endArrow=none;startArrow=none;strokeColor=#505050;fontSize=13;labelBackgroundColor=#ffffff;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="account_profiles-rel__account_profiles__account_id" value="0..1" source="account_profiles" target="rel__account_profiles__account_id" parent="1" edge="1" style="endArrow=none;startArrow=none;strokeColor=#505050;fontSize=13;labelBackgroundColor=#ffffff;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="rel__account_profiles__account_id-accounts" value="1" source="rel__account_profiles__account_id" target="accounts" parent="1" edge="1" style="endArrow=none;startArrow=none;strokeColor=#505050;fontSize=13;labelBackgroundColor=#ffffff;">
+          <mxGeometry as="geometry" relative="1" x="0.87">
+            <Array as="points">
+              <mxPoint x="1313" y="475" />
+              <mxPoint x="1208" y="531" />
+              <mxPoint x="1126" y="620" />
+            </Array>
+            <mxPoint x="-8" y="0" as="offset" />
           </mxGeometry>
         </mxCell>
       </root>
