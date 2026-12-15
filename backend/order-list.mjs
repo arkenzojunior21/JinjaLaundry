@@ -7,9 +7,8 @@ const central="doc->'payment'->>'provider'='midtrans' AND doc->'payment'->>'stat
 const weigh="doc->>'status'='Diterima' AND doc->>'weightStatus' IN ('none','declined') AND doc->'items' @> '[{\"unit\":\"kg\"}]'";
 const confirmation="doc->>'status'='Menunggu konfirmasi' AND COALESCE(doc->'payment'->>'status','')<>'Menunggu verifikasi'";
 const waiting="doc->'payment'->>'status'='Menunggu verifikasi'";
-const unpaid="coalesce((doc->'payment'->>'amount')::bigint,0)+coalesce((doc->>'priorRefunds')::bigint,0)+least(0,coalesce((doc->'balance'->>'amount')::bigint,0))-coalesce((doc->'payout'->>'amount')::bigint,0)";
-const payable=`(${central} AND ${done} AND coalesce(doc->'support'->>'open','false')<>'true' AND (NOT doc ? 'balance' OR doc->'balance' ? 'closedAt') AND ${unpaid}>0)`;
-const paidOut="(doc->'payout'->>'amount')::bigint >= (doc->'payout'->>'gross')::bigint";
+const payable="(coalesce((doc->>'availableAmount')::bigint,0) > 0)";
+const paidOut="(doc ? 'payout' AND (doc->>'outstandingAmount')::bigint = 0)";
 // Nama antrean pada dashboard dipetakan ke kondisi SQL di sini.
 const queues={
  'Riwayat':closed,'Meja timbang':weigh,'Bantuan pesanan':"doc->'support'->>'open'='true'",'Pencairan QRIS':central,
@@ -25,6 +24,12 @@ export async function orderList(db,user,query,summary=false){
  count(*) FILTER(WHERE ${waiting})::int AS waiting,
  count(*) FILTER(WHERE ${payable})::int AS payable,
  coalesce(sum((doc->'payment'->>'amount')::bigint) FILTER(WHERE ${central}),0)::float8 AS gross,
+ coalesce(sum((doc->>'commissionAmount')::bigint),0)::float8 AS commission,
+ coalesce(sum((doc->>'netAmount')::bigint),0)::float8 AS partner,
+ coalesce(sum((doc->>'availableAmount')::bigint),0)::float8 AS available,
+ coalesce(sum((doc->>'outstandingAmount')::bigint),0)::float8 AS outstanding,
+ coalesce(sum((doc->>'recoveryAmount')::bigint),0)::float8 AS recovery,
+ coalesce(sum((doc->>'adjustmentAmount')::bigint),0)::float8 AS adjustments,
  coalesce(sum((doc->'payout'->>'amount')::bigint) FILTER(WHERE ${central}),0)::float8 AS paid
  FROM orders WHERE ${scope} GROUP BY shop_id`,values)).rows;
  const where=[scope];

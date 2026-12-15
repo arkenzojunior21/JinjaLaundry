@@ -1,3 +1,4 @@
+import {CommissionSettings, FinanceTotals, type Finance} from './Commission';
 // Ruang kerja mitra dan admin. Mulai dari Workspace untuk navigasi lalu OrderCard untuk tombol tindakan per pesanan.
 import {confirmAction} from './confirmAction';
 import {HoursRange,Holidays,VisitTime} from './ScheduleFields';
@@ -19,13 +20,16 @@ type Shop = { pendingReview?:boolean; delivery?:DeliveryOption; automaticQris?:b
   active: boolean; services: Service[];
 };
 type Line = { serviceId: string; name: string; unit: "kg" | "pcs"; price: number; quantity: number };
-type Order = {priorRefunds?:number;dueAt?:string;intake?:{bags:number;label:string;condition:string}; support?:{open:boolean}; delivery?:Delivery; balance?:Balance;payout?:Payout; prepaid?:boolean; payment?:Payment;reservation?:{contact:string;phone:string;note:string};
+type Order = {
+  commissionRate?:number; grossAmount:number; commissionAmount:number; netAmount:number;
+  adjustmentAmount:number; availableAmount:number; recoveryAmount:number;
+  dueAt?:string;intake?:{bags:number;label:string;condition:string}; support?:{open:boolean}; delivery?:Delivery; balance?:Balance;payout?:Payout; prepaid?:boolean; payment?:Payment;reservation?:{contact:string;phone:string;note:string};
   id: string; shopId: string; shopName: string; customerName: string; status: string; createdAt: string;
   items: Line[]; estimatedTotal: number; total: number; reason: string;
   weightStatus: "none" | "pending" | "approved" | "declined"; actualQuantities: Record<string, number>;
   proposedTotal: number | null;
 };
-type Totals={shop_id:string;total:number;completed:number;waiting:number;confirmation:number;weighing:number;payable:number;gross:number;paid:number};
+type Totals=Finance & {adjustments:number;shop_id:string;total:number;completed:number;waiting:number;confirmation:number;weighing:number;payable:number;gross:number;paid:number};
 type Mutation = (path: string, method: "POST" | "PATCH" | "PUT", data: object, message: string) => Promise<boolean>;
 const rupiah = (value: number) => new Intl.NumberFormat("id-ID", {
   style: "currency", currency: "IDR", maximumFractionDigits: 0
@@ -34,11 +38,8 @@ const unitLabel = (unit: string) => unit === "pcs" ? "buah" : "kg";
 const closedStatuses = ["Selesai", "Sudah diserahkan", "Dibatalkan", "Ditolak"];
 // Status pencairan ke mitra berbeda dari status pembayaran pelanggan.
 function payoutState(order: Order) {
-  if (order.payout && order.payout.amount>=order.payout.gross) return "Sudah ditransfer";
-  if(order.support?.open)return "Belum memenuhi syarat";
-  if (["Selesai","Sudah diserahkan"].includes(order.status) && (!order.balance || order.balance.closedAt)
-    && (order.payment?.amount ?? 0) + (order.priorRefunds||0) + Math.min(0, order.balance?.amount ?? 0) > 0) return "Siap dicairkan";
-  return "Belum memenuhi syarat";
+  if (order.availableAmount > 0) return "Siap dicairkan";
+  return order.payout ? "Sudah ditransfer" : "Belum memenuhi syarat";
 }
 const dateFormat = new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Jakarta" });
 const messageOf = (error: unknown) => error instanceof Error ? error.message : "Terjadi kesalahan. Silakan coba lagi.";
@@ -275,6 +276,8 @@ function OrderCard({ order, admin, busy, save }: { order: Order; admin: boolean;
     <div className="staff-row"><h3>{order.id}</h3><Badge value={order.status}/></div>
     <p><strong>{order.customerName}</strong>{admin && <> · {order.shopName}</>}</p>
     {!Number.isNaN(date.getTime()) && <small className="staff-muted">{dateFormat.format(date)} WIB</small>}
+    {order.commissionRate !== undefined && (order.payment?.provider!=='midtrans' || order.payment.status!=='Lunas') &&
+      <p>Tarif komisi {order.commissionRate.toLocaleString('id-ID')}% · Potongan {rupiah(order.commissionAmount)} · Bersih mitra {rupiah(order.netAmount)}</p>}
     {order.reservation&&<p>{order.reservation.contact} · {order.reservation.phone}<br/>{order.reservation.note}</p>}
     {order.delivery&&<DeliveryInfo delivery={order.delivery}/>}
     {order.dueAt&&<p>Target selesai · {dateFormat.format(new Date(order.dueAt))} WIB {order.status==='Diproses'&&Date.parse(order.dueAt)<Date.now()?'· Terlambat':''}</p>}
@@ -312,10 +315,17 @@ function OrderCard({ order, admin, busy, save }: { order: Order; admin: boolean;
         e.preventDefault();void action('record-settlement','Penyelesaian tercatat.',{amount:order.balance!.amount,note:new FormData(e.currentTarget).get('note')});
       }}><label>Referensi setelah dana diserahkan<input required name="note" maxLength={120}/></label><button disabled={busy}>Catat penyelesaian</button></form>}</>}</section>}
     {order.payment?.provider==='midtrans'&&order.payment.status==='Lunas'&&<section><strong>Pencairan mitra</strong>
-      {order.payout?<p>{rupiah(order.payout.amount)} · {order.payout.reference}</p>:<p>Penerimaan tercatat. Pencairan belum tercatat.</p>}
+      {order.commissionRate !== undefined && <>
+        <p>{order.shopName} · {payoutState(order)}</p>
+        <p>Tagihan {rupiah(order.payment.amount)} · Penyesuaian {rupiah(order.adjustmentAmount)} · Bruto akhir {rupiah(order.grossAmount)}</p>
+        <p>Komisi platform ({order.commissionRate.toLocaleString('id-ID')}%) {rupiah(order.commissionAmount)} · Bersih mitra {rupiah(order.netAmount)}</p>
+        <p>Siap dicairkan <strong>{rupiah(order.availableAmount)}</strong></p>
+        {order.recoveryAmount>0 && <p>Perlu ditagih kembali {rupiah(order.recoveryAmount)}</p>}
+        {order.payout && <p>Dicairkan {dateFormat.format(new Date(order.payout.at))} WIB · {rupiah(order.payout.amount)} · {order.payout.reference}</p>}
+      </>}
       {admin&&payoutState(order)==='Siap dicairkan'&&<form className="staff-form" onSubmit={e=>{
         e.preventDefault();const form=new FormData(e.currentTarget);void action('record-payout','Pencairan tercatat.',{amount:Number(form.get('amount')),note:form.get('note')});
-      }}><label>Nominal yang sudah ditransfer<input required name="amount" type="number" readOnly value={order.payment.amount+(order.priorRefunds||0)+Math.min(0,order.balance?.amount||0)-(order.payout?.amount||0)}/></label>
+      }}><label>Nominal yang sudah ditransfer<input required name="amount" type="number" readOnly value={order.availableAmount}/></label>
       {order.payment.sandbox?<p>Pencairan simulasi memakai referensi pesanan.</p>:<label>Referensi transfer<input required name="note" maxLength={120}/></label>}<button disabled={busy}>{order.payment.sandbox?'Catat pencairan simulasi':'Catat pencairan'}</button></form>}</section>}
     {!admin&&['Siap diambil','Dalam pengantaran'].includes(order.status)&&<button disabled={busy} onClick={()=>{if(confirm('Cucian sudah diserahkan kepada pelanggan?'))void action('handover','Serah terima tercatat.')}}>Catat serah terima</button>}
     <OrderDetails id={order.id} revision={order.status} staff admin={admin}/>
@@ -551,6 +561,9 @@ function Workspace({ user, onChange }: { user: User; onChange?: () => void }) {
     ["Keuangan", [["Pembayaran",ReceiptText],["Pencairan QRIS",ReceiptText],["Laporan penjualan",ChartNoAxesColumn]]],
     ["Toko", [["Layanan dan harga",Tags],["Toko saya",Store]]]
   ];
+  if (admin && !user.scopes) {
+    sections.find(([name])=>name==='Keuangan')?.[1].push(['Pengaturan Komisi',Scale]);
+  }
   // Penyaringan grup menu membantu navigasi. Hak akses sebenarnya tetap diputuskan oleh API.
   const visibleSections = sections.filter(([group]) => {
     if (!admin) return true;
@@ -593,6 +606,11 @@ function Workspace({ user, onChange }: { user: User; onChange?: () => void }) {
         {!admin && shop && <div><dt>Status toko</dt><dd>{shop.active?'Aktif':shop.pendingReview?'Ditinjau':'Nonaktif'}</dd></div>}
       </dl>}
     </header>
+    {data && allowed('finance') && <details className="staff-details">
+      <summary>Ringkasan keuangan · semua periode</summary>
+      <p>Bruto Midtrans {rupiah(data.summary.reduce((n,r)=>n+r.gross,0))} · Refund dan penyesuaian {rupiah(data.summary.reduce((n,r)=>n+r.adjustments,0))}</p>
+      <FinanceTotals rows={data.summary}/>
+    </details>}
     {priorities.length>0 && <div className="work-priorities" aria-label="Akses cepat">
       {priorities.map(item=><button key={item.name} onClick={()=>{setCursor("");setSearch("");setPendingOnly(true);setTab(item.to);setNotice(null);if(item.to==="Pencairan QRIS"){setPayoutStore("");setPayoutFilter("Siap dicairkan")}setOrderFilter(!admin && item.to==="Pesanan"?"Menunggu konfirmasi":"Semua")}}><span>{item.name}</span><strong>{item.value}</strong><ArrowUpRight size={17}/></button>)}
     </div>}
@@ -615,13 +633,15 @@ function Workspace({ user, onChange }: { user: User; onChange?: () => void }) {
       {admin && allowed('access') && tab === "Permintaan privasi" && <PrivacyRequests/>}
       {admin && canSeeOrders && tab === "Pemeriksaan operasional" && <Operations/>}
       {admin && tab === "Log aktivitas" && <ActivityLog/>}
-      {data && tab === "Laporan penjualan" && <SalesReport shops={admin?data.shops:undefined}/>}
+      {admin && !user.scopes && tab==='Pengaturan Komisi' && <CommissionSettings/>}
+      {data && tab === "Laporan penjualan"  && <SalesReport shops={admin?data.shops:undefined}/>}
       {data && tab === "Pencairan QRIS" && <section className="staff-column">
         <h2>Pencairan QRIS</h2>
         {admin&&<label className="staff-field">Toko mitra<select value={payoutStore} onChange={e=>{setCursor('');setPayoutStore(e.target.value)}}>
           <option value="">Semua toko</option>{data.shops.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label>}
         <div className="sales-totals"><div>Pembayaran pelanggan · bruto<strong>{rupiah(data.summary.filter(r=>!payoutStore||r.shop_id===payoutStore).reduce((sum,r)=>sum+r.gross,0))}</strong></div>
-          <div>Sudah ditransfer ke mitra<strong>{rupiah(data.summary.filter(r=>!payoutStore||r.shop_id===payoutStore).reduce((sum,r)=>sum+r.paid,0))}</strong></div></div>
+          <div>Refund dan penyesuaian<strong>{rupiah(data.summary.filter(r=>!payoutStore||r.shop_id===payoutStore).reduce((sum,r)=>sum+r.adjustments,0))}</strong></div></div>
+        <FinanceTotals rows={data.summary.filter(r=>!payoutStore||r.shop_id===payoutStore)}/>
         <Field label="Status pencairan"><select value={payoutFilter} onChange={e=>{setCursor('');setPayoutFilter(e.target.value)}}>
           {["Semua","Siap dicairkan","Belum memenuhi syarat","Sudah ditransfer"].map(state=><option key={state}>{state}</option>)}</select></Field>
         {shownPayouts.length?shownPayouts.map(o=><details className="staff-details" key={o.id}>

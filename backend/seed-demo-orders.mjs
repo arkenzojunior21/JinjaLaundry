@@ -1,3 +1,4 @@
+import {snapshotCommission} from './commission.mjs';
 import { connect, migrate, transaction } from './postgres.mjs';
 import {seedReviewVisits} from './demo-reviews.mjs';
 import {seedDemo} from './demo-fixtures.mjs';
@@ -45,6 +46,7 @@ try {
             order.readyAt=new Date(Date.parse(order.createdAt)+3600000).toISOString();
           }
         }
+        await snapshotCommission(db, order);
         added += (await db.query('INSERT INTO orders(id,shop_id,customer_id,request_id,doc) VALUES ($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING',[id,shop.id,customer.id,id,order])).rowCount;
         if (index < 8) await db.query(`
           UPDATE orders SET doc=jsonb_set(doc,'{payment,verifiedAt}',to_jsonb(((doc->>'createdAt')::timestamptz + interval '1 minute')))

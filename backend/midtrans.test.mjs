@@ -1,3 +1,5 @@
+import {commissionDetails} from './commission.mjs';
+import {migrate} from './postgres.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
@@ -34,11 +36,32 @@ test('QRIS merchant pusat: notifikasi, nota pelanggan, dan pencairan per toko', 
     assert.equal(result.statusCode,expected,result.body);
     return result.json();
   }
-  const [shop] = await request('shops','');
+  const config = 'commission-settings';
+  assert.equal((await request(config,admin))[0].percentage,5);
+  for (const actor of [partner,buyer]) {
+    await request(config,actor,{percentage:10},403);
+    await request(config,actor,undefined,403);
+  }
+  for (const percentage of [-1,101,0.123,null,'']) await request(config,admin,{percentage},422);
+  const [shop,otherShop] = await request('shops','');
+  await request('reports/sales?shop='+otherShop.id,partner,undefined,403);
+  await request('reports/sales',buyer,undefined,403);
   assert.equal(shop.automaticQris,true);
   const item = shop.services.find(service=>service.unit!=='kg');
   const order = await request('orders',buyer,{shopId:shop.id,requestId:'central-merchant',items:[{serviceId:item.id,quantity:1}]});
   const path = 'orders/'+order.id;
+  assert.equal(order.commissionRate,undefined);
+  assert.equal((await request(path,partner)).commissionAmount,0);
+  for (const percentage of [0,100,10]) {
+    const [version] = await request(config,admin,{percentage});
+    assert.equal(version.percentage,percentage);
+  }
+  assert.equal((await request(path,partner)).commissionRate,5);
+  const fresh = await request('orders',buyer,{shopId:shop.id,requestId:'new-rate',
+    items:[{serviceId:item.id,quantity:1}],commissionRate:77});
+  assert.equal((await request('orders/'+fresh.id,partner)).commissionRate,10);
+  await request('orders/'+fresh.id+'/action',buyer,{action:'cancel'});
+  assert.equal((await request('orders/'+fresh.id,partner)).commissionAmount,0);
   const act = (cookie,action,fields={},expected=200)=>request(path+'/action',cookie,{action,...fields},expected);
   const invoice = await act(buyer,'invoice',{bank:'QRIS'});
   assert.equal(invoice.payment.provider,'midtrans');
@@ -70,11 +93,34 @@ test('QRIS merchant pusat: notifikasi, nota pelanggan, dan pencairan per toko', 
   assert.equal((await request(path,buyer)).status,'Diproses');
   await act(partner,'finish');
   await act(partner,'handover');
-  const payout={amount:order.total,note:'DEMO-REF'};
+  const fee = Math.round(order.total * 0.05);
+  const payout={amount:order.total-fee,note:'DEMO-REF'};
   await act(partner,'record-payout',payout,403);
   await act(admin,'record-payout',{...payout,amount:order.total-1},422);
-  assert.equal((await act(admin,'record-payout',payout)).payout.amount,order.total);
+  assert.equal((await act(admin,'record-payout',payout)).payout.amount,payout.amount);
   await act(admin,'record-payout',payout,409);
+  const report = await request('reports/sales',partner);
+  assert.deepEqual(report,await request('reports/sales?shop='+shop.id,admin));
+  assert.equal(report.reduce((n,r)=>n+r.commission,0),fee);
+  assert.equal(report.reduce((n,r)=>n+r.partner,0),payout.amount);
+  for (const refund of [1,order.total-1]) {
+    await request(path+'/support',buyer,{note:'Periksa cucian'});
+    const updated=await request(path+'/support',admin,{note:'Pengembalian',refund});
+    assert.equal(updated.availableAmount,0);
+    assert.equal(updated.commissionAmount,Math.round(updated.grossAmount*0.05));
+    assert.equal(updated.recoveryAmount,payout.amount-updated.netAmount);
+    await act(admin,'record-settlement',{amount:-refund,note:'Pengembalian'});
+    await act(admin,'record-payout',payout,409);
+  }
+  const finalOrder=await request(path,partner);
+  assert.equal(finalOrder.netAmount,0);
+  assert.equal(finalOrder.commissionAmount,0);
+  const pool=db.connect();
+  try {
+    await pool.query("UPDATE accounts SET admin_scopes=ARRAY['finance'] WHERE username='admin'");
+    await request(config,admin,{percentage:1},403);
+    await request('reports/sales',admin);
+  } finally { await pool.end(); }
 });
 
 test('nomor VA dan tagihan Mandiri berasal dari charge sandbox untuk bank yang dipilih', async()=>{
@@ -100,4 +146,39 @@ test('nomor VA dan tagihan Mandiri berasal dari charge sandbox untuk bank yang d
     await gateway.sync(order,false);
     assert.equal(order.payment.status,'Lunas');
   }
+});
+
+test('Pembulatan rupiah, batas persentase, refund, dan pembayaran langsung ke toko', () => {
+  const order = {status:'Selesai', payment:{provider:'midtrans', status:'Lunas', amount:100010}};
+  for (const [rate,expected] of [[0,0],[5,5001],[10,10001],[100,100010],[2.55,2550]]) {
+    const details = commissionDetails({...order,commissionRate:rate});
+    assert.equal(details.commissionAmount,expected);
+    assert.equal(details.availableAmount,100010-expected);
+  }
+  order.commissionRate=5;
+  order.balance={amount:9990,closedAt:'2026-12-01'};
+  assert.equal(commissionDetails(order).availableAmount,94510);
+  order.balance={amount:-20010,closedAt:'2026-12-02'};
+  assert.equal(commissionDetails(order).availableAmount,76000);
+  order.payment.status='Menunggu transfer';
+  assert.equal(commissionDetails(order).commissionAmount,0);
+});
+
+test('Migrasi skema 6 mempertahankan pesanan lama dan dapat diulang', async t => {
+  const db=await testDatabase();
+  const pool=db.connect();
+  t.after(async()=>{await pool.end();await db.close()});
+  assert.match((await pool.query('SELECT current_schema() AS s')).rows[0].s,/^jinja_test_/);
+  await pool.query('DROP TABLE commission_settings');
+  await pool.query('DELETE FROM schema_migrations WHERE version=7');
+  await pool.query(`INSERT INTO orders(id,shop_id,customer_id,request_id,doc)
+    SELECT 'old',shops.id,accounts.id,'old', $1::jsonb FROM shops CROSS JOIN accounts
+    WHERE accounts.role='customer' LIMIT 1`,
+    [{status:'Selesai',payment:{provider:'midtrans',status:'Lunas',amount:100000}}]);
+  await migrate(pool);
+  await migrate(pool);
+  const {rows:[{doc}]}=await pool.query("SELECT doc FROM orders WHERE id='old'");
+  assert.equal(doc.commissionRate,0);
+  assert.equal(doc.netAmount,100000);
+  assert.equal((await pool.query('SELECT * FROM commission_settings')).rowCount,1);
 });

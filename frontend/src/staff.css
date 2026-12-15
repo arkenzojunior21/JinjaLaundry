@@ -177,3 +177,8 @@ html body main .staff .work-entry { border-radius: 10px; }
   .account-list summary svg { display: none; }
   .staff-layout > .staff-column { padding: 12px; }
 }
+
+.finance-totals { grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr)); }
+.finance-totals > div:nth-child(n) { background:#edf2f8; border-radius:10px; }
+.finance-totals > div:nth-child(2), .finance-totals > div:nth-child(5) { background:#e1f3ed; }
+.finance-totals strong { font-size:clamp(1.08rem,2vw,1.5rem); }

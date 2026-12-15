@@ -1,3 +1,4 @@
+import {updateCommission} from './commission.mjs';
 import pg from 'pg';
 import {readFile} from 'node:fs/promises';
 
@@ -33,7 +34,7 @@ export async function migrate(pool) {
     await client.query('SELECT pg_advisory_xact_lock(9821456)');
     await client.query('CREATE TABLE IF NOT EXISTS schema_migrations(version integer PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())');
     const {rows}=await client.query('SELECT max(version) AS version FROM schema_migrations');
-    if(rows[0].version>6)throw new Error('Skema lebih baru daripada aplikasi. Gunakan versi aplikasi yang sesuai.');
+    if(rows[0].version>7)throw new Error('Skema lebih baru daripada aplikasi. Gunakan versi aplikasi yang sesuai.');
     if(!rows[0].version){
       await client.query(sql);
       await client.query('INSERT INTO schema_migrations(version) VALUES(1)');
@@ -69,6 +70,14 @@ export async function migrate(pool) {
         account_id text PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE,
         phone text NOT NULL DEFAULT '', photo text NOT NULL DEFAULT '')`);
       await client.query('INSERT INTO schema_migrations(version) VALUES(6)');
+    }
+    if ((rows[0].version ?? 0) < 7) {
+      await client.query(await readFile(new URL('./commission.sql', import.meta.url), 'utf8'));
+      const legacy = await client.query('SELECT id, doc FROM orders FOR UPDATE');
+      for (const {id, doc} of legacy.rows) {
+        await client.query('UPDATE orders SET doc=$1 WHERE id=$2', [updateCommission(doc), id]);
+      }
+      await client.query('INSERT INTO schema_migrations(version) VALUES(7)');
     }
   });
 }

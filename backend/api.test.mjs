@@ -181,7 +181,11 @@ test('isolasi toko, foto, transaksi pesanan, penimbangan dan penyimpanan setelah
   await dispatch(partner1,{action:'schedule-return',courier:'Dimas',scheduledAt:pickupAt});
   await dispatch(partner1,{action:'return-dispatch'});
   await dispatch(partner1,{action:'handover'});
+  const earnings=await request('GET','/orders/'+pickup.id,partner1);
+  assert.equal(earnings.grossAmount,weighed.proposedTotal);
+  assert.equal(earnings.commissionAmount,Math.round(weighed.proposedTotal*0.05));
   const delivered=await request('GET','/orders/'+pickup.id,customer);
+  assert.equal(delivered.commissionAmount,undefined);
   assert.equal(delivered.status,'Sudah diserahkan');
   assert.equal(delivered.delivery.returnCourier,'Dimas');
   assert.equal(delivered.delivery.fee,12000);

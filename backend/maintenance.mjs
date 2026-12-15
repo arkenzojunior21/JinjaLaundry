@@ -1,3 +1,4 @@
+import {updateCommission} from './commission.mjs';
 import {transaction} from './postgres.mjs';
 
 // Tugas berkala memeriksa pesanan yang memerlukan pembaruan walau pelanggan sudah menutup browser.
@@ -11,7 +12,7 @@ export async function maintainOrders(pool,gateway,logger){
       SELECT id FROM orders WHERE doc->>'status' IN ('Menunggu jadwal','Menunggu pembayaran')
       AND doc->'payment' IS NULL AND (doc->>'createdAt')::timestamptz<now()-interval '24 hours'
       ORDER BY sequence LIMIT 100 FOR UPDATE SKIP LOCKED
-    ) UPDATE orders SET doc=doc || jsonb_build_object('status','Dibatalkan','reason','Permintaan tanpa tagihan kedaluwarsa setelah 24 jam.')
+    ) UPDATE orders SET doc=doc || jsonb_build_object('status','Dibatalkan','grossAmount',0,'reason','Permintaan tanpa tagihan kedaluwarsa setelah 24 jam.')
     FROM candidates WHERE orders.id=candidates.id RETURNING orders.id`);
     for(const {id} of result.rows)await db.query("INSERT INTO order_events(order_id,actor,description) VALUES($1,'Sistem','Permintaan tanpa tagihan kedaluwarsa')",[id]);
   });
@@ -28,7 +29,7 @@ export async function maintainOrders(pool,gateway,logger){
     try{await gateway.sync(doc,false)}catch(error){logger.warn({orderId:id,status:error.status},'Periksa transaksi merchant');continue}
     if(original===JSON.stringify(doc))continue;
     await transaction(pool,async db=>{
-      const updated=await db.query('UPDATE orders SET doc=$2 WHERE id=$1 AND doc=$3::jsonb',[id,doc,original]);
+      const updated=await db.query('UPDATE orders SET doc=$2 WHERE id=$1 AND doc=$3::jsonb',[id,updateCommission(doc),original]);
       if(updated.rowCount&&doc.payment.status!=='Menunggu transfer')
         await db.query("INSERT INTO order_events(order_id,actor,description) VALUES($1,'Midtrans',$2)",[id,doc.payment.status]);
     });

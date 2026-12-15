@@ -1,3 +1,4 @@
+import {FinanceTotals, type Finance} from './Commission';
 import {useEffect,useState} from 'react';
 import {api,errorText,rupiah} from './api';
 import {RevenueLine} from './RevenueLine';
@@ -5,8 +6,9 @@ import {RevenueLine} from './RevenueLine';
 const shortDate = new Intl.DateTimeFormat('id-ID',{day:'numeric',month:'short',timeZone:'UTC'});
 const label = (day:string)=>shortDate.format(new Date(day+'T00:00:00Z'));
 
-type SalesDay = {day:string; amount:number; count:number; net:number};
-const headers = ['Tanggal', 'Pesanan lunas', 'Bruto', 'Neto'];
+type SalesDay = Finance & {refunds:number; extra:number;day:string; amount:number; count:number; net:number};
+const headers = ['Tanggal', 'Pesanan lunas', 'Bruto', 'Setelah selisih', 'Refund', 'Tambahan', 'Komisi', 'Bersih mitra', 'Dicairkan', 'Belum cair', 'Tersedia', 'Tagih kembali'];
+const amounts = (r:SalesDay) => [r.amount,r.net,r.refunds,r.extra,r.commission,r.partner,r.paid,r.outstanding,r.available,r.recovery];
 const currencyFormat = '"Rp" #,##0';
 
 function SalesPreview({rows}:{rows:SalesDay[]}) {
@@ -25,12 +27,11 @@ function SalesPreview({rows}:{rows:SalesDay[]}) {
       const data = rows.map(row => [
         {value: new Date(row.day + 'T00:00:00Z'), format: 'yyyy-mm-dd'},
         {value: row.count},
-        {value: row.amount, format: currencyFormat},
-        {value: row.net, format: currencyFormat}
+        ...amounts(row).map(value=>({value,format:currencyFormat}))
       ]);
       await writeExcelFile([header, ...data], {
         sheet: 'Penjualan', stickyRowsCount: 1,
-        columns: [16, 18, 24, 24].map(width => ({width}))
+        columns: headers.map(()=>({width:24}))
       }).toFile('laporan-penjualan.xlsx');
     } catch {
       setFailed(true);
@@ -45,7 +46,7 @@ function SalesPreview({rows}:{rows:SalesDay[]}) {
       <table className="sales-table">
         <thead><tr>{headers.map(title => <th scope="col" key={title}>{title}</th>)}</tr></thead>
         <tbody>{rows.map(row => <tr key={row.day}>
-          <td>{row.day}</td><td>{row.count}</td><td>{rupiah(row.amount)}</td><td>{rupiah(row.net)}</td>
+          <td>{row.day}</td><td>{row.count}</td>{amounts(row).map((value,i)=><td key={headers[i+2]}>{rupiah(value)}</td>)}
         </tr>)}</tbody>
       </table>
     </div>
@@ -87,6 +88,10 @@ export function SalesReport({shops}:{shops?:{id:string;name:string}[]}){
    {loading?<p role="status">Memuat laporan…</p>:error?<p role="alert">{error}</p>:<>
    <div className="sales-totals"><div>Pembayaran bruto<strong>{rupiah(total)}</strong></div><div>Pesanan lunas<strong>{count}</strong></div></div>
    <p>Setelah selisih terselesaikan · {rupiah(values.reduce((n,r)=>n+r.net,0))}</p>
+   <p>Refund terselesaikan {rupiah(rows.reduce((n,r)=>n+r.refunds,0))} · Tambahan {rupiah(rows.reduce((n,r)=>n+r.extra,0))}</p>
+   <FinanceTotals rows={rows}/>
+   <p>Komisi dan saldo menunjukkan kondisi terkini pesanan lunas yang sudah diserahkan. Tambahan yang diterima langsung oleh toko mengurangi saldo pencairan.</p>
+   {basis==='cash' && <p>Saldo dan komisi dikelompokkan menurut tanggal verifikasi pembayaran. Refund dan tambahan mengikuti tanggal penyelesaian.</p>}
    <SalesPreview rows={rows}/>
    <figure className="staff-card sales-graph"><figcaption>Penjualan harian</figcaption><p>Pembayaran sebelum pengembalian dana, menurut tanggal {basis==='paid'?'verifikasi pembayaran':'pesanan'} (WIB).</p>
      <RevenueLine values={values.map(v=>v.amount)} labels={days.map(label)}/>

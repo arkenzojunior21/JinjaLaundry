@@ -1,3 +1,4 @@
+import {snapshotCommission} from './commission.mjs';
 import {passwordFields} from './auth.mjs';
 import {DEMO_PASSWORD} from './demo-fixtures.mjs';
 import {makeOrder,changeOrder} from './domain.mjs';
@@ -78,6 +79,7 @@ export async function recordReviewVisit(db,{shop,username,name,key,serviceId,qua
   act('handover',51,'Cucian diserahkan kepada pelanggan');order.handedAt=at(51);
   changeOrder(order,user,{action:'confirm-completion'});order.confirmedAt=at(52);
   events.push([52,name,'Pelanggan mengonfirmasi pesanan selesai']);
+  await snapshotCommission(db, order);
   await db.query('INSERT INTO orders(id,shop_id,customer_id,request_id,doc) VALUES($1,$2,$3,$4,$5)',[order.id,shop.id,username,key,order]);
   for(const [hour,actor,event] of events)await db.query('INSERT INTO order_events(order_id,at,actor,description) VALUES($1,$2,$3,$4)',[order.id,at(hour),actor,event]);
   if(rating!=null)await db.query('INSERT INTO order_reviews(order_id,rating,comment,demo,created_at) VALUES($1,$2,$3,true,$4)',[order.id,rating,comment,at(52)]);

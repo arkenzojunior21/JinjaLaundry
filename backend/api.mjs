@@ -1,3 +1,4 @@
+import {settings, snapshotCommission, updateCommission, publicOrder} from './commission.mjs';
 // Alur HTTP JINJA. Cari createApi untuk pintu masuk, route untuk memilih fitur, lalu domain.mjs untuk aturan pesanan.
 import {midtrans,sandboxMethods} from './midtrans.mjs';
 import {maintainOrders} from './maintenance.mjs';
@@ -149,7 +150,7 @@ async function route(client, req, reply, segments, body, demo, gateway) {
         if(error.status!==503)throw error;
         return reply.code(503).type('text/html; charset=utf-8').send(renderSimulator(order,'Simulator belum dapat dihubungi. Coba lagi.'));
       }
-      await query('UPDATE orders SET doc=$1 WHERE id=$2',order,order.id);
+      await query('UPDATE orders SET doc=$1 WHERE id=$2',updateCommission(order),order.id);
       if(payment.status==='Lunas')await query('INSERT INTO order_events(order_id,actor,description) VALUES($1,$2,$3)',order.id,'Midtrans Sandbox','Pembayaran simulasi terverifikasi');
       if(method==='POST' && payment.status==='Menunggu transfer' && payment.checkoutUrl)
         return reply.redirect(payment.checkoutUrl,303);
@@ -191,7 +192,13 @@ async function route(client, req, reply, segments, body, demo, gateway) {
     }
     if(required.length&&!required.some(scope=>user.scopes.includes(scope)))fail(403,'Wewenang admin tidak mencakup tindakan ini.');
   }
+  if (collection === 'commission-settings' && !id && ['GET','POST'].includes(method)) {
+    ensureRole(user, 'admin');
+    return settings(client, user, method, body);
+  }
   function orderView(order){
+    updateCommission(order);
+    if (user.role === 'customer') return publicOrder(order);
     if(user?.role!=='admin'||!user.scopes)return order;
     const view={...order};
     if(!user.scopes.includes('support')){
@@ -204,6 +211,7 @@ async function route(client, req, reply, segments, body, demo, gateway) {
       if(view.balance)view.balance={amount:view.balance.amount,closedAt:view.balance.closedAt};
       if(view.payout)view.payout={amount:view.payout.amount,gross:view.payout.gross};
       delete view.adjustmentHistory;
+      return publicOrder(view);
     }
     return view;
   }
@@ -289,7 +297,7 @@ async function route(client, req, reply, segments, body, demo, gateway) {
     if (order.payment.reference===body.order_id) {
       const prior=order.payment.status;
       await gateway.sync(order,false);
-      await query('UPDATE orders SET doc=$1 WHERE id=$2',order,order.id);
+      await query('UPDATE orders SET doc=$1 WHERE id=$2',updateCommission(order),order.id);
       if(prior!==order.payment.status)await query("INSERT INTO order_events(order_id,actor,description) VALUES($1,'Midtrans',$2)",order.id,order.payment.status);
     }
     return {ok:true};
@@ -518,7 +526,7 @@ async function route(client, req, reply, segments, body, demo, gateway) {
     const basis=req.query.basis || 'order';
     if (!['order','paid','cash'].includes(basis)) fail(422,'Dasar tanggal laporan tidak dikenal.');
     const shopId = req.query.shop || null;
-    if (user.role === 'partner' && shopId && shopId !== user.shopId) fail(403,'Akses ditolak.');
+    if (user.role === 'partner' && (!user.shopId || (shopId && shopId !== user.shopId))) fail(403,'Akses ditolak.');
     return all(`
       WITH days AS (
         SELECT coalesce($4::date,(now() AT TIME ZONE 'Asia/Jakarta')::date)-i AS day FROM generate_series(0,$1::int-1) AS i
@@ -526,14 +534,24 @@ async function route(client, req, reply, segments, body, demo, gateway) {
         SELECT doc FROM orders WHERE doc->'payment'->>'status'='Lunas' AND ($2::text IS NULL OR shop_id=$2)
       ), movements AS (
         SELECT (CASE WHEN $3='order' THEN doc->>'createdAt' ELSE doc->'payment'->>'verifiedAt' END)::timestamptz AS at,
-          (doc->'payment'->>'amount')::bigint AS gross, (doc->'payment'->>'amount')::bigint AS net,1 AS n FROM scoped
+          (doc->'payment'->>'amount')::bigint AS gross, (doc->'payment'->>'amount')::bigint AS net,1 AS n,
+          (doc->>'commissionAmount')::bigint AS commission, (doc->>'netAmount')::bigint AS partner,
+          (doc->'payout'->>'amount')::bigint AS paid, (doc->>'availableAmount')::bigint AS available,
+          (doc->>'outstandingAmount')::bigint AS outstanding, (doc->>'recoveryAmount')::bigint AS recovery
+          FROM scoped
         UNION ALL
         SELECT (CASE $3 WHEN 'cash' THEN entry->>'closedAt' WHEN 'order' THEN doc->>'createdAt' ELSE doc->'payment'->>'verifiedAt' END)::timestamptz,
-          0,(entry->>'amount')::bigint,0 FROM scoped CROSS JOIN LATERAL jsonb_array_elements(
+          0,(entry->>'amount')::bigint,0,0,0,0,0,0,0 FROM scoped CROSS JOIN LATERAL jsonb_array_elements(
           coalesce(doc->'adjustmentHistory','[]'::jsonb)||jsonb_build_array(doc->'balance')) entry WHERE entry->>'closedAt' IS NOT NULL
       )
       SELECT to_char(day,'YYYY-MM-DD') AS day,coalesce(sum(n),0)::int AS count,coalesce(sum(gross),0)::float8 AS amount,
-        coalesce(sum(net),0)::float8 AS net FROM days LEFT JOIN movements ON (at AT TIME ZONE 'Asia/Jakarta')::date=day GROUP BY day ORDER BY day
+        coalesce(sum(net),0)::float8 AS net,
+        coalesce(sum(commission),0)::float8 AS commission, coalesce(sum(partner),0)::float8 AS partner,
+        coalesce(sum(paid),0)::float8 AS paid, coalesce(sum(available),0)::float8 AS available,
+        coalesce(sum(outstanding),0)::float8 AS outstanding, coalesce(sum(recovery),0)::float8 AS recovery,
+        coalesce(sum(-net) FILTER (WHERE n=0 AND net<0),0)::float8 AS refunds,
+        coalesce(sum(net) FILTER (WHERE n=0 AND net>0),0)::float8 AS extra
+        FROM days LEFT JOIN movements ON (at AT TIME ZONE 'Asia/Jakarta')::date=day GROUP BY day ORDER BY day
     `,period,user.role==='partner'?user.shopId:shopId,basis,to??null);
   }
   // Daftar alamat dipakai ulang oleh halaman profil dan formulir jemput.
@@ -593,8 +611,9 @@ async function route(client, req, reply, segments, body, demo, gateway) {
     ensureRole(user);
     if (!id && method === 'GET') {
       if(req.query.summary==='1'){
+        if (user.role === 'customer') fail(403, 'Ringkasan khusus staf.');
         const rows=await orderList(client,user,req.query,true);
-        return user.role==='admin'&&user.scopes&&!user.scopes.includes('finance')?rows.map(r=>({...r,gross:0,paid:0,payable:0})):rows;
+        return user.role==='admin'&&user.scopes&&!user.scopes.includes('finance')?rows.map(({shop_id,total,completed,weighing,confirmation,waiting})=>({shop_id,total,completed,weighing,confirmation,waiting})):rows;
       }
       const page=await orderList(client,user,req.query);
       const orders=page.orders.map(orderView);
@@ -626,11 +645,12 @@ async function route(client, req, reply, segments, body, demo, gateway) {
             (typeof body.reservation?.phone==='string' ? body.reservation.phone.trim() : body.reservation?.phone)!==existing.reservation?.phone ||
             String(body.reservation?.note || '').slice(0,500)!==(existing.reservation?.note || '') ||
             body.shopId !== existing.shopId || !sameItems) fail(409, 'Identitas permintaan sudah digunakan untuk pesanan lain.');
-        return existing;
+        return orderView(existing);
       }
       const shop = await getShop(cleanText(body.shopId, 'toko'));
       // Hitung biaya memakai katalog server. Bandingkan hasilnya dengan estimasi yang disetujui pelanggan.
       const order = makeOrder(user, shop, body);
+      await snapshotCommission(client, order);
       if (!gateway.enabled) fail(503,'Pembayaran Midtrans Sandbox belum dikonfigurasi.');
       if(order.total>20000000)fail(422,'Total melebihi batas GoPay Sandbox Rp20.000.000.');
       if (body.expectedTotal !== undefined && body.expectedTotal !== order.total)
@@ -647,7 +667,7 @@ async function route(client, req, reply, segments, body, demo, gateway) {
         if(body.defaultAddress===true) await query('UPDATE customer_addresses SET preferred=false WHERE customer_id=$1 AND preferred',user.id);
         await query('INSERT INTO customer_addresses(customer_id,address,area,pin,preferred) VALUES($1,$2,$3,$4,$5) ON CONFLICT(customer_id,area,address) DO UPDATE SET pin=excluded.pin,preferred=customer_addresses.preferred OR excluded.preferred',user.id,address,area,pin||null,body.defaultAddress===true);
       }
-      return order;
+      return orderView(order);
     }
     if (id) {
       const order = await getOrder(id, user);
@@ -682,7 +702,7 @@ async function route(client, req, reply, segments, body, demo, gateway) {
           }
           order.support={...order.support,open:false,response:note};
         }
-        await query('UPDATE orders SET doc=$1 WHERE id=$2',order,id);
+        await query('UPDATE orders SET doc=$1 WHERE id=$2',updateCommission(order),id);
         await query('INSERT INTO order_events(order_id,actor,description) VALUES($1,$2,$3)',id,user.name,(order.support.open?'Laporan pelanggan · ':'Tanggapan · ')+note);
         return orderView(order);
       }
@@ -707,7 +727,7 @@ async function route(client, req, reply, segments, body, demo, gateway) {
       }
       if (segments.length === 2 && method === 'GET') {
         if(order.status==='Menunggu pembayaran' && !order.payment){
-          return {...order,paymentMethods:gateway.enabled?sandboxMethods(order.total):[]};
+          return {...orderView(order),paymentMethods:gateway.enabled?sandboxMethods(order.total):[]};
         }
         return orderView(order);
       }
@@ -766,13 +786,12 @@ async function route(client, req, reply, segments, body, demo, gateway) {
           if(order.payment?.provider!=='midtrans' || order.payment.status!=='Lunas' || order.support?.open ||
              !['Selesai','Sudah diserahkan'].includes(order.status) || (order.balance && !order.balance.closedAt))
             fail(409,'Pesanan belum siap untuk pencatatan pencairan.');
-          const gross=order.payment.amount+(order.priorRefunds||0)+Math.min(0,order.balance?.amount||0);
+          const {grossAmount:gross, availableAmount:remaining} = updateCommission(order);
           const previous=order.payout;
-          const remaining=gross-(previous?.amount||0);
           if(remaining<=0)fail(409,'Saldo mitra sudah dicairkan.');
           const amount=body.amount;
           if(!Number.isSafeInteger(amount) || amount<=0 || amount!==remaining) fail(422,'Nominal pencairan harus sama dengan sisa saldo mitra.');
-          order.payout={gross,amount:gross,reference:order.payment.sandbox?'SIM-'+order.payment.reference:cleanText(body.note,'referensi transfer',120),at:new Date().toISOString(),by:user.id,...(previous?{previous,finalTransfer:amount}:{})};
+          order.payout={gross,amount:(previous?.amount||0)+remaining,reference:order.payment.sandbox?'SIM-'+order.payment.reference:cleanText(body.note,'referensi transfer',120),at:new Date().toISOString(),by:user.id,...(previous?{previous,finalTransfer:amount}:{})};
           await recordActivity(order.shopId,'Pencairan ke mitra dicatat · '+order.payout.reference,order.id);
         } else if (body.action === 'transferred') {
           ensureRole(user,'customer');
@@ -826,7 +845,7 @@ async function route(client, req, reply, segments, body, demo, gateway) {
         // Perubahan status atau aksi yang perlu diaudit menambah baris riwayat untuk pesanan ini.
         if(before!==after || ['record-settlement','record-payout','weigh'].includes(body.action))
           await query('INSERT INTO order_events(order_id,actor,description) VALUES($1,$2,$3)',id,user.name,[order.status,order.payment?.status,body.action==='weigh'?'Hasil timbang disimpan':null,body.action==='record-payout'?'Pencairan dicatat':null,body.action==='record-settlement'?'Selisih diselesaikan':null].filter(Boolean).join(' · '));
-        await query('UPDATE orders SET doc=$1 WHERE id=$2', JSON.stringify(order), id);
+        await query('UPDATE orders SET doc=$1 WHERE id=$2', updateCommission(order), id);
         return orderView(order);
       }
     }
