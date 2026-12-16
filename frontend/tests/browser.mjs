@@ -81,13 +81,13 @@ try{
  const account=(await (await page.request.get(new URL('/api/me',url).href)).json()).user;
  assert.ok((await page.request.patch(new URL('/api/profile',url).href,{data:{name:account.name,phone:'+62 812-3456-7890'}})).ok());
  const contact=await page.request.get(new URL('/api/profile?fields=contact',url).href);
- assert.deepEqual(await contact.json(),{phone:'+62 812-3456-7890'});
+ assert.deepEqual(await contact.json(),{phone:'081234567890'});
  await page.getByRole('button',{name:'Kembali',exact:true}).click();
  await page.locator('.booking-extras summary').click();
  assert.equal(await page.getByLabel('Catatan (opsional)').inputValue(),'Tanpa parfum');
  await page.getByRole('button',{name:'Lanjut ke identitas'}).click();
  await page.getByRole('button',{name:'Gunakan kontak profil'}).click();
- assert.equal(await page.getByLabel('Nomor telepon').inputValue(),'+6281234567890');
+ assert.equal(await page.getByLabel('Nomor telepon').inputValue(),'081234567890');
  await page.getByLabel('Nomor telepon').fill('081234567890');
  await page.getByRole('button',{name:'Periksa pesanan'}).click();
  await page.getByRole('button',{name:'Ajukan pesanan'}).click();
@@ -278,7 +278,7 @@ try{
  let entry=await openQueue('Penjemputan');
  assert.match(await entry.locator(':scope > summary').innerText(),/Usulan.*WIB.*Belum ada kurir/s);
  await entry.getByLabel('Nama kurir').fill('Rina');
- await entry.getByLabel('Nomor HP kurir').fill('+1 202 555 0100');
+ await entry.getByLabel('Nomor HP kurir').fill('6281234567890');
  await entry.getByLabel('Jam kunjungan (WIB)').selectOption('10:00');
  await entry.getByRole('button',{name:'Konfirmasi jadwal jemput'}).click();
  await entry.locator(':scope > summary').getByText('Menunggu pembayaran').waitFor();
@@ -338,7 +338,7 @@ try{
  await liveReceipt.getByText('Cucian dikemas dalam dua kantong.',{exact:false}).first().waitFor();
  entry=await openQueue('Pengantaran');
  await entry.getByLabel('Nama kurir').fill('Dimas');
- await entry.getByLabel('Nomor HP kurir').fill('+1 202 555 0100');
+ await entry.getByLabel('Nomor HP kurir').fill('6281234567890');
  await entry.getByLabel('Jadwal pengantaran').fill(slot);
  await entry.getByLabel('Jam kunjungan (WIB)').selectOption('12:00');
  await entry.getByRole('button',{name:'Jadwalkan pengantaran'}).click();

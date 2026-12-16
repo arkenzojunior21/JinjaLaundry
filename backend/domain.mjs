@@ -7,11 +7,12 @@ export function fail(status, message) {
   throw Object.assign(new Error(message), { status });
 }
 
-// Pastikan masukan berupa teks berisi setelah spasi tepi dibuang.
-export function courierPhone(value){
-  const phone=cleanText(value,'nomor HP kurir',24);
-  if(!/^\+?[0-9 ()-]+$/.test(phone)||!/^\d{7,15}$/.test(phone.replace(/\D/g,'')))fail(422,'Periksa nomor HP kurir.');
-  return phone;
+// Simpan nomor HP Indonesia sebagai teks agar nol di depan tetap utuh.
+export function mobileNumber(value,field='nomor telepon'){
+  const phone=cleanText(value,field,24);
+  const digits=phone.replace(/[ ()-]/g,'').replace(/^\+?628/,'08');
+  if(!/^08[0-9]{6,13}$/.test(digits))fail(422,'Isi '+field+' dengan awalan 08, 628, atau +628.');
+  return digits;
 }
 
 export function cleanText(value, field, max = 100) {
@@ -86,7 +87,7 @@ export function makeOrder(user, shop, body) {
     return { serviceId: service.id, name: service.name, unit: service.unit, price: service.price,eta:service.eta,duration:duration(service.eta),
       quantity: quantity(item.quantity, service.unit) };
   });
-  if (body.reservation && !/^[+]?\d{8,18}$/.test(body.reservation.phone || '')) fail(422,'Nomor telepon tidak valid.');
+  const phone=body.reservation?mobileNumber(body.reservation.phone):undefined;
   const method=body.method ?? 'dropoff';
   if (!['dropoff','pickup'].includes(method)) fail(422,'Metode penyerahan tidak valid.');
   let delivery;
@@ -110,7 +111,7 @@ export function makeOrder(user, shop, body) {
   if (estimatedTotal<=0) fail(422,'Total pesanan harus minimal satu rupiah.');
   const calendar=shop.delivery?{start:shop.delivery.start,end:shop.delivery.end,holidays:shop.delivery.holidays}:{};
   return { method, delivery, calendar, id: 'JL-' + randomUUID().toUpperCase(), shopId: shop.id, shopName: shop.name,
-    reservation: body.reservation ? { contact: cleanText(body.reservation.contact,'nama pemesan',80), phone: cleanText(body.reservation.phone,'telepon',24), note: String(body.reservation.note || '').slice(0,500) } : undefined,
+    reservation: body.reservation ? { contact: cleanText(body.reservation.contact,'nama pemesan',80), phone, note: String(body.reservation.note || '').slice(0,500) } : undefined,
     customerName: user.name, customerId: user.id, createdAt: new Date().toISOString(), items, estimatedTotal,
     total: estimatedTotal, status: 'Menunggu konfirmasi', reason: '', actualQuantities: {},
     weightStatus: 'none', proposedTotal: null };
@@ -179,7 +180,7 @@ export function changeOrder(order, user, body) {
       if(!order.delivery||order.status!=='Menunggu pembayaran')invalid();
       order.delivery.pickupAt=scheduledTime(body.scheduledAt);
       order.delivery.pickupCourier=cleanText(body.courier,'nama kurir',80);
-      if(body.courierPhone!==undefined)order.delivery.pickupCourierPhone=courierPhone(body.courierPhone);
+      if(body.courierPhone!==undefined)order.delivery.pickupCourierPhone=mobileNumber(body.courierPhone,'nomor HP kurir');
       else delete order.delivery.pickupCourierPhone;
       break;
     // Konfirmasi jadwal mendahului keberangkatan petugas dan penerimaan cucian.
@@ -187,7 +188,7 @@ export function changeOrder(order, user, body) {
       if (!order.delivery || order.status!=='Menunggu jadwal') invalid();
       order.delivery.pickupAt=scheduledTime(body.scheduledAt);
       order.delivery.pickupCourier=cleanText(body.courier,'nama kurir',80);
-      if(body.courierPhone!==undefined)order.delivery.pickupCourierPhone=courierPhone(body.courierPhone);
+      if(body.courierPhone!==undefined)order.delivery.pickupCourierPhone=mobileNumber(body.courierPhone,'nomor HP kurir');
       else delete order.delivery.pickupCourierPhone;
       order.status='Menunggu pembayaran';
       break;
@@ -204,7 +205,7 @@ export function changeOrder(order, user, body) {
     case 'schedule-return':
       if (!order.delivery || order.status!=='Siap diantar') invalid();
       order.delivery.returnCourier=cleanText(body.courier,'nama kurir',80);
-      if(body.courierPhone!==undefined)order.delivery.returnCourierPhone=courierPhone(body.courierPhone);
+      if(body.courierPhone!==undefined)order.delivery.returnCourierPhone=mobileNumber(body.courierPhone,'nomor HP kurir');
       else delete order.delivery.returnCourierPhone;
       order.delivery.returnAt=scheduledTime(body.scheduledAt);
       order.status='Terjadwal diantar';

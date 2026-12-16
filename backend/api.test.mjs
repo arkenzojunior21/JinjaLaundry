@@ -181,13 +181,15 @@ test('isolasi toko, foto, transaksi pesanan, penimbangan dan penyimpanan setelah
   assert.equal((await otherAction(partner1,{action:'reject',reason:'Berat tidak disetujui'})).status,'Ditolak');
   const pickupAt=new Date(Date.now()+86400000).toISOString();
   const pickupCart={...cart,requestId:'uji-antar-jemput',method:'pickup',address:'Jl. Uji 7',pickupAt,defaultAddress:true,pin:{lat:-7.27,lng:112.75},
-    reservation:{contact:'Ayu',phone:'08123456789'},expectedTotal:2.5*9900+12000};
+    reservation:{contact:'Ayu',phone:'628123456789'},expectedTotal:2.5*9900+12000};
   await request('PATCH','/shops/1',partner1,{delivery:{area:'Genteng, Gubeng',fee:12000}});
   await request('POST','/orders',customer,pickupCart,422);
   await request('POST','/orders',customer,{...pickupCart,area:'Rungkut'},422);
   pickupCart.area='Gubeng';
   const pickup=await request('POST','/orders',customer,pickupCart);
   assert.equal(pickup.delivery.area,'Gubeng');
+  assert.equal((await request('GET','/orders/'+pickup.id,customer)).reservation.phone,'08123456789');
+  assert.equal((await request('POST','/orders',customer,{...pickupCart,reservation:{...pickupCart.reservation,phone:'08 1234-56789'}})).id,pickup.id);
   await request('POST','/orders',customer,{...pickupCart,area:'Genteng'},409);
   await request('POST','/orders',customer,{...pickupCart,pin:null},409);
   await request('POST','/orders',customer,{...pickupCart,reservation:{...pickupCart.reservation,phone:'08123456788'}},409);

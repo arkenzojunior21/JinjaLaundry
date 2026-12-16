@@ -37,7 +37,7 @@ export async function migrate(pool) {
     await client.query('SELECT pg_advisory_xact_lock(9821456)');
     await client.query('CREATE TABLE IF NOT EXISTS schema_migrations(version integer PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())');
     const {rows}=await client.query('SELECT max(version) AS version FROM schema_migrations');
-    if(rows[0].version>13)throw new Error('Skema lebih baru daripada aplikasi. Gunakan versi aplikasi yang sesuai.');
+    if(rows[0].version>14)throw new Error('Skema lebih baru daripada aplikasi. Gunakan versi aplikasi yang sesuai.');
     if(!rows[0].version){
       await client.query(sql);
       await client.query('INSERT INTO schema_migrations(version) VALUES(1)');
@@ -149,6 +149,25 @@ export async function migrate(pool) {
         );
         INSERT INTO schema_migrations(version) VALUES(13)
       `);
+    }
+    if ((rows[0].version ?? 0) < 14) {
+      await client.query(`
+        CREATE OR REPLACE FUNCTION pg_temp.local_mobile(value text) RETURNS text LANGUAGE sql AS $$
+          SELECT CASE WHEN digits ~ '^08[0-9]{6,13}$' THEN digits ELSE value END
+          FROM (SELECT regexp_replace(translate(value, ' ()-', ''), '^\\+?628', '08') AS digits) normalized
+        $$;
+        UPDATE account_profiles SET phone=pg_temp.local_mobile(phone)
+          WHERE phone IS DISTINCT FROM pg_temp.local_mobile(phone);
+        UPDATE shop_resources SET doc=jsonb_set(doc,'{phone}',to_jsonb('0800000000'||right(doc->>'phone',2)))
+          WHERE kind='courier' AND doc->>'sample'='true' AND translate(doc->>'phone',' ()-','') ~ '^\\+120255501[0-9]{2}$';
+        UPDATE shop_resources SET doc=jsonb_set(doc,'{phone}',to_jsonb(pg_temp.local_mobile(doc->>'phone')))
+          WHERE kind='courier' AND doc->>'phone' IS DISTINCT FROM pg_temp.local_mobile(doc->>'phone')
+      `);
+      for (const path of ['{reservation,phone}','{delivery,pickupCourierPhone}','{delivery,returnCourierPhone}']) {
+        await client.query(`UPDATE orders SET doc=jsonb_set(doc,$1::text[],to_jsonb(pg_temp.local_mobile(doc#>>$1::text[])))
+          WHERE doc#>>$1::text[] IS DISTINCT FROM pg_temp.local_mobile(doc#>>$1::text[])`,[path]);
+      }
+      await client.query('INSERT INTO schema_migrations(version) VALUES(14)');
     }
   });
 }

@@ -230,7 +230,7 @@ export function Reservation({demoMode,storefront,shops,user,login,draft,update}:
      <small>Catatan dan instruksi · {instructions.length}/500 karakter</small></details>}
    </>}
    {/* Langkah 2 mengikat input ke draft. onChange memanggil edit agar nilai baru tetap ada saat kembali. */}
-   {draft.step===2&&<>{savedContact&&savedContact.id===user?.id&&<button type="button" onClick={()=>edit({contact:user.name,phone:savedContact.phone})}>Gunakan kontak profil</button>}<label>Nama pemesan<input autoComplete="name" required maxLength={80} value={draft.contact} onChange={e=>edit({contact:e.target.value})}/></label><label>Nomor telepon<input required type="tel" autoComplete="tel" pattern="[+]?[0-9]{8,18}" placeholder="08…" maxLength={24} value={draft.phone} onChange={e=>edit({phone:e.target.value})}/></label></>}
+   {draft.step===2&&<>{savedContact&&savedContact.id===user?.id&&<button type="button" onClick={()=>edit({contact:user.name,phone:savedContact.phone})}>Gunakan kontak profil</button>}<label>Nama pemesan<input autoComplete="name" required maxLength={80} value={draft.contact} onChange={e=>edit({contact:e.target.value})}/></label><label>Nomor telepon<input required type="tel" autoComplete="tel" placeholder="08…" maxLength={24} value={draft.phone} onChange={e=>edit({phone:e.target.value})}/></label></>}
    {/* Langkah 3 menampilkan data yang akan dikirim. Pesanan belum tersimpan sampai submit berhasil. */}
    {draft.step===3&&<section className="order-review">
      <h3>{shop?.name}</h3>

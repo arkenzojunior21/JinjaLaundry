@@ -21,7 +21,7 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import {limitAuth,matchesPassword,passwordFields} from './auth.mjs';
 import Fastify from 'fastify';
 import { transaction } from './postgres.mjs';
-import { changeOrder, changeVisit, checkedService, cleanText, fail, makeOrder, readPhoto } from './domain.mjs';
+import { changeOrder, changeVisit, checkedService, cleanText, fail, makeOrder, mobileNumber, readPhoto } from './domain.mjs';
 
 const sessionName = 'jinja_session';
 const lifetime = 7 * 24 * 60 * 60;
@@ -654,12 +654,11 @@ async function route(client, req, reply, segments, body, demo, gateway) {
     ensureRole(user);
     const row=await one('UPDATE accounts SET name=$2 WHERE id=$1 RETURNING *',user.id,cleanText(body.name,'nama',80));
     if(body.phone!==undefined || body.photo!==undefined){
-      if(body.phone!==undefined && (typeof body.phone!=='string'||(body.phone!==''&&!/^\+?[\d ()-]{6,24}$/.test(body.phone))||
-          (body.phone && !/^\d{7,15}$/.test(body.phone.replace(/\D/g,'')))))fail(422,'Periksa nomor telepon.');
+      const phone=body.phone===undefined?null:body.phone===''?'':mobileNumber(body.phone);
       if(body.photo!==undefined && body.photo!=='')readPhoto(body.photo);
       await query(`INSERT INTO account_profiles(account_id,phone,photo) VALUES($1,coalesce($2,''),coalesce($3,''))
         ON CONFLICT(account_id) DO UPDATE SET phone=coalesce($2,account_profiles.phone),photo=coalesce($3,account_profiles.photo)`,
-        user.id,body.phone??null,body.photo??null);
+        user.id,phone,body.photo??null);
     }
     return userView(row);
   }
@@ -729,7 +728,7 @@ async function route(client, req, reply, segments, body, demo, gateway) {
               body.pin?.lat!==existing.delivery.pin?.lat || body.pin?.lng!==existing.delivery.pin?.lng ||
               Date.parse(body.pickupAt)!==Date.parse(existing.delivery.requestedAt??existing.delivery.pickupAt))) ||
             (typeof body.reservation?.contact==='string' ? body.reservation.contact.trim() : body.reservation?.contact)!==existing.reservation?.contact ||
-            (typeof body.reservation?.phone==='string' ? body.reservation.phone.trim() : body.reservation?.phone)!==existing.reservation?.phone ||
+            (body.reservation?mobileNumber(body.reservation.phone):undefined)!==existing.reservation?.phone ||
             String(body.reservation?.note || '').slice(0,500)!==(existing.reservation?.note || '') ||
             body.shopId !== existing.shopId || !sameItems) fail(409, 'Identitas permintaan sudah digunakan untuk pesanan lain.');
         return orderView(existing);

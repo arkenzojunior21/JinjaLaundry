@@ -191,11 +191,13 @@ test('Migrasi skema 6 mempertahankan pesanan lama dan dapat diulang', async t =>
   await pool.query(`INSERT INTO orders(id,shop_id,customer_id,request_id,doc)
     SELECT 'old',shops.id,accounts.id,'old', $1::jsonb FROM shops CROSS JOIN accounts
     WHERE accounts.role='customer' LIMIT 1`,
-    [{status:'Selesai',payment:{provider:'midtrans',status:'Lunas',amount:100000}}]);
+    [{status:'Selesai',payment:{provider:'midtrans',status:'Lunas',amount:100000},
+      reservation:{phone:'+62 812-3456-7890'}}]);
   await migrate(pool);
   await migrate(pool);
   const {rows:[{doc}]}=await pool.query("SELECT doc FROM orders WHERE id='old'");
   assert.equal(doc.commissionRate,0);
   assert.equal(doc.netAmount,100000);
+  assert.equal(doc.reservation.phone,'081234567890');
   assert.equal((await pool.query('SELECT * FROM commission_settings')).rowCount,1);
 });

@@ -15,8 +15,8 @@ test('Kontak kurir khusus toko dan tugas akun lama tetap bisa diselesaikan',asyn
  const login=async username=>(await call('login','',{username,password:DEMO_PASSWORD})).headers['set-cookie'].split(';')[0];
  const partner=await login('mitra1'),other=await login('mitra2');
  await call('couriers',partner,{name:'Dian',phone:'invalid'},422);
- const contact=(await call('couriers',partner,{name:'Dian',phone:'+1 202 555 0100'})).json();
- assert.equal(contact.phone,'+1 202 555 0100');
+ const contact=(await call('couriers',partner,{name:'Dian',phone:'+62 812-3456-7890'})).json();
+ assert.equal(contact.phone,'081234567890');
  assert.equal((await call('couriers',other)).json().length,0);
  await call('couriers/'+contact.id,other,undefined,404,'DELETE');
  assert.equal((await pool.query("SELECT 1 FROM accounts WHERE role='courier'")).rowCount,0);

@@ -1,5 +1,5 @@
 import {randomUUID} from 'node:crypto';
-import {cleanText,courierPhone,fail,changeOrder} from './domain.mjs';
+import {cleanText,mobileNumber,fail,changeOrder} from './domain.mjs';
 import {updateCommission} from './commission.mjs';
 
 const visits={
@@ -13,7 +13,7 @@ export async function couriers(db,user,method,id,body,recordActivity){
       "SELECT id,name,doc->>'phone' AS phone FROM shop_resources WHERE kind='courier' AND shop_id=$1 ORDER BY lower(name),id",[shop])).rows;
     if(!id&&method==='POST'){
       const name=cleanText(body.name,'nama kurir',80);
-      const phone=courierPhone(body.phone);
+      const phone=mobileNumber(body.phone,'nomor HP kurir');
       const id=randomUUID();
       const result=await db.query("INSERT INTO shop_resources(id,shop_id,kind,name,doc) VALUES ($1,$2,'courier',$3,$4) ON CONFLICT DO NOTHING RETURNING id,name,doc->>'phone' AS phone",[id,shop,name,{phone}]);
       if(!result.rowCount)fail(409,'Nama kurir sudah digunakan di toko ini.');
