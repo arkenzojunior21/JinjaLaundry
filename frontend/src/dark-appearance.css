@@ -10,9 +10,8 @@ html body .account-settings .profile-options > * + * {border-color:#39495a !impo
 
 html body .cycle-cover, html body .care-index {background:#1c2630 !important}
 html body .washer-cycle, html body .garment-sample, html body .unit-options img {mix-blend-mode:normal !important}
-html body .washer-cycle {mask-image:none;border-radius:8px;overflow:hidden;filter:brightness(.88)}
-html body .care-index .garment-sample {border-radius:8px;filter:brightness(.86) !important}
 html body .outlet-rack {background:#293a49 !important;color:#edf2f7 !important}
 html body .outlet-rack :is(h2,p), html body .clothes-rail figcaption {color:#edf2f7 !important}
-html body #kemitraan .jp-partner {background:#202e39 !important}
-html body .payment-methods .payment-logo {background:#f0f3f7 !important;border-radius:4px;padding:3px 5px;box-sizing:content-box}
+html body .partner-studio, html body .customer-orders .adjust {background:#202e39 !important;color:#edf2f7 !important}
+html body .partner-studio :is(p,dd), html body .customer-orders .adjust small {color:#c9d4df !important}
+html body .payment-methods .payment-logo {filter:brightness(0) invert(.92)}

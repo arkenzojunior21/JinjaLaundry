@@ -48,14 +48,17 @@ export function Loyalty({shops,repeat}:{shops:Shop[];repeat:(shop:Shop,order:Ord
  });
  const [busy,setBusy]=useState(false),[message,setMessage]=useState(''),[error,setError]=useState('');
  const [refresh,setRefresh]=useState(0);
+ const [loadFailed,setLoadFailed]=useState(false);
+ const [retrying,setRetrying]=useState(false);
  useEffect(()=>{
    let active=true;
    const reload=()=>setRefresh(n=>n+1);
    window.addEventListener('jinja-order-updated',reload);
    window.addEventListener('jinja-plan-created',reload);
    window.addEventListener('focus',reload);
-   api<Program>('/api/loyalty').then(result=>{if(active){setProgram(result);setError('')}})
-     .catch(e=>{if(active)setError(errorText(e))});
+   api<Program>('/api/loyalty').then(result=>{if(active){setProgram(result);setLoadFailed(false)}})
+     .catch(()=>{if(active)setLoadFailed(true)})
+     .finally(()=>{if(active)setRetrying(false)});
    return ()=>{
      active=false;
      window.removeEventListener('jinja-order-updated',reload);
@@ -70,7 +73,8 @@ export function Loyalty({shops,repeat}:{shops:Shop[];repeat:(shop:Shop,order:Ord
      setMessage(feedback);
    }catch(e){setError(errorText(e))}finally{setBusy(false)}
  }
- if(!program)return error?<p role="alert">{error} <button onClick={()=>setRefresh(n=>n+1)}>Muat ulang poin</button></p>:null;
+ const retry=loadFailed&&<p role="status">Poin dan pengingat belum dapat diperbarui. <button disabled={retrying} onClick={()=>{setRetrying(true);setRefresh(n=>n+1)}}>{retrying?'Memuat…':'Coba lagi'}</button></p>;
+ if(!program)return loadFailed?<details className="loyalty-options"><summary>Poin dan pengingat laundry</summary>{retry}</details>:null;
  const link=location.origin+location.pathname+'?ref='+program.code+'#pesanan';
  const date=program.nextDate&&formatDate(program.nextDate);
  const plan=program.plan;
@@ -100,9 +104,10 @@ export function Loyalty({shops,repeat}:{shops:Shop[];repeat:(shop:Shop,order:Ord
    <button disabled={busy} onClick={()=>void manage('plan-cancel')}>Batalkan rencana</button>
  </section>}
  {error&&<p role="alert">{error}</p>}
- <details className="panel" style={{marginBottom:16}} open={program.due||(!program.linked&&!!new URLSearchParams(location.search).get('ref'))}>
+ <details className="loyalty-options" open={program.due||(!program.linked&&!!new URLSearchParams(location.search).get('ref'))}>
    <summary style={{cursor:'pointer'}}><strong>{program.points} poin demo</strong> · Ajak teman dan atur pengingat
      {program.due&&<strong> · Saatnya mencuci</strong>}</summary>
+   {retry}
    <p>{program.completed} pesanan selesai × 10 poin. Poin demo tidak dapat diuangkan atau dipakai untuk membayar.</p>
    <form className="order-filters" onSubmit={event=>{
      event.preventDefault();

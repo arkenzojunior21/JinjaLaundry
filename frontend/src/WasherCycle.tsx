@@ -1,5 +1,3 @@
-// Positions are in the original 750 × 250 photograph. Blend only the gaps
-// between machines so that the doors and shadows retain their original edges.
 // Posisi dan ukuran noda mengacu pada foto asli. Ubah sedikit demi sedikit sambil memeriksa tepi kain.
 const stains = [
   [125,122,19,10], [150,105,13,8], [164,125,18,12], [202,117,22,9],
@@ -12,17 +10,22 @@ export function WasherCycle() {
     aria-label="Dari kiri ke kanan, pakaian bernoda, cucian berputar di mesin, lalu pakaian bersih berkilau di dalam mesin.">
     <defs>
       <image id="washer-photo" href="/images/wash-cycle.webp" width="750" height="250"/>
-      <linearGradient id="washer-edge">
-        <stop stopColor="black"/><stop offset="1" stopColor="white"/>
-      </linearGradient>
-      <mask id="washer-middle" maskUnits="userSpaceOnUse" x="515" y="0" width="235" height="250">
-        <rect x="515" width="12" height="250" fill="url(#washer-edge)"/>
-        <rect x="527" width="223" height="250" fill="white"/>
-      </mask>
-      <mask id="washer-right" maskUnits="userSpaceOnUse" x="269" y="0" width="254" height="250">
-        <rect x="269" width="9" height="250" fill="url(#washer-edge)"/>
-        <rect x="278" width="245" height="250" fill="white"/>
-      </mask>
+      {/* Kontur foto 1500 × 500 diperkecil ke koordinat animasi. Setiap pintu ikut bergeser bersama mesinnya. */}
+      <clipPath id="washer-left">
+        <path transform="scale(.5)" d="M94 35 L118 34 Q149 36 171 120
+          C208 68 265 39 329 39 C439 39 527 130 527 242
+          C527 353 440 446 329 446 C263 446 208 414 173 364
+          Q151 436 118 437 L97 437 C54 436 16 350 16 235 C16 122 54 37 94 35Z"/>
+      </clipPath>
+      <clipPath id="washer-middle">
+        <ellipse cx="632.3" cy="122" rx="101.2" ry="103.4"/>
+      </clipPath>
+      <clipPath id="washer-right">
+        <path transform="scale(.5)" d="M672 66 Q679 60 704 62
+          C730 47 761 39 794 39 C904 39 992 130 992 241
+          C992 354 903 446 794 446 Q749 446 705 425
+          L679 425 Q652 425 631 356 C587 287 584 198 632 128 Q650 78 672 66Z"/>
+      </clipPath>
       <clipPath id="washer-load"><path d="M103 112 Q107 97 129 92 Q150 78 178 88 Q208 87 231 109 Q238 143 220 166 Q197 195 163 192 Q119 190 103 155 Z"/></clipPath>
       {/* Only replace the laundry behind the open door, leaving the rim in front. */}
       <clipPath id="washer-clean"><path d="M377 90 Q394 83 410 90 Q443 90 465 108 C476 157 429 209 370 189 Q378 146 377 90 Z"/></clipPath>
@@ -54,7 +57,7 @@ export function WasherCycle() {
         <path fill="white" d="M0 -12 Q1 -1 9 0 Q1 1 0 12 Q-1 1 -9 0 Q-1 -1 0 -12"/>
       </g>
     </defs>
-    <use href="#washer-photo"/>
+    <use href="#washer-photo" clipPath="url(#washer-left)"/>
     <g clipPath="url(#washer-load)">
       <g className="washer-settle">
         <use href="#washer-photo" style={{filter:'saturate(.54) brightness(.76)'}}/>
@@ -64,11 +67,11 @@ export function WasherCycle() {
       </g>
     </g>
     <g transform="translate(-244 0)">
-      <use href="#washer-photo" mask="url(#washer-middle)"/>
+      <use href="#washer-photo" clipPath="url(#washer-middle)"/>
       <g clipPath="url(#washer-spin)"><use className="washer-rotate" href="#washer-photo"/></g>
     </g>
     <g transform="translate(227 0)">
-      <use href="#washer-photo" mask="url(#washer-right)"/>
+      <use href="#washer-photo" clipPath="url(#washer-right)"/>
       <ellipse cx="345" cy="134" rx="16" ry="45" fill="url(#warm-reflection)" style={{mixBlendMode:'color'}}/>
       <g clipPath="url(#washer-clean)">
         <use href="#washer-photo" transform="translate(396 139) rotate(-16) scale(-1.26 1.22) translate(-166 -138)"/>

@@ -86,7 +86,7 @@ export function CustomerOrders({user,login,orderId,repeat,shops}:{repeat:(shop:S
  const numbers=Array.from({length:Math.min(pages,5)},(_,i)=>Math.max(1,Math.min(pageNumber-2,pages-4))+i);
  return <section className="orders customer-orders"><div className="sectionhead"><h1>{orderId?'Status pesanan':'Pesanan saya'}</h1>{user&&<button onClick={refresh}><RefreshCw size={16} aria-hidden="true"/>Perbarui</button>}</div>{orderId&&<p><a href="#pesanan">← Semua pesanan</a></p>}
  {user&&!orderId&&<>
-   <Loyalty key={user.id} shops={shops} repeat={repeat}/>
+
    <div role="group" aria-label="Kelompok pesanan" className="order-groups">
      {[['','Semua'],['active','Aktif'],['closed','Riwayat']].map(([group,label])=>
        <button key={group} aria-pressed={filters.group===group} onClick={()=>change({group,status:''})}>{label}</button>)}
@@ -120,6 +120,21 @@ export function CustomerOrders({user,login,orderId,repeat,shops}:{repeat:(shop:S
  {err&&<p role="alert">{err}</p>}{!user?<div className="panel"><p>Masuk untuk melihat pesanan Anda.</p><button className="primary" onClick={login}>Masuk</button></div>:loading?<p role="status">Memuat pesanan…</p>:err&&!orders.length?null:!orders.length&&filtered?<p role="status">Tidak ada pesanan yang cocok. Ubah atau reset filter.</p>:orders.length===0?<div className="empty"><ShoppingBag/><h3>Belum ada pesanan</h3><a href="#toko-jinja">Jelajahi toko laundry</a></div>:orders.map(o=>{
    const shop=shops.find(s=>s.id===o.shopId);
    const tone=['Ditolak','Dibatalkan'].includes(o.status)?'cancelled':o.status==='Selesai'?'done':'active';
+   const weighed=o.weightStatus&&o.weightStatus!=='none';
+   const pending=o.weightStatus==='pending';
+   const more=Boolean(o.delivery||o.reason||o.review||o.status==='Selesai'||(weighed&&!pending)||o.items.length>2);
+   function services(items:Order['items']){
+     return items.map(i=>{
+       const quantity=o.weightStatus==='approved'?(o.actualQuantities?.[i.serviceId]??i.quantity):i.quantity;
+       return <div key={i.serviceId}><span>{i.name} · {quantity.toLocaleString('id-ID')} {i.unit}</span><span>{rupiah(i.price)}/{i.unit}</span></div>;
+     });
+   }
+   const adjustment=weighed&&<div className="adjust">
+     <strong>Hasil penimbangan</strong>
+     {o.items.filter(i=>i.unit==='kg').map(i=><p key={i.serviceId}>{i.name} · {o.actualQuantities[i.serviceId]} kg × {rupiah(i.price)}</p>)}
+     <p>Estimasi {rupiah(o.estimatedTotal)} · Total aktual {rupiah(o.proposedTotal)} · Selisih {rupiah(o.proposedTotal-o.estimatedTotal)}</p>
+     {pending?<><button className="primary" disabled={busy} onClick={()=>decision(o.id,'approve',undefined,o.proposedTotal)}>Setujui total</button> <button disabled={busy} onClick={()=>decision(o.id,'decline',undefined,o.proposedTotal)}>Tolak perubahan</button></>:<small>{o.weightStatus==='declined'?'Perubahan ditolak':'Berat dikonfirmasi'}</small>}
+   </div>;
    return <article className="panel order" key={o.id}>
      <header className="ordered-head">
        <strong className="ordered-status pill" data-tone={tone}>{o.status}</strong>
@@ -129,10 +144,8 @@ export function CustomerOrders({user,login,orderId,repeat,shops}:{repeat:(shop:S
        <OrderShop shop={shop} name={o.shopName}/>
        <div className="ordered-services">
          <strong>{o.delivery?'Antar-jemput oleh toko':'Antar sendiri ke toko'}</strong>
-         {o.items.map(i=>{
-           const quantity=o.weightStatus==='approved'?(o.actualQuantities?.[i.serviceId]??i.quantity):i.quantity;
-           return <div key={i.serviceId}><span>{i.name} · {quantity.toLocaleString('id-ID')} {i.unit}</span><span>{rupiah(i.price)}/{i.unit}</span></div>;
-         })}
+         {services(o.items.slice(0,2))}
+         {o.items.length>2&&<small>+{o.items.length-2} layanan lainnya</small>}
        </div>
        <div className="ordered-actions">
          <span>Total pesanan</span><b>{rupiah(o.total)}</b>
@@ -142,16 +155,31 @@ export function CustomerOrders({user,login,orderId,repeat,shops}:{repeat:(shop:S
          }}>Pesan ulang</button>}
        </div>
      </div>
-     {o.dueAt&&['Diterima','Diproses'].includes(o.status)&&<p>Target selesai · {orderDate.format(new Date(o.dueAt))} WIB</p>}
-     {o.status==='Diproses'&&o.production?.length?<p>Tahap terbaru · {o.production.at(-1)?.step}</p>:null}
-     {o.status==='Sudah diserahkan'&&o.disputeUntil&&<p>Masa sanggah sampai {orderDate.format(new Date(o.disputeUntil))} WIB. Ajukan laporan di nota jika ada kendala.</p>}
-     {o.status==='Selesai'&&<PlanStarter orderId={o.id}/>}
-     {o.delivery&&<DeliveryInfo delivery={o.delivery}/>}
-     {o.reason&&<p>Alasan: {o.reason}</p>}{o.weightStatus!=='none'&&<div className="adjust"><strong>Hasil penimbangan</strong>{o.items.filter(i=>i.unit==='kg').map(i=><p key={i.serviceId}>{i.name}: {o.actualQuantities[i.serviceId]} kg × {rupiah(i.price)}</p>)}<p>Estimasi {rupiah(o.estimatedTotal)} · Total aktual {rupiah(o.proposedTotal)} · Selisih {rupiah(o.proposedTotal-o.estimatedTotal)}</p>{o.weightStatus==='pending'?<><button className="primary" disabled={busy} onClick={()=>decision(o.id,'approve',undefined,o.proposedTotal)}>Setujui total</button> <button disabled={busy} onClick={()=>decision(o.id,'decline',undefined,o.proposedTotal)}>Tolak perubahan</button></>:<small>{o.weightStatus==='declined'?'Perubahan ditolak':'Berat dikonfirmasi'}</small>}</div>}{o.status==='Sudah diserahkan'&&<div className="completion-confirm"><p>Toko mencatat cucian sudah diserahkan. Konfirmasi setelah Anda menerimanya.</p><button className="primary" disabled={busy} onClick={()=>{if(window.confirm('Apakah Anda sudah menerima cucian dan ingin menyelesaikan pesanan?'))void decision(o.id,'confirm-completion')}}>Konfirmasi pesanan selesai</button></div>}{(o.status==='Selesai'||o.review)&&<OrderReview id={o.id} review={o.review} onSaved={refresh}/>}</article>})}
+     {(o.dueAt&&['Diterima','Diproses'].includes(o.status)||o.status==='Diproses'&&!!o.production?.length)&&<div className="ordered-progress">
+       {o.dueAt&&<span>Target selesai · {orderDate.format(new Date(o.dueAt))} WIB</span>}
+       {o.status==='Diproses'&&!!o.production?.length&&<span>Tahap terbaru · {o.production.at(-1)?.step}</span>}
+     </div>}
+     {pending&&adjustment}
+     {o.status==='Sudah diserahkan'&&<div className="completion-confirm">
+       <p>Toko mencatat cucian sudah diserahkan. Konfirmasi setelah Anda menerimanya.</p>
+       {o.disputeUntil&&<p>Masa sanggah sampai {orderDate.format(new Date(o.disputeUntil))} WIB. Ajukan laporan di nota jika ada kendala.</p>}
+       <button className="primary" disabled={busy} onClick={()=>{if(window.confirm('Apakah Anda sudah menerima cucian dan ingin menyelesaikan pesanan?'))void decision(o.id,'confirm-completion')}}>Konfirmasi pesanan selesai</button>
+     </div>}
+     {more&&<details className="ordered-extra" open={!!orderId}>
+       <summary>Rincian pesanan{o.status==='Selesai'?' dan ulasan':o.delivery?' dan pengantaran':o.reason?' dan alasan':''}</summary>
+       {o.items.length>2&&<div className="ordered-services">{services(o.items.slice(2))}</div>}
+       {o.delivery&&<DeliveryInfo delivery={o.delivery}/>}
+       {o.reason&&<p>Alasan · {o.reason}</p>}
+       {!pending&&adjustment}
+       {(o.status==='Selesai'||o.review)&&<OrderReview id={o.id} review={o.review} onSaved={refresh}/>}
+       {o.status==='Selesai'&&<PlanStarter orderId={o.id}/>}
+     </details>}
+   </article>})}
  {user&&!orderId&&!loading&&orders.length>0&&pages>1&&<nav className="directory-pages" aria-label="Halaman pesanan">
    <button aria-label="Sebelumnya" disabled={pageNumber===1} onClick={()=>change({customerPage:String(pageNumber-1)},true)}><ChevronLeft aria-hidden="true"/><span>Sebelumnya</span></button>
    {numbers.map(n=><button key={n} aria-current={pageNumber===n?'page':undefined} aria-label={'Halaman '+n} onClick={()=>change({customerPage:String(n)},true)}>{n}</button>)}
    <button aria-label="Selanjutnya" disabled={pageNumber===pages} onClick={()=>change({customerPage:String(pageNumber+1)},true)}><span>Selanjutnya</span><ChevronRight aria-hidden="true"/></button>
  </nav>}
+ {user&&!orderId&&<Loyalty key={user.id} shops={shops} repeat={repeat}/>}
  </section>
 }

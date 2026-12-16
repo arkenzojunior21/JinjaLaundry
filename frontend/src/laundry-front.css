@@ -24,7 +24,7 @@ html body .discovery > .laundry-front {width:100%;max-width:none;margin:0;color:
 html body .laundry-front :is(h1,h2) {font-family:inherit;font-weight:800;letter-spacing:-.055em;line-height:.99;color:inherit}
 /* Bagian hero. Ubah padding untuk mengatur jarak foto mesin dengan navbar. */
 .cycle-cover {text-align:center;background:#f6f7f9;padding:clamp(20px,3vw,55px) 16px clamp(20px,3vw,42px)}
-.washer-cycle {width:min(1030px,95%);height:auto;display:block;margin:0 auto;mix-blend-mode:multiply;mask-image:linear-gradient(to right,transparent,#000 7%,#000 93%,transparent),linear-gradient(to bottom,transparent,#000 12%,#000 88%,transparent);mask-composite:intersect}
+.washer-cycle {width:min(1030px,95%);height:auto;display:block;margin:0 auto;filter:drop-shadow(0 6px 5px rgb(12 24 43 / 20%))}
 html body .cycle-cover h1 {font-size:clamp(2.55rem,5vw,5.2rem);margin:12px 0}
 .cycle-cover p {margin:0 0 20px;color:#505862}
 .laundry-front .cycle-action {display:inline-flex;align-items:center;gap:16px;background:var(--jinja-navy);color:white;padding:12px 21px;border-radius:3px;font-weight:700;text-decoration:none}
