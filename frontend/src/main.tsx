@@ -112,30 +112,30 @@ function App(){
    if(ready)try{sessionStorage.setItem('jinja-reservasi',JSON.stringify({owner:user?.id??null,main:reservation,store:draft,returnRoute:returnRoute.current}))}catch{/* Form tetap berfungsi tanpa penyimpanan. */}
  },[ready,user?.id,reservation,draft,route]);
  const explore=!route||[...publicLinks,...extraLinks,['cerita-jinja'],['toko-jinja'],['putar']].some(([path])=>path===route);
- const pageKey=explore?'beranda':route;
- const lastPage=useRef<string|null>(null);
+ const lastDestination=useRef<{route:string;explore:boolean}|null>(null);
  useLayoutEffect(()=>{if(!ready)return;
    // Dahulukan posisi terakhir saat muat ulang sebelum mencoba menggulir ke bagian yang ditunjuk hash.
    const saved=reloadPosition.current;
    reloadPosition.current=undefined;
    if(redirect)return;
-   const samePage=lastPage.current===pageKey;
-   const navigating=lastPage.current!==null&&!samePage;
-   lastPage.current=pageKey;
+   const previous=lastDestination.current;
+   const navigating=previous!==null&&previous.route!==route;
+   const withinHome=explore&&previous?.explore;
+   lastDestination.current={route,explore};
    if(saved)return restorePosition(saved);
    const section=explore && route ? document.getElementById(route) : null;
-   const behavior=explore&&!navigating&&!motionPaused()?'auto':'instant';
+   const behavior=withinHome&&!motionPaused()?'auto':'instant';
    if(section)section.scrollIntoView({block:'start',behavior});
    else window.scrollTo({top:0,behavior});
    if(!navigating||motionPaused())return;
    const animation=document.querySelector('#root > main')?.animate?.([
-     {opacity:0.65,translate:'0 8px'},
+     {opacity:0.28,translate:'clamp(-80px, -7vw, -32px) 0'},
      {opacity:1,translate:'0 0'}
-   ],{duration:240,easing:'cubic-bezier(.2,.7,.2,1)'});
+   ],{duration:580,easing:'cubic-bezier(.22,.72,.24,1)'});
    if(!animation)return;
    const unsubscribe=observeMotion(()=>{if(motionPaused())animation.cancel()});
    return ()=>{unsubscribe();animation.cancel()};
- },[ready,explore,pageKey,route,redirect]);
+ },[ready,explore,route,redirect]);
  useExploreReveal(explore,ready);
  // Pelanggan dan staf memakai navbar yang sama, tetapi pintasan ke ruang kerjanya berbeda.
  if(user?.role==='courier')return <Suspense fallback={<p>Memuat tugas…</p>}><CourierDesk name={user.name}/></Suspense>;
