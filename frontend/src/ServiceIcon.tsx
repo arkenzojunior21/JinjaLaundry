@@ -9,9 +9,9 @@ export function serviceUnit(service:NamedService) {
 }
 
 // Gunakan foto produk yang sama dengan galeri untuk barang satuan.
-const samples:Record<string,string> = {sepatu:'100% 0%',tas:'0% 100%','handuk besar':'50% 100%'};
+const samples:Record<string,string> = {sepatu:'100% 0%',tas:'0% 100%'};
 const illustrations:Record<string,string> = {
-  'cuci lipat':'fold','cuci setrika':'iron','setrika saja':'iron',selimut:'quilt',
+  'cuci lipat':'fold','cuci setrika':'iron','setrika saja':'press-only',selimut:'quilt',
   jas:'suit',kebaya:'kebaya','gaun pesta':'dress','bed cover':'bed'
 };
 export function ServiceIcon({service}:{service:NamedService}) {
@@ -21,5 +21,5 @@ export function ServiceIcon({service}:{service:NamedService}) {
   const Icon=service.unit==='kg'?Shirt:Layers;
   if (samples[name]) return <span className="service-art service-sample" aria-hidden="true" style={{backgroundPosition:samples[name]}}/>;
   return <span className="service-art" aria-hidden="true">{image?
-    <img src={'/images/service-'+image+(['suit','kebaya','dress','bed'].includes(image)?'.svg':'.webp')} alt="" loading="lazy"/>:<Icon/>}</span>;
+    <img src={'/images/service-'+image+'.webp'} alt="" loading="lazy"/>:<Icon/>}</span>;
 }

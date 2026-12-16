@@ -35,7 +35,7 @@ export async function migrate(pool) {
     await client.query('SELECT pg_advisory_xact_lock(9821456)');
     await client.query('CREATE TABLE IF NOT EXISTS schema_migrations(version integer PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())');
     const {rows}=await client.query('SELECT max(version) AS version FROM schema_migrations');
-    if(rows[0].version>8)throw new Error('Skema lebih baru daripada aplikasi. Gunakan versi aplikasi yang sesuai.');
+    if(rows[0].version>9)throw new Error('Skema lebih baru daripada aplikasi. Gunakan versi aplikasi yang sesuai.');
     if(!rows[0].version){
       await client.query(sql);
       await client.query('INSERT INTO schema_migrations(version) VALUES(1)');
@@ -88,6 +88,17 @@ export async function migrate(pool) {
         await client.query('UPDATE shops SET doc=$1 WHERE id=$2',[doc,id]);
       }
       await client.query('INSERT INTO schema_migrations(version) VALUES(8)');
+    }
+    if ((rows[0].version ?? 0) < 9) {
+      // Hapus pilihan handuk dari katalog toko. Nota memakai salinan item pada pesanan.
+      const shops = await client.query('SELECT id,doc FROM shops FOR UPDATE');
+      for (const {id,doc} of shops.rows) {
+        const services = (doc.services || []).filter(item => !['handuk','handuk besar'].includes(item.name.trim().toLowerCase()));
+        if (services.length !== doc.services?.length) {
+          await client.query('UPDATE shops SET doc=$1 WHERE id=$2',[{...doc,services},id]);
+        }
+      }
+      await client.query('INSERT INTO schema_migrations(version) VALUES(9)');
     }
   });
 }
