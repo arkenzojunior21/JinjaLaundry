@@ -67,6 +67,8 @@ function ensureRole(user, role) {
 
 function shopView(shop,user,gateway) {
   const result={...currentShop(shop),automaticQris:gateway.enabled};
+  const reviewsCatalog = user?.role === 'admin' && (!user.scopes || user.scopes.includes('partners'));
+  if (!reviewsCatalog && !(user?.role === 'partner' && user.shopId === shop.id)) delete result.catalogCorrections;
   if ((user?.role!=='admin' || (user.scopes&&!user.scopes.includes('finance'))) && user?.shopId!==shop.id) {
     if (result.accounts) result.accounts=result.accounts.map(({bank})=>({bank}));
     if (result.qris) result.qris=true;
@@ -444,10 +446,25 @@ async function route(client, req, reply, segments, body, demo, gateway) {
           fail(409,'Lengkapi layanan dan tujuan pembayaran sebelum menyetujui toko.');
         return saveShop({ ...shop, pendingReview:shop.pendingReview && !body.active, active: body.active });
       }
-      const adminCatalog = user?.role === 'admin' && resource === 'services' && ['POST','PUT'].includes(method);
-      if (!adminCatalog) {
-        ensureRole(user, 'partner');
-        if (user.shopId !== id) fail(403, 'Anda hanya dapat mengelola toko sendiri.');
+      if (resource === 'catalog-corrections' && segments.length === 3 && method === 'POST') {
+        ensureRole(user, 'admin');
+        const note = cleanText(body.note, 'catatan koreksi', 500);
+        const correction = {id:randomUUID(), note, createdBy:user.id, createdAt:new Date().toISOString()};
+        (shop.catalogCorrections ??= []).unshift(correction);
+        await saveShop(shop);
+        return correction;
+      }
+      ensureRole(user, 'partner');
+      if (user.shopId !== id) fail(403, 'Anda hanya dapat mengelola toko sendiri.');
+      if (resource === 'catalog-corrections' && segments.length === 4 && method === 'PATCH') {
+        const correction = shop.catalogCorrections?.find(entry => entry.id === resourceId);
+        if (!correction) fail(404, 'Permintaan koreksi tidak ditemukan.');
+        if (correction.response) fail(409, 'Permintaan ini sudah ditanggapi.');
+        correction.response = cleanText(body.response, 'tanggapan mitra', 500);
+        correction.respondedBy = user.id;
+        correction.respondedAt = new Date().toISOString();
+        await saveShop(shop);
+        return correction;
       }
       if (segments.length === 2 && method === 'PATCH') {
         if (body.account!==undefined || body.qris!==undefined) {
@@ -499,14 +516,12 @@ async function route(client, req, reply, segments, body, demo, gateway) {
       // POST menambah layanan. PUT di bawah menargetkan id layanan yang sudah ada.
       if (resource === 'services' && segments.length === 3 && method === 'POST') {
         shop.services.push(checkedService(body, randomUUID()));
-        if (adminCatalog) await recordActivity(id, 'Layanan ditambahkan oleh super admin');
         return saveShop(shop);
       }
       if (resource === 'services' && segments.length === 4 && method === 'PUT') {
         const i = shop.services.findIndex(s => s.id === resourceId);
         if (i < 0) fail(404, 'Layanan tidak ditemukan.');
         shop.services[i] = checkedService(body, resourceId);
-        if (adminCatalog) await recordActivity(id, 'Layanan diperbarui oleh super admin');
         return saveShop(shop);
       }
     }

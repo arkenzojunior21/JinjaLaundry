@@ -55,9 +55,23 @@ test('isolasi toko, foto, transaksi pesanan, penimbangan dan penyimpanan setelah
   const catalogPath = '/shops/1/services';
   await request('POST',catalogPath,customer,item,403);
   await request('PUT',catalogPath+'/'+item.id,partner2,item,403);
-  const managed = await request('POST',catalogPath,admin,{...item,name:'Setrika linen'});
+  await request('POST',catalogPath,admin,item,403);
+  await request('PUT',catalogPath+'/'+item.id,admin,item,403);
+  const corrections = '/shops/1/catalog-corrections';
+  const {id:correctionId} = await request('POST',corrections,admin,{note:'Periksa tarif setrika.'});
+  const ownCatalog = await request('GET','/shops/1',partner1);
+  assert.equal(ownCatalog.catalogCorrections[0].id,correctionId);
+  assert.deepEqual(ownCatalog.services,store.services);
+  for (const actor of [partner2,customer]) {
+    assert.equal((await request('GET','/shops/1',actor)).catalogCorrections,undefined);
+    await request('PATCH',corrections+'/'+correctionId,actor,{response:'Benar'},403);
+  }
+  await request('PATCH',corrections+'/'+correctionId,partner1,{response:'Tarif sudah benar.'});
+  await request('PATCH',corrections+'/'+correctionId,partner1,{response:'Ulang'},409);
+  assert.equal((await request('GET','/shops/1',admin)).catalogCorrections[0].response,'Tarif sudah benar.');
+  const managed = await request('POST',catalogPath,partner1,{...item,name:'Setrika linen'});
   const added = managed.services.find(service=>service.name==='Setrika linen');
-  const changed = await request('PUT',catalogPath+'/'+added.id,admin,{...added,price:12500});
+  const changed = await request('PUT',catalogPath+'/'+added.id,partner1,{...added,price:12500});
   assert.equal(changed.services.find(service=>service.id===added.id).price,12500);
   await request('PATCH','/shops/1',admin,{qris:'https://example.com/qr.png'},403);
   const cart = { shopId: store.id, requestId: 'uji-pesanan', items: [{serviceId:item.id, quantity:2.5}] };

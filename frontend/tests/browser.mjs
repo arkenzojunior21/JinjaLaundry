@@ -186,7 +186,11 @@ try{
  await disableShop.waitFor();
  await page.getByLabel('Menu admin',{exact:true}).selectOption('Katalog mitra');
  await page.getByLabel('Pilih toko').selectOption('2');
- await page.getByRole('button',{name:'Tambah layanan'}).waitFor();
+ await page.getByRole('button',{name:'Kirim permintaan koreksi'}).waitFor();
+ assert.equal(await page.getByRole('button',{name:'Tambah layanan'}).count(),0);
+ await page.getByLabel('Catatan koreksi katalog').fill('Periksa tarif layanan reguler.');
+ await page.getByRole('button',{name:'Kirim permintaan koreksi'}).click();
+ await page.getByText('Periksa tarif layanan reguler.',{exact:true}).waitFor();
  await page.getByLabel('Menu admin',{exact:true}).selectOption('Log aktivitas');
  await page.getByRole('heading',{name:'Log aktivitas'}).waitFor();
  await logout(page);

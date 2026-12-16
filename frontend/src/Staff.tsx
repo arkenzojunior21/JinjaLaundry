@@ -20,7 +20,7 @@ type WorkspaceProps={user:User;showShop:boolean;onChange?:()=>void};
 type Service = { id: string; name: string; unit: "kg" | "pcs"; price: number; eta: string; available: boolean };
 type Shop = { pendingReview?:boolean; delivery?:DeliveryOption; automaticQris?:boolean; qris?:string; accounts?:Destination[];
   id: string; name: string; area: string; address: string; hours: string; photo: string;
-  active: boolean; services: Service[];
+  active: boolean; services: Service[]; catalogCorrections?: {id:string; note:string; response?:string}[];
 };
 type Line = { serviceId: string; name: string; unit: "kg" | "pcs"; price: number; quantity: number };
 type Order = {
@@ -245,17 +245,42 @@ function ServiceForm({ shopId, service, save, busy, close }: { shopId: string; s
 }
 
 // Katalog menyusun daftar layanan milik satu toko beserta kontrol pengelolaannya.
-function Catalog({ shop, busy, save }: { shop: Shop; busy: boolean; save: Mutation }) {
+function Catalog({ shop, busy, save, admin = false }: { admin?: boolean; shop: Shop; busy: boolean; save: Mutation }) {
   const [editor, setEditor] = useState<string | null>(null);
+  async function send(event: FormEvent<HTMLFormElement>, correctionId?: string) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const text = String(new FormData(form).get("message") ?? "").trim();
+    if (!text) return;
+    const path = "/shops/" + shop.id + "/catalog-corrections";
+    const ok = correctionId
+      ? await save(path + "/" + correctionId, "PATCH", {response:text}, "Tanggapan terkirim ke admin.")
+      : await save(path, "POST", {note:text}, "Permintaan koreksi terkirim ke mitra.");
+    if (ok) form.reset();
+  }
   return <div className="staff-column"><div className="staff-heading"><h2>Layanan dan harga</h2>
-    <button className="staff-secondary" onClick={() => setEditor("new")} disabled={busy}>Tambah layanan</button></div>
-    {editor && <ServiceForm key={editor} shopId={shop.id} service={shop.services.find(s => s.id === editor)} close={() => setEditor(null)} save={save} busy={busy}/>}
+    {!admin && <button className="staff-secondary" onClick={() => setEditor("new")} disabled={busy}>Tambah layanan</button>}</div>
+    {!admin && editor && <ServiceForm key={editor} shopId={shop.id} service={shop.services.find(s => s.id === editor)} close={() => setEditor(null)} save={save} busy={busy}/>}
     {shop.services.map(service => <article key={service.id} className="staff-row staff-card">
       <div className="staff-column"><div className="staff-actions"><h3>{service.name}</h3><Badge value={service.available ? "Tersedia" : "Nonaktif"}/></div>
         <p>{rupiah(service.price)}/{unitLabel(service.unit)} · {service.eta}</p></div>
-      <button className="staff-secondary" disabled={busy} onClick={() => setEditor(service.id)} aria-label={"Ubah layanan " + service.name}>Ubah</button>
+      {!admin && <button className="staff-secondary" disabled={busy} onClick={() => setEditor(service.id)} aria-label={"Ubah layanan " + service.name}>Ubah</button>}
     </article>)}
-    {!shop.services.length && !editor && <Empty title="Belum ada layanan">Tambahkan layanan pertama untuk toko Anda.</Empty>}
+    {!shop.services.length && !editor && <Empty title="Belum ada layanan">{admin ? "Toko ini belum memiliki layanan." : "Tambahkan layanan pertama untuk toko Anda."}</Empty>}
+    {admin && <form className="staff-form staff-card" onSubmit={event=>send(event)}>
+      <Field label="Catatan koreksi katalog"><textarea name="message" required maxLength={500} placeholder="Sebutkan layanan dan bagian yang perlu diperiksa."/></Field>
+      <button className="staff-primary" disabled={busy}>Kirim permintaan koreksi</button>
+    </form>}
+    {!!shop.catalogCorrections?.length && <section className="staff-column"><h3>Permintaan koreksi katalog</h3>
+      {shop.catalogCorrections.map(entry=><article className="staff-card" key={entry.id}>
+        <strong>{entry.response ? "Sudah ditanggapi" : "Menunggu tanggapan mitra"}</strong>
+        <p>{entry.note}</p>
+        {entry.response && <p>Tanggapan mitra: {entry.response}</p>}
+        {!admin && !entry.response && <form className="staff-form" onSubmit={event=>send(event,entry.id)}>
+          <Field label="Tanggapan mitra"><textarea name="message" required maxLength={500}/></Field>
+          <button className="staff-secondary" disabled={busy}>Kirim tanggapan</button>
+        </form>}
+      </article>)}</section>}
   </div>;
 }
 
@@ -687,7 +712,7 @@ function Workspace({ user, showShop, onChange }: WorkspaceProps) {
       </section>}
       {data && tab === "Pesanan" && <OrderList query={search} setQuery={searchOrders} filter={orderFilter} setFilter={value=>{setCursor("");setOrderFilter(value)}} orders={admin?data.orders:data.orders.filter(o=>!closedStatuses.includes(o.status))} admin={admin} busy={busy} save={guardedSave}/>}
       {admin && data && tab === "Mitra laundry" && <Partners shops={data.shops} busy={busy} save={guardedSave}/>}
-      {admin && data && tab === "Katalog mitra" && <section className="staff-column"><h2>Katalog mitra</h2><Field label="Pilih toko"><select value={managedShop?.id || ""} onChange={e=>setCatalogShop(e.target.value)}>{data.shops.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></Field>{managedShop && <Catalog key={managedShop.id} shop={managedShop} busy={busy} save={guardedSave}/>}</section>}
+      {admin && data && tab === "Katalog mitra" && <section className="staff-column"><h2>Katalog mitra</h2><Field label="Pilih toko"><select value={managedShop?.id || ""} onChange={e=>setCatalogShop(e.target.value)}>{data.shops.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></Field>{managedShop && <Catalog admin key={managedShop.id} shop={managedShop} busy={busy} save={guardedSave}/>}</section>}
       {shop && tab === "Toko saya" && <><ShopProfile key={shop.id} shop={shop} busy={busy} save={guardedSave}/><ShopAccountSettings user={user}/></>}
       {shop && tab === "Layanan dan harga" && <Catalog shop={shop} busy={busy} save={guardedSave}/>}
     </div></div>
