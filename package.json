@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "mailpit": "powershell -NoProfile -ExecutionPolicy Bypass -File backend/start-mailpit.ps1",
-    "present": "node --env-file-if-exists=.env backend/presentation.mjs",
+    "present": "npm run dev",
     "dev": "node --env-file-if-exists=.env dev.mjs",
     "dev:frontend": "node --env-file-if-exists=.env node_modules/vite/bin/vite.js --config frontend/vite.config.mjs",
     "start:backend": "node --env-file-if-exists=.env backend/index.ts",

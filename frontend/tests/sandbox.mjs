@@ -36,17 +36,3 @@ export async function sandboxOnPhone(context){
     }else await route.fulfill({contentType:'text/html',body:'<form method="post"><button>Konfirmasi di sandbox</button></form>'});
   });
 }
-
-// Mode presentasi manual menyelesaikan transaksi lokal setelah tombol bayar ditekan.
-export const presentationGateway={
-  ...gateway,
-  async sync(order,allowCreate,callbackUrl){
-    await gateway.sync(order,allowCreate,callbackUrl);
-    if(allowCreate && callbackUrl && order.payment.checkoutUrl){
-      const entry=transactions.get(order.payment.reference);
-      if(!entry||entry.callback!==callbackUrl)throw new Error('Tagihan lokal tidak ditemukan.');
-      entry.transaction_status='settlement';
-      await gateway.sync(order,false);
-    }
-  }
-};

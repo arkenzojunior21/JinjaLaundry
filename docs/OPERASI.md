@@ -1,6 +1,6 @@
 # JINJA Laundry · Alur dan persyaratan demo
 
-Versi ini menggunakan migrasi PostgreSQL 13. Struktur inti berasal dari `schema.sql`, dilanjutkan migrasi di `backend/postgres.mjs`. Seluruh operasi berbayar untuk presentasi memakai data sintetis. Gunakan [panduan demo](PRESENTASI.md).
+Versi ini menggunakan migrasi PostgreSQL 13. Struktur inti berasal dari `schema.sql`, dilanjutkan migrasi di `backend/postgres.mjs`. Presentasi memakai database utama dan pembayaran Midtrans Sandbox. Gunakan [panduan demo](PRESENTASI.md).
 
 ## Tujuan dan aturan penerimaan
 
@@ -23,7 +23,7 @@ flowchart LR
     D[Kurir] -->|Kunjungan dan bukti| K
     K --> O[(Pesanan dan peristiwa)]
     A <--> O
-    A <-->|Tagihan dan status| G[Midtrans Sandbox atau simulator lokal]
+    A <-->|Tagihan dan status| G[Midtrans Sandbox]
     O --> N[Notifikasi sesuai preferensi]
     N --> C
     N --> M
