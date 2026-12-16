@@ -150,7 +150,16 @@ try{
  const receiptUrl=page.url();
  await page.getByRole('link',{name:'Kembali ke pesanan saya'}).click();
  await page.getByRole('heading',{name:'Pesanan saya',exact:true}).waitFor();
- await page.locator('article.order').filter({hasText:orderId}).locator('.pill').filter({hasText:'Diterima'}).waitFor();
+ const customerCard=page.locator('article.order').filter({hasText:orderId});
+ await customerCard.getByText('Status pesanan saat ini',{exact:true}).waitFor();
+ await customerCard.locator('.pill').filter({hasText:'Diterima'}).waitFor();
+ await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{
+   writeText:async value=>{window.copiedOrderId=value}
+ }}));
+ await customerCard.getByRole('button',{name:'Salin ID pesanan '+orderId,exact:true}).click();
+ await customerCard.getByText('ID pesanan disalin.',{exact:true}).waitFor();
+ assert.equal(await page.evaluate(()=>window.copiedOrderId),orderId);
+ await page.evaluate(()=>{delete navigator.clipboard;delete window.copiedOrderId});
  const visitor=await browser.newPage({viewport:{width:390,height:844}});
  await visitor.goto(url);
  await visitor.getByRole('link',{name:'Lacak cucian',exact:true}).click();

@@ -2,6 +2,7 @@ import './order-groups.css';
 import './order-list.css';
 import {Loyalty,PlanStarter} from './Loyalty';
 import {OrderReview} from './Reviews';
+import {CustomerOrderHeader} from './CustomerOrderHeader';
 import {DeliveryInfo} from './DeliveryInfo';
 import {useEffect,useRef,useState} from 'react';
 import './customer-orders.css';
@@ -114,12 +115,11 @@ export function CustomerOrders({user,login,orderId,repeat,shops}:{repeat:(shop:S
      <button disabled={!filtered} onClick={()=>change(defaults)}>Reset filter</button>
    </div>
    <p className="order-count" ref={results} tabIndex={-1} aria-live="polite">
-     {!loading&&!err&&total>0&&`${(pageNumber-1)*size+1}–${Math.min(total,pageNumber*size)} dari ${total} pesanan · Terbaru dahulu`}
+     {!loading&&!err&&total>0&&`${(pageNumber-1)*size+1}–${Math.min(total,pageNumber*size)} dari ${total} pesanan · Terbaru dahulu · Status diperiksa otomatis setiap 15 detik`}
    </p>
  </>}
  {err&&<p role="alert">{err}</p>}{!user?<div className="panel"><p>Masuk untuk melihat pesanan Anda.</p><button className="primary" onClick={login}>Masuk</button></div>:loading?<p role="status">Memuat pesanan…</p>:err&&!orders.length?null:!orders.length&&filtered?<p role="status">Tidak ada pesanan yang cocok. Ubah atau reset filter.</p>:orders.length===0?<div className="empty"><ShoppingBag/><h3>Belum ada pesanan</h3><a href="#toko-jinja">Jelajahi toko laundry</a></div>:orders.map(o=>{
    const shop=shops.find(s=>s.id===o.shopId);
-   const tone=['Ditolak','Dibatalkan'].includes(o.status)?'cancelled':o.status==='Selesai'?'done':'active';
    const weighed=o.weightStatus&&o.weightStatus!=='none';
    const pending=o.weightStatus==='pending';
    const more=Boolean(o.delivery||o.reason||o.review||o.status==='Selesai'||(weighed&&!pending)||o.items.length>2);
@@ -136,10 +136,7 @@ export function CustomerOrders({user,login,orderId,repeat,shops}:{repeat:(shop:S
      {pending?<><button className="primary" disabled={busy} onClick={()=>decision(o.id,'approve',undefined,o.proposedTotal)}>Setujui total</button> <button disabled={busy} onClick={()=>decision(o.id,'decline',undefined,o.proposedTotal)}>Tolak perubahan</button></>:<small>{o.weightStatus==='declined'?'Perubahan ditolak':'Berat dikonfirmasi'}</small>}
    </div>;
    return <article className="panel order" key={o.id}>
-     <header className="ordered-head">
-       <strong className="ordered-status pill" data-tone={tone}>{o.status}</strong>
-       <div className="ordered-reference"><time dateTime={o.createdAt}>{orderDate.format(new Date(o.createdAt))} WIB</time><small>{o.id}</small></div>
-     </header>
+     <CustomerOrderHeader order={o}/>
      <div className="ordered-body">
        <OrderShop shop={shop} name={o.shopName}/>
        <div className="ordered-services">
