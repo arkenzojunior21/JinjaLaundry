@@ -1,5 +1,5 @@
 import catalog from '../../shared/catalog.json';
-import { Layers, WashingMachine, Shirt } from 'lucide-react';
+import { Layers, Shirt } from 'lucide-react';
 import type {Service} from './api';
 
 type NamedService = Pick<Service,'name'|'unit'>;
@@ -17,7 +17,8 @@ const illustrations:Record<string,string> = {
 export function ServiceIcon({service}:{service:NamedService}) {
   const name=service.name.trim().toLowerCase();
   const image=illustrations[name];
-  const Icon=name==='cuci saja'?WashingMachine:service.unit==='kg'?Shirt:Layers;
+  if (name==='cuci saja') return <span className="service-art service-wash" aria-hidden="true"/>;
+  const Icon=service.unit==='kg'?Shirt:Layers;
   if (samples[name]) return <span className="service-art service-sample" aria-hidden="true" style={{backgroundPosition:samples[name]}}/>;
   return <span className="service-art" aria-hidden="true">{image?
     <img src={'/images/service-'+image+(['suit','kebaya','dress','bed'].includes(image)?'.svg':'.webp')} alt="" loading="lazy"/>:<Icon/>}</span>;

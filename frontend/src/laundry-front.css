@@ -429,3 +429,13 @@ html body .jinja-about h2 { font-size: clamp(1.8rem, 3vw, 2.8rem); margin: 0 0 1
 }
 
 .service-art.service-sample {background-image:url('/images/garment-types.webp');background-size:300% 200%}
+
+/* Bingkai paling kanan pada foto hero berisi mesin yang sedang mencuci. */
+.service-art.service-wash {
+  background-image:url('/images/wash-cycle.webp');
+  background-size:300% 100%;
+  background-position:right center;
+  background-repeat:no-repeat;
+  filter:grayscale(1);
+  overflow:hidden;
+}
