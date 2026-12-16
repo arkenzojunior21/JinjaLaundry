@@ -1,3 +1,4 @@
+import {completeCatalog} from './catalog.mjs';
 import {randomBytes,scryptSync} from 'node:crypto';
 import {transaction} from './postgres.mjs';
 // Names, addresses, coordinates and rates are illustrative demo fixtures.
@@ -27,11 +28,11 @@ export async function seedDemo(pool) {
     };
     for (const [i,[name, area, lat, lng, price]] of stores.entries()) {
       const id = String(i + 1);
-      const services = [
+      const services = completeCatalog([
         { id: id + '-lipat', name: 'Cuci lipat', unit: 'kg', price, eta: '2 hari', available: true },
         { id: id + '-setrika', name: 'Cuci setrika', unit: 'kg', price: price + 2500, eta: '3 hari', available: true },
         { id: id + '-selimut', name: 'Selimut', unit: 'pcs', price: 18000 + 500 * i, eta: '3 hari', available: true },
-      ];
+      ], true);
       const shop = { id, name, area, lat, lng, address: area + ', Surabaya',
         delivery:i===0?{area,fee:12000}:undefined, hours: '08.00–19.00', active: true, photo: `/images/shop-${id}.webp`, services };
       await db.query('INSERT INTO shops(id,doc) VALUES ($1,$2)', [id,shop]);

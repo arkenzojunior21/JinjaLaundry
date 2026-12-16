@@ -170,7 +170,7 @@ test('Migrasi skema 6 mempertahankan pesanan lama dan dapat diulang', async t =>
   t.after(async()=>{await pool.end();await db.close()});
   assert.match((await pool.query('SELECT current_schema() AS s')).rows[0].s,/^jinja_test_/);
   await pool.query('DROP TABLE commission_settings');
-  await pool.query('DELETE FROM schema_migrations WHERE version=7');
+  await pool.query('DELETE FROM schema_migrations WHERE version>=7');
   await pool.query(`INSERT INTO orders(id,shop_id,customer_id,request_id,doc)
     SELECT 'old',shops.id,accounts.id,'old', $1::jsonb FROM shops CROSS JOIN accounts
     WHERE accounts.role='customer' LIMIT 1`,

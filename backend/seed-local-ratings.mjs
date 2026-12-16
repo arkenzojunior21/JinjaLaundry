@@ -1,3 +1,4 @@
+import {completeCatalog} from './catalog.mjs';
 import {randomBytes} from 'node:crypto';
 import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import {passwordFields} from './auth.mjs';
@@ -51,8 +52,8 @@ try{await transaction(pool,async db=>{
   }
   for(const [login,owner,name,area,lat,lng,price,photo] of partners){
     const id='demo-toko-'+login;
-    const services=[{id:id+'-lipat',name:'Cuci lipat',price,unit:'kg',eta:'2 hari',available:true},
-      {id:id+'-setrika',name:'Cuci setrika',price:price+2500,unit:'kg',eta:'3 hari',available:true}];
+    const services=completeCatalog([{id:id+'-lipat',name:'Cuci lipat',price,unit:'kg',eta:'2 hari',available:true},
+      {id:id+'-setrika',name:'Cuci setrika',price:price+2500,unit:'kg',eta:'3 hari',available:true}], true);
     const shop={id,name,area,lat,lng,hours:'08.00–18.00',address:area+', Surabaya',photo:'/images/shop-'+photo+'.webp',active:true,services};
     await db.query('INSERT INTO shops(id,doc) VALUES($1,$2) ON CONFLICT(id) DO NOTHING',[id,shop]);
     await account(login,owner,'partner',id);

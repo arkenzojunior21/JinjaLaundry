@@ -427,3 +427,5 @@ html body .jinja-about h2 { font-size: clamp(1.8rem, 3vw, 2.8rem); margin: 0 0 1
   .jinja-about { grid-template-columns: minmax(0, 560px); gap: 24px; }
   .about-print { width: min(100%, 460px); box-sizing: border-box; margin-inline: 0; justify-self: center; }
 }
+
+.service-art.service-sample {background-image:url('/images/garment-types.webp');background-size:300% 200%}

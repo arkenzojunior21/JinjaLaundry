@@ -1,4 +1,5 @@
 import {updateCommission} from './commission.mjs';
+import {completeCatalog} from './catalog.mjs';
 import pg from 'pg';
 import {readFile} from 'node:fs/promises';
 
@@ -34,7 +35,7 @@ export async function migrate(pool) {
     await client.query('SELECT pg_advisory_xact_lock(9821456)');
     await client.query('CREATE TABLE IF NOT EXISTS schema_migrations(version integer PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())');
     const {rows}=await client.query('SELECT max(version) AS version FROM schema_migrations');
-    if(rows[0].version>7)throw new Error('Skema lebih baru daripada aplikasi. Gunakan versi aplikasi yang sesuai.');
+    if(rows[0].version>8)throw new Error('Skema lebih baru daripada aplikasi. Gunakan versi aplikasi yang sesuai.');
     if(!rows[0].version){
       await client.query(sql);
       await client.query('INSERT INTO schema_migrations(version) VALUES(1)');
@@ -78,6 +79,15 @@ export async function migrate(pool) {
         await client.query('UPDATE orders SET doc=$1 WHERE id=$2', [updateCommission(doc), id]);
       }
       await client.query('INSERT INTO schema_migrations(version) VALUES(7)');
+    }
+    if ((rows[0].version ?? 0) < 8) {
+      const shops = await client.query('SELECT id,doc FROM shops FOR UPDATE');
+      for (const {id,doc} of shops.rows) {
+        const demo = /^demo-toko-|^[1-8]$/.test(id);
+        doc.services = completeCatalog(doc.services || [], demo);
+        await client.query('UPDATE shops SET doc=$1 WHERE id=$2',[doc,id]);
+      }
+      await client.query('INSERT INTO schema_migrations(version) VALUES(8)');
     }
   });
 }

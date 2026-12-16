@@ -1,3 +1,5 @@
+import catalog from '../../shared/catalog.json';
+import {ServiceIcon, serviceUnit} from './ServiceIcon';
 import {CommissionSettings, FinanceTotals, type Finance} from './Commission';
 // Ruang kerja mitra dan admin. Mulai dari Workspace untuk navigasi lalu OrderCard untuk tombol tindakan per pesanan.
 import {confirmAction} from './confirmAction';
@@ -231,11 +233,19 @@ function ServiceForm({ shopId, service, save, busy, close }: { shopId: string; s
     if (await save(path, service ? "PUT" : "POST", { name, price, unit, eta, available }, "Layanan sudah disimpan.")) close();
   }
   return <form className="staff-form staff-card" onSubmit={submit}><h3>{service ? "Ubah layanan" : "Layanan baru"}</h3>
-    <Field label="Nama layanan"><input autoFocus required value={draft.name} onChange={event => setDraft({ ...draft, name: event.target.value })}/></Field>
+    <Field label="Nama layanan"><select autoFocus required value={draft.name} onChange={event => {
+      const item = catalog.find(option => option.name === event.target.value);
+      if (item) setDraft({ ...draft, name:item.name, unit:item.unit as Service["unit"] });
+    }}>
+      <option value="">Pilih layanan</option>
+      {service && !catalog.some(item => item.name === service.name) && <option>{service.name}</option>}
+      {["kg","pcs"].map(unit => <optgroup key={unit} label={unit==="kg"?"Kiloan":"Satuan"}>
+        {catalog.filter(item=>item.unit===unit).map(item=><option key={item.name}>{item.name}</option>)}
+      </optgroup>)}
+    </select></Field>
     <div className="staff-grid">
       <Field label="Tarif (Rp)"><input type="number" min="1" step="1" required value={draft.price || ""} onChange={event => setDraft({ ...draft, price: Number(event.target.value) })}/></Field>
-      <Field label="Satuan"><select value={draft.unit} onChange={event => setDraft({ ...draft, unit: event.target.value as Service["unit"] })}>
-        <option value="kg">Per kilogram</option><option value="pcs">Per buah</option></select></Field>
+      <Field label="Satuan"><input readOnly value={draft.name ? serviceUnit(draft) : ""}/></Field>
     </div>
     <Field label="Estimasi pengerjaan"><input required placeholder="Misalnya 2 hari" value={draft.eta} onChange={event => setDraft({ ...draft, eta: event.target.value })}/></Field>
     <label className="staff-check"><input type="checkbox" checked={draft.available} onChange={event => setDraft({ ...draft, available: event.target.checked })}/>Tersedia untuk dipesan</label>
@@ -262,8 +272,8 @@ function Catalog({ shop, busy, save, admin = false }: { admin?: boolean; shop: S
     {!admin && <button className="staff-secondary" onClick={() => setEditor("new")} disabled={busy}>Tambah layanan</button>}</div>
     {!admin && editor && <ServiceForm key={editor} shopId={shop.id} service={shop.services.find(s => s.id === editor)} close={() => setEditor(null)} save={save} busy={busy}/>}
     {shop.services.map(service => <article key={service.id} className="staff-row staff-card">
-      <div className="staff-column"><div className="staff-actions"><h3>{service.name}</h3><Badge value={service.available ? "Tersedia" : "Nonaktif"}/></div>
-        <p>{rupiah(service.price)}/{unitLabel(service.unit)} · {service.eta}</p></div>
+      <div className="staff-column"><div className="staff-actions"><ServiceIcon service={service}/><h3>{service.name}</h3><Badge value={service.available ? "Tersedia" : "Nonaktif"}/></div>
+        <p>{rupiah(service.price)}/{serviceUnit(service)} · {service.eta}</p></div>
       {!admin && <button className="staff-secondary" disabled={busy} onClick={() => setEditor(service.id)} aria-label={"Ubah layanan " + service.name}>Ubah</button>}
     </article>)}
     {!shop.services.length && !editor && <Empty title="Belum ada layanan">{admin ? "Toko ini belum memiliki layanan." : "Tambahkan layanan pertama untuk toko Anda."}</Empty>}

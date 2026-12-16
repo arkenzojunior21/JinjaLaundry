@@ -1,9 +1,10 @@
+import catalog from '../../shared/catalog.json';
 // Alur latihan. Ubah jumlah di formulir, ikuti cart dan total, lalu buka advance untuk melihat kapan data dikirim.
 import {confirmAction} from './confirmAction';
 import {ReviewList} from './Reviews';
 import {motionPaused} from './motion';
 import {VisitTime} from './ScheduleFields';
-import {ServiceIcon} from './ServiceIcon';
+import {ServiceIcon,serviceUnit} from './ServiceIcon';
 import {PickupMap,type Pin} from './PickupMap';
 import {Maximize2,ReceiptText,MapPin,Clock3} from 'lucide-react';
 import {useEffect,useRef,useState} from 'react';
@@ -16,6 +17,11 @@ export const emptyReservation=()=>({method:'',area:'',address:'',pin:null as Pin
 type SavedAddress={address:string;area:string;pin:Pin|null;preferred:boolean};
 type Draft=ReturnType<typeof emptyReservation>;
 type Props={demoMode:boolean;storefront?:boolean;shops:Shop[];user:User|null;login:()=>void;draft:Draft;update:(draft:Draft)=>void};
+function catalogOrder(name:string) {
+  const index=catalog.findIndex(item=>item.name===name);
+  return index<0?catalog.length:index;
+}
+
 export function Reservation({storefront,shops,user,login,draft,update}:Props){
  // State lokal mengatur tampilan dan status pengiriman. Isian pesanan sebenarnya diterima melalui props draft.
  const [expanded,expand]=useState(false),[category,setCategory]=useState('kg'),[error,setError]=useState(''),[busy,setBusy]=useState(false);
@@ -62,7 +68,7 @@ export function Reservation({storefront,shops,user,login,draft,update}:Props){
  const stores=activeStores.filter(s=>!pickup || (s.delivery && (storefront||coverage(s).includes(draft.area))));
  const shop=stores.find(s=>s.id===draft.store)||(!draft.store?stores[0]:undefined);
  // Batasi keranjang ke layanan yang masih tersedia pada toko terpilih.
- const services=shop?.services.filter(s=>s.available)||[];
+ const services=(shop?.services || []).filter(s=>s.available).sort((a,b)=>catalogOrder(a.name)-catalogOrder(b.name));
  const cart=services.filter(s=>draft.amounts[s.id]>0);
  // Contoh 2 kg × Rp7.000 ditambah ongkir Rp10.000 menghasilkan estimasi Rp24.000.
  const fee=pickup?(shop?.delivery?.fee??0):0;
@@ -135,7 +141,7 @@ export function Reservation({storefront,shops,user,login,draft,update}:Props){
      </fieldset>
      </div>{methodChosen&&shop&&<div className="booking-group"><fieldset><legend>Pilih jenis layanan</legend>{[['kg','Kiloan'],['pcs','Satuan']].map(([v,label])=><button key={v} type="button" aria-pressed={category===v} onClick={()=>setCategory(v)}>{label}</button>)}
        {/* Setiap baris menyimpan jumlah dengan id layanan. Saat mengubah batas input, periksa juga quantity di domain.mjs. */}
-       {services.filter(s=>s.unit===category).map(s=><label className="booking-service" key={s.id}><ServiceIcon service={s}/><span><b>{s.name}</b><small>{rupiah(s.price)}/{s.unit} · {s.eta}</small></span><span className="quantity-unit"><input aria-label={'Jumlah '+s.name} type="number" min="0" max="1000" step={s.unit==='kg'?'0.01':'1'} value={draft.amounts[s.id]||''} placeholder="0" onChange={e=>edit({store:shop.id,amounts:{...draft.amounts,[s.id]:Number(e.target.value)}})}/><small>{s.unit==='kg'?'kg':'buah'}</small></span></label>)}
+       {services.filter(s=>s.unit===category).map(s=><label className="booking-service" key={s.id}><ServiceIcon service={s}/><span><b>{s.name}</b><small>{rupiah(s.price)}/{serviceUnit(s)} · {s.eta}</small></span><span className="quantity-unit"><input aria-label={'Jumlah '+s.name} type="number" min="0" max="1000" step={s.unit==='kg'?'0.01':'1'} value={draft.amounts[s.id]||''} placeholder="0" onChange={e=>edit({store:shop.id,amounts:{...draft.amounts,[s.id]:Number(e.target.value)}})}/><small>{serviceUnit(s)}</small></span></label>)}
      </fieldset>
      <small className="weight-note">Untuk kiloan, toko menimbang ulang cucian. Anda bisa menyetujui perubahan total sebelum cucian diproses.</small>
      </div>}</div>{methodChosen&&shop&&<details className="booking-extras"><summary>Catatan dan instruksi khusus <small>(opsional)</small></summary>
@@ -160,7 +166,7 @@ export function Reservation({storefront,shops,user,login,draft,update}:Props){
    {error&&<p role="alert">{error}</p>}
    {/* Gunakan hasil hitung yang sama untuk ringkasan ini dan expectedTotal di permintaan API. */}
    {cart.length>0&&<section className="booking-cart cost-breakdown" aria-label="Rincian biaya"><strong className="cart-title"><ReceiptText size={18}/> Rincian biaya</strong>
-     {cart.map(s=><div key={s.id}><span>{s.name}<small>{draft.amounts[s.id]} {s.unit==='kg'?'kg':'buah'} × {rupiah(s.price)}</small></span><b>{rupiah(Math.round(s.price*draft.amounts[s.id]))}</b></div>)}
+     {cart.map(s=><div key={s.id}><span>{s.name}<small>{draft.amounts[s.id]} {serviceUnit(s)} × {rupiah(s.price)}</small></span><b>{rupiah(Math.round(s.price*draft.amounts[s.id]))}</b></div>)}
      <div><span>{pickup?'Ongkir pulang-pergi':'Ongkir · antar sendiri'}</span><b>{rupiah(fee)}</b></div>
      <div className="cost-total"><strong>Estimasi total</strong><strong>{rupiah(total)}</strong></div>
      {draft.step===3&&cart.some(s=>s.unit==='kg')&&<p>Jika total berubah setelah ditimbang, kamu bisa meninjau dan menyetujuinya.</p>}

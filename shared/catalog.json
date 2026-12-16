@@ -1,0 +1,62 @@
+[
+  {
+    "name": "Cuci saja",
+    "unit": "kg",
+    "label": "kg"
+  },
+  {
+    "name": "Cuci lipat",
+    "unit": "kg",
+    "label": "kg"
+  },
+  {
+    "name": "Cuci setrika",
+    "unit": "kg",
+    "label": "kg"
+  },
+  {
+    "name": "Setrika saja",
+    "unit": "kg",
+    "label": "kg"
+  },
+  {
+    "name": "Jas",
+    "unit": "pcs",
+    "label": "buah"
+  },
+  {
+    "name": "Kebaya",
+    "unit": "pcs",
+    "label": "buah"
+  },
+  {
+    "name": "Gaun pesta",
+    "unit": "pcs",
+    "label": "buah"
+  },
+  {
+    "name": "Bed cover",
+    "unit": "pcs",
+    "label": "buah"
+  },
+  {
+    "name": "Selimut",
+    "unit": "pcs",
+    "label": "buah"
+  },
+  {
+    "name": "Handuk besar",
+    "unit": "pcs",
+    "label": "buah"
+  },
+  {
+    "name": "Tas",
+    "unit": "pcs",
+    "label": "buah"
+  },
+  {
+    "name": "Sepatu",
+    "unit": "pcs",
+    "label": "pasang"
+  }
+]
