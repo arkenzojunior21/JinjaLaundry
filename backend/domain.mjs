@@ -1,3 +1,4 @@
+import {duration, deadline, steps} from './fulfillment.mjs';
 // Aturan bisnis pesanan. Latihan perubahan tarif atau berat bisa diuji lewat api.test.mjs setelah mengubah batas di sini.
 import { createHash, randomUUID } from 'node:crypto';
 
@@ -21,7 +22,9 @@ export function checkedService(body, id) {
     fail(422, 'Tarif harus berupa angka bulat antara Rp1 dan Rp10.000.000.');
   }
   if (typeof body.available !== 'boolean') fail(422, 'Periksa ketersediaan layanan.');
-  return { id, name: cleanText(body.name, 'nama layanan'), unit: body.unit, price: body.price,
+  const span=duration(body.eta);
+  if(!span)fail(422,'Gunakan estimasi seperti 30 menit, 6 jam atau 1–2 hari.');
+  return { id, duration:span, name: cleanText(body.name, 'nama layanan'), unit: body.unit, price: body.price,
     eta: cleanText(body.eta, 'estimasi pengerjaan', 60), available: body.available };
 }
 
@@ -74,7 +77,7 @@ export function makeOrder(user, shop, body) {
     if (!service?.available) fail(409, 'Layanan ini tidak tersedia di toko yang dipilih.');
     if (seen.has(service.id)) fail(422, 'Gabungkan jumlah untuk layanan yang sama.');
     seen.add(service.id);
-    return { serviceId: service.id, name: service.name, unit: service.unit, price: service.price,eta:service.eta,
+    return { serviceId: service.id, name: service.name, unit: service.unit, price: service.price,eta:service.eta,duration:duration(service.eta),
       quantity: quantity(item.quantity, service.unit) };
   });
   if (body.reservation && !/^[+]?\d{8,18}$/.test(body.reservation.phone || '')) fail(422,'Nomor telepon tidak valid.');
@@ -99,7 +102,8 @@ export function makeOrder(user, shop, body) {
   // Bulatkan subtotal per layanan, jumlahkan, lalu tambahkan ongkir satu kali. Cocokkan rumus dengan Reservation.tsx.
   const estimatedTotal = (delivery?.fee ?? 0) + items.reduce((n, i) => n + Math.round(i.price * i.quantity), 0);
   if (estimatedTotal<=0) fail(422,'Total pesanan harus minimal satu rupiah.');
-  return { method, delivery, id: 'JL-' + randomUUID().toUpperCase(), shopId: shop.id, shopName: shop.name,
+  const calendar=shop.delivery?{start:shop.delivery.start,end:shop.delivery.end,holidays:shop.delivery.holidays}:{};
+  return { method, delivery, calendar, id: 'JL-' + randomUUID().toUpperCase(), shopId: shop.id, shopName: shop.name,
     reservation: body.reservation ? { contact: cleanText(body.reservation.contact,'nama pemesan',80), phone: cleanText(body.reservation.phone,'telepon',24), note: String(body.reservation.note || '').slice(0,500) } : undefined,
     customerName: user.name, customerId: user.id, createdAt: new Date().toISOString(), items, estimatedTotal,
     total: estimatedTotal, status: 'Menunggu konfirmasi', reason: '', actualQuantities: {},
@@ -119,7 +123,8 @@ export function changeOrder(order, user, body) {
     case 'intake':
       if(order.status!=='Diterima' || order.intake)invalid();
       if(!Number.isInteger(body.bags)||body.bags<1||body.bags>1000)fail(422,'Periksa jumlah kantong.');
-      order.intake={bags:body.bags,condition:cleanText(body.condition,'kondisi awal cucian',400),label:cleanText(body.label,'label kantong',100),at:new Date().toISOString()};
+      order.dueAt=deadline(order.items,new Date().toISOString(),order.calendar);
+      order.intake={bags:body.bags,by:user.id,condition:cleanText(body.condition,'kondisi awal cucian',400),label:cleanText(body.label,'label kantong',100),at:new Date().toISOString()};
       break;
     case 'delivery-failed':
       if(!order.delivery||!['Dalam pengantaran','Dalam penjemputan'].includes(order.status))invalid();
@@ -173,6 +178,7 @@ export function changeOrder(order, user, body) {
       const weights = body.actualQuantities;
       if (!weights || Object.keys(weights).length !== kgLines.length) fail(422, 'Isi berat aktual untuk setiap layanan kiloan.');
       order.actualQuantities = Object.fromEntries(kgLines.map(i => [i.serviceId, quantity(weights[i.serviceId], 'kg')]));
+      if(order.weighedAt)(order.weightHistory??=[]).push({at:order.weighedAt,total:order.proposedTotal,decision:order.weightStatus});
       order.weighedAt=new Date().toISOString();
       order.proposedTotal = (order.delivery?.fee ?? 0) + order.items.reduce((n, i) =>
         n + Math.round(i.price * (i.unit === 'kg' ? order.actualQuantities[i.serviceId] : i.quantity)), 0);
@@ -190,17 +196,34 @@ export function changeOrder(order, user, body) {
       order.weightStatus = body.action === 'approve' ? 'approved' : 'declined';
       if (order.weightStatus === 'approved') order.total = order.proposedTotal;
       break;
+    case 'revise-target': {
+      if(!['Diterima','Diproses'].includes(order.status)||!order.intake)invalid();
+      const dueAt=scheduledTime(body.dueAt);
+      const reason=cleanText(body.reason,'alasan perubahan estimasi',240);
+      (order.targetHistory??=[]).push({previous:order.dueAt,dueAt,reason,at:new Date().toISOString()});
+      order.dueAt=dueAt;
+      break;
+    }
+    case 'stage': {
+      if(order.status!=='Diproses'||!steps.includes(body.step))invalid();
+      const history=order.production??=[];
+      if(history.at(-1)?.step===body.step)invalid();
+      history.push({step:body.step,at:new Date().toISOString(),by:user.id,
+        rack:body.rack?cleanText(body.rack,'rak',60):undefined,
+        machine:body.machine?cleanText(body.machine,'mesin',60):undefined});
+      break;
+    }
     case 'process':
+      if(!order.intake)fail(409,'Catat penerimaan kantong terlebih dahulu.');
       if (order.status !== 'Diterima' || (kgLines.length && order.weightStatus !== 'approved')) invalid();
       order.status = 'Diproses';
-      {
-        const days=order.items.map(i=>Number(/^(\d{1,3})\s*hari$/i.exec(i.eta||'')?.[1]||0));
-        if(days.every(n=>n>0))order.dueAt=new Date(Date.now()+Math.max(...days)*86400000).toISOString();
-      }
+      order.dueAt??=deadline(order.items,order.intake.at,order.calendar);
       break;
     // Pisahkan penyerahan oleh toko dari konfirmasi penerimaan oleh pelanggan.
     case 'handover':
       if (order.status !== (order.delivery?'Dalam pengantaran':'Siap diambil')) invalid();
+      if(order.intake&&body.bags!==order.intake.bags)fail(409,'Jumlah kantong belum sesuai penerimaan.');
+      order.disputeUntil=new Date(Date.now()+86400000).toISOString();
       order.status='Sudah diserahkan';
       order.handedAt=new Date().toISOString();
       order.handedBy=user.id;

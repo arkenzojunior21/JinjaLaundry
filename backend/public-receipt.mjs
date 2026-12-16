@@ -38,6 +38,7 @@ export function renderReceipt(order){
     <header><h1 aria-label="Nota pesanan">NOTA</h1><div class="issuer"><strong>${escape(order.shopName)}</strong><img src="/images/jinja-logo.png" width="90" alt="JINJA Laundry"></div></header>
     <dl class="meta"><div><dt>Nomor nota</dt><dd>${escape(order.id)}</dd></div><div><dt>Tanggal pesanan</dt><dd>${date.format(new Date(order.createdAt))} WIB</dd></div></dl>
     <table aria-label="Rincian layanan"><thead><tr><th scope="col">Layanan</th><th scope="col">Harga</th><th scope="col">Jumlah</th><th scope="col">Total</th></tr></thead><tbody>${rows}</tbody></table>
+    ${order.voucher?'<p>Tarif promo '+escape(order.voucher)+' (simulasi)</p>':''}
     <section class="settlement"><div><p class="label">Pembayaran</p><strong>${escape(paymentStatus)}</strong>${paid?'<p>Dibayar '+money.format(order.payment.amount)+'</p>':''}</div>
     <dl class="totals">${order.delivery?'<div><dt>Subtotal cucian</dt><dd>'+money.format(total-fee)+'</dd></div><div><dt>Ongkir pulang-pergi</dt><dd>'+money.format(fee)+'</dd></div>':''}
     <div class="total"><dt>${estimated?'Estimasi total':'Total pesanan'}</dt><dd>${money.format(total)}</dd></div>

@@ -1,3 +1,5 @@
+import {evidenceSql} from './evidence.mjs';
+import {preferencesSql} from './preferences.mjs';
 import {updateCommission} from './commission.mjs';
 import {completeCatalog} from './catalog.mjs';
 import pg from 'pg';
@@ -35,7 +37,7 @@ export async function migrate(pool) {
     await client.query('SELECT pg_advisory_xact_lock(9821456)');
     await client.query('CREATE TABLE IF NOT EXISTS schema_migrations(version integer PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())');
     const {rows}=await client.query('SELECT max(version) AS version FROM schema_migrations');
-    if(rows[0].version>9)throw new Error('Skema lebih baru daripada aplikasi. Gunakan versi aplikasi yang sesuai.');
+    if(rows[0].version>13)throw new Error('Skema lebih baru daripada aplikasi. Gunakan versi aplikasi yang sesuai.');
     if(!rows[0].version){
       await client.query(sql);
       await client.query('INSERT INTO schema_migrations(version) VALUES(1)');
@@ -99,6 +101,54 @@ export async function migrate(pool) {
         }
       }
       await client.query('INSERT INTO schema_migrations(version) VALUES(9)');
+    }
+    if ((rows[0].version ?? 0) < 10) {
+      await client.query(`
+        CREATE TABLE IF NOT EXISTS shop_resources(
+          id uuid PRIMARY KEY, shop_id text NOT NULL REFERENCES shops(id) ON DELETE CASCADE,
+          kind text NOT NULL, name text NOT NULL, doc jsonb NOT NULL, revision integer NOT NULL DEFAULT 1
+        );
+        CREATE UNIQUE INDEX IF NOT EXISTS shop_resources_name ON shop_resources(shop_id,kind,lower(name));
+        ALTER TABLE accounts DROP CONSTRAINT IF EXISTS accounts_role_check;
+        ALTER TABLE accounts ADD CONSTRAINT accounts_role_check CHECK(role IN ('customer','partner','admin','courier'));
+        UPDATE orders SET doc=jsonb_set(doc,'{availableAmount}','0') WHERE doc->>'status'='Sudah diserahkan';
+        INSERT INTO schema_migrations(version) VALUES(10)
+      `);
+    }
+    if ((rows[0].version ?? 0) < 11) {
+      await client.query(preferencesSql);
+      await client.query(`
+        ALTER TABLE accounts ADD COLUMN IF NOT EXISTS referral_code text NOT NULL DEFAULT upper(substr(replace(gen_random_uuid()::text,'-',''),1,16)),
+          ADD COLUMN IF NOT EXISTS referred_by text REFERENCES accounts(id) ON DELETE SET NULL,
+          ADD COLUMN IF NOT EXISTS reminder_days integer,
+          ADD COLUMN IF NOT EXISTS reminder_due date;
+        CREATE UNIQUE INDEX IF NOT EXISTS accounts_referral_code ON accounts(referral_code);
+        INSERT INTO schema_migrations(version) VALUES(11)
+      `);
+    }
+    if ((rows[0].version ?? 0) < 12) {
+      await client.query(evidenceSql);
+      await client.query(`
+        CREATE TABLE IF NOT EXISTS laundry_plans(
+          customer_id text PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE,
+          order_id text NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+          days integer NOT NULL CHECK(days IN (7,14,30)),
+          due date NOT NULL, paused boolean NOT NULL DEFAULT false
+        );
+        INSERT INTO schema_migrations(version) VALUES(12)
+      `);
+    }
+    if ((rows[0].version ?? 0) < 13) {
+      await client.query(`
+        ALTER TABLE order_reviews ADD COLUMN IF NOT EXISTS hidden boolean NOT NULL DEFAULT false,
+          ADD COLUMN IF NOT EXISTS moderation_reason text,
+          ADD COLUMN IF NOT EXISTS moderation_version integer NOT NULL DEFAULT 0;
+        CREATE TABLE IF NOT EXISTS checkout_starts(
+          day date NOT NULL, customer_key bytea NOT NULL, started_at timestamptz NOT NULL DEFAULT now(),
+          PRIMARY KEY(day,customer_key)
+        );
+        INSERT INTO schema_migrations(version) VALUES(13)
+      `);
     }
   });
 }

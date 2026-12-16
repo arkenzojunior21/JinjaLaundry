@@ -6,6 +6,14 @@ export function sandboxMethods(amount){
   return ['QRIS','GoPay','BNI',...(amount>=10000?['BCA']:[]),'BRI','Mandiri'];
 }
 
+// Waktu Core API tanpa offset memakai WIB. Jam perangkat tidak menentukan status transaksi.
+function gatewayExpiry(value){
+  if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})?$/.test(value))return;
+  const offset=/(?:Z|[+-]\d{2}:\d{2})$/.test(value)?'':'+07:00';
+  const time=Date.parse(value.replace(' ','T')+offset);
+  if(Number.isFinite(time))return new Date(time).toISOString();
+}
+
 export function midtrans(serverKey = '', live = false, send = fetch) {
   if (live) throw new Error('Platform ini hanya mendukung Midtrans Sandbox.');
   const base = 'https://api.sandbox.midtrans.com';
@@ -74,6 +82,8 @@ export function midtrans(serverKey = '', live = false, send = fetch) {
       } else if (['expire','deny','cancel','failure'].includes(result.transaction_status)) {
         p.status='Kedaluwarsa';delete p.qr;delete p.qrPayload;delete p.checkoutUrl;
       } else if (result.transaction_status==='pending') {
+        const expiry=gatewayExpiry(result.expiry_time);
+        if(expiry)p.expiresAt=expiry;
         if(['bank_transfer','echannel'].includes(p.channel))return;
         if(p.channel==='gopay'){
           const link=result.actions?.find(action=>action.name==='deeplink-redirect')?.url;

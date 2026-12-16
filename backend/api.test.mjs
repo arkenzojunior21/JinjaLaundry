@@ -132,9 +132,11 @@ test('isolasi toko, foto, transaksi pesanan, penimbangan dan penyimpanan setelah
   await action(partner1,{action:'weigh',actualQuantities:{[item.id]:2.75}});
   await action(customer,{action:'approve',proposedTotal:3*item.price},409);
   assert.equal((await action(customer,{action:'approve',proposedTotal:Math.round(2.75*item.price)})).total, Math.round(2.75*item.price));
+  await action(partner1,{action:'process'},409);
+  await action(partner1,{action:'intake',...{bags:1,label:'JL-TEST',condition:'Baik'}});
   await action(partner1,{action:'process'});
   await action(partner1,{action:'finish'});
-  await action(partner1,{action:'handover'});
+  await action(partner1,{action:'handover',bags:1});
   await request('POST',detail+'/review',customer,{rating:5},409);
   await action(otherCustomer,{action:'confirm-completion'},404);
   await action(partner1,{action:'confirm-completion'},403);
@@ -198,12 +200,14 @@ test('isolasi toko, foto, transaksi pesanan, penimbangan dan penyimpanan setelah
   const approved=await dispatch(customer,{action:'approve',proposedTotal:weighed.proposedTotal});
   assert.equal(approved.balance.amount,4950);
   await dispatch(partner1,{action:'record-settlement',amount:4950,note:'Uji selisih'});
+  await dispatch(partner1,{action:'process'},409);
+  await dispatch(partner1,{action:'intake',...{bags:1,label:'JL-TEST',condition:'Baik'}});
   await dispatch(partner1,{action:'process'});
   assert.equal((await dispatch(partner1,{action:'finish'})).status,'Siap diantar');
   await dispatch(partner1,{action:'handover'},409);
   await dispatch(partner1,{action:'schedule-return',courier:'Dimas',scheduledAt:pickupAt});
   await dispatch(partner1,{action:'return-dispatch'});
-  await dispatch(partner1,{action:'handover'});
+  await dispatch(partner1,{action:'handover',bags:1});
   const earnings=await request('GET','/orders/'+pickup.id,partner1);
   assert.equal(earnings.grossAmount,weighed.proposedTotal);
   assert.equal(earnings.commissionAmount,Math.round(weighed.proposedTotal*0.05));

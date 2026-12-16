@@ -64,7 +64,53 @@ main:has(.discovery){width:100%;padding-top:0}
 .directory-pages button {min-width:44px;min-height:44px}
 .directory-pages button[aria-current=page] {background:#152d52;color:white}
 
-.garment-filter {display:flex;flex-wrap:wrap;gap:6px 18px;margin:12px 0;padding:0;border:0;color:#192b44}
-.garment-filter legend {font-weight:650;margin-bottom:4px}
-.garment-filter label {display:inline-flex;align-items:center;gap:7px;min-height:36px;cursor:pointer}
-.garment-filter input {accent-color:#075cc6}
+@media(min-width:701px){
+  .cycle-cover .mobile-discovery {display:block}
+  .cycle-cover .mobile-discovery a {display:inline-flex;align-items:center;gap:16px;padding:14px 25px;border-radius:7px;background:#152d52;color:white;text-decoration:none;font-weight:700}
+  .cycle-cover .mobile-discovery a:hover {background:#075cc6}
+  .cycle-cover .washer-cycle {width:min(950px,92%,118vh)}
+}
+
+#toko-jinja .directory-tools {display:flex;flex-wrap:wrap;align-items:end;gap:14px;margin:0 0 22px}
+#toko-jinja .directory-tools > label,.compare-basket {flex:1 1 162px;min-width:0}
+#toko-jinja .directory-tools label {display:grid;gap:6px;font-size:.89rem;font-weight:650;color:#182f50}
+#toko-jinja .directory-tools :is(select,input,button) {min-width:0;min-height:44px;padding:8px 10px;background:white;color:#152d52;border:1px solid #97aabe;border-radius:7px;font:inherit}
+#toko-jinja .directory-tools select {width:100%}
+#toko-jinja .directory-tools button {display:inline-flex;align-items:center;justify-content:center;gap:7px;font-size:.9rem;font-weight:650}
+#toko-jinja .directory-tools button:hover {background:#edf4ff}
+#toko-jinja .directory-tools button[aria-pressed=true] {background:#152d52;color:white}
+#toko-jinja .directory-tools .clear-tools {border-color:transparent;color:#0757ab}
+#toko-jinja .compare-basket:has(.basket-lines) {flex-basis:100%;display:flex;flex-wrap:wrap;align-items:end;gap:12px}
+.compare-basket:has(.basket-lines) > label {flex:0 1 225px}
+.basket-lines,.basket-lines > div {display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#toko-jinja .basket-lines > div {gap:2px;padding-left:12px;background:#edf4ff;border-radius:8px}
+#toko-jinja .basket-lines label {display:flex;align-items:center;flex-wrap:wrap}
+#toko-jinja .basket-lines input {width:85px}
+#toko-jinja .basket-lines input[aria-invalid=true] {border-color:#bb203c}
+#toko-jinja .basket-lines button {background:transparent;border:none;width:44px}
+#toko-jinja .basket-note {margin:0 0 20px;color:#354d6a}
+#toko-jinja .store-result {position:relative;display:flex;min-width:0}
+#toko-jinja .store-result .shopcard {width:100%;overflow-wrap:anywhere}
+#toko-jinja .save-shop {position:absolute;top:10px;right:8px;border:1px solid #d4dbe6;border-radius:50%;width:44px;height:44px;padding:0;background:white;color:#152d52;display:grid;place-items:center}
+#toko-jinja .save-shop[aria-pressed=true] {color:#bd2241}
+#toko-jinja .store-result:not(:has(.shopphoto)) .shopbody {padding-right:48px}
+@media(max-width:480px){
+  #toko-jinja .directory-tools {gap:10px}
+  #toko-jinja .directory-tools > label,.compare-basket {flex-basis:100%}
+  #toko-jinja .store-result .save-shop {left:5px;right:auto;top:21px}
+  #toko-jinja .store-result:not(:has(.shopphoto)) .shopbody {padding-right:0}
+  #toko-jinja .store-result .shopcard .cardbottom {flex-wrap:wrap;gap:6px}
+}
+
+#toko-jinja .directory-refine {display:flex;flex-wrap:wrap;align-items:center;gap:6px 20px;border-block:1px solid #d7dfe9;padding:10px 0;margin:-6px 0 20px}
+#toko-jinja .directory-refine label {display:flex;align-items:center;gap:8px;min-height:44px;font-size:.9rem;font-weight:600;color:#22395a}
+#toko-jinja .directory-refine :is(select,input[type=text]) {min-height:44px;min-width:0;max-width:150px;padding:6px 9px;border:1px solid #a0aec0;background:white;border-radius:7px;color:#152d52;font:inherit}
+#toko-jinja .directory-refine input[type=checkbox] {accent-color:#152d52;width:18px;height:18px}
+#toko-jinja .directory-hours {margin-top:6px;color:#495c72}
+#toko-jinja .directory-hours[data-open=true] strong {color:#116347}
+#toko-jinja .cardbottom .lowest-price {display:block;margin:0 0 4px;color:#116347;font-weight:700}
+@media(max-width:480px){
+ #toko-jinja .directory-refine label {flex:1 1 100%;justify-content:space-between}
+ #toko-jinja .directory-refine label:first-child {justify-content:start}
+ #toko-jinja .directory-refine :is(select,input[type=text]) {width:50%}
+}

@@ -78,3 +78,12 @@ html body .invoice-sheet .payment-picker h2 {font:700 1.3rem/1.3 var(--body);let
   .invoice-sheet .receipt-methods {grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem}
 }
 @media print {.receipt-back,.payment-picker {display:none}}
+.transfer-details .sandbox-warning {padding:.75rem 1rem;border-left:3px solid #ab721d;background:#fff4d9;color:#653d0e}
+.transfer-details [role=timer] {font-variant-numeric:tabular-nums}
+.invoice-sheet .cancel-order select {display:block;max-width:100%;font:inherit;background:white;padding:.6rem;border-radius:4px;border:1px solid #a9b8c9;margin-top:.4rem}
+.invoice-sheet .cancel-order button {margin-top:.5rem}
+.invoice-sheet .balance-history h2 {font:700 1.15rem/1.3 var(--body)}
+.balance-history ol {list-style:none;padding:0}
+.balance-history li {border-left:3px solid #68959d;padding:.4rem .85rem;margin:.85rem 0;overflow-wrap:anywhere}
+.balance-history li p {margin:.25rem 0}
+@media print {.invoice-sheet .cancel-order {display:none}}

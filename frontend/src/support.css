@@ -1,0 +1,6 @@
+.support-panel,.support-panel form,.support-panel label {display:grid;grid-template-columns:minmax(0,1fr);gap:.55rem;overflow-wrap:anywhere}
+.support-panel {margin:1rem 0;padding:1rem;border:1px solid #c9d7df;border-radius:6px;text-align:left}
+.support-panel form :is(select,textarea,input) {box-sizing:border-box;min-width:0;width:100%;font:inherit;color:inherit;background:white;padding:.6rem;border:1px solid #a9b8c9;border-radius:4px}
+.support-panel .support-message {border-left:3px solid #68959d;padding:.4rem .75rem;margin:.7rem 0;background:#f4f8fa;color:#183444}
+.support-panel .support-thread p {display:block;margin:.35rem 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.support-panel .support-late {color:#a52e18;font-weight:700}

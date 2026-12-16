@@ -26,6 +26,10 @@ const receiptLan = {
 };
 export default defineConfig({
   plugins:[receiptLan],
+  build:{rollupOptions:{output:{manualChunks(id){
+    if(id.includes('/node_modules/leaflet/'))return 'leaflet';
+    if(/\/node_modules\/(react|react-dom|scheduler)\//.test(id))return 'react';
+  }}}},
   root:fileURLToPath(new URL('.',import.meta.url)),
   server:{host:'0.0.0.0',proxy},
   preview:{host:'127.0.0.1',proxy}

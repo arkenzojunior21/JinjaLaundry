@@ -1,3 +1,4 @@
+import {VisitTime} from './ScheduleFields';
 import {ArrowLeft} from 'lucide-react';
 import {confirmAction} from './confirmAction';
 import {OrderDetails} from './OrderDetails';
@@ -8,9 +9,29 @@ import './receipt.css';
 import {TransferDetails,PaymentLogo} from './Banks';
 
 
+type Adjustment={amount:number;progress?:{phase:string;note:string;at:string}[];openedAt?:string;closedAt?:string;reference?:string;reason?:string;refundId?:string};
+type ReceiptOrder=Order & {adjustmentHistory?:Adjustment[];balance?:Adjustment};
+function BalanceHistory({order}:{order:ReceiptOrder}){
+ const rows=[...(order.adjustmentHistory??[]),...(order.balance?[order.balance]:[])];
+ if(!rows.length)return null;
+ const when=(at:string)=>new Date(at).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})+' WIB';
+ return <section className="balance-history">
+   <h2>Riwayat selisih dan refund</h2>
+   {order.payment?.sandbox&&<p>Simulasi · Pencatatan penyelesaian tidak memindahkan uang.</p>}
+   <ol>{rows.map((entry,i)=><li key={i}>
+     <strong>{entry.amount<0?'Pengembalian dana':'Tambahan pembayaran'} · {rupiah(Math.abs(entry.amount))}</strong>
+     <p>{entry.reason||((order.status==='Ditolak'||order.status==='Dibatalkan')?'Pesanan '+order.status.toLowerCase():'Penyesuaian hasil timbang')}
+       {entry.openedAt&&' · '+when(entry.openedAt)}</p>
+     {entry.progress?.map((step,n)=><p key={n}>{when(step.at)} · {step.phase} · {step.note}</p>)}
+     <p>{entry.closedAt?'Diselesaikan · '+when(entry.closedAt)+(entry.reference?' · '+entry.reference:''):'Menunggu penyelesaian'}</p>
+   </li>)}</ol>
+ </section>;
+}
+
 // Nota dibuka berdasarkan id dari URL. Gunakan respons server untuk menampilkan jumlah dan status yang berlaku.
 export function Receipt({id,shops}:{demoMode:boolean;id:string;shops:Shop[]}){
- const [order,setOrder]=useState<Order|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[attempt,setAttempt]=useState(0);
+ const [order,setOrder]=useState<ReceiptOrder|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[attempt,setAttempt]=useState(0);
+ const [reason,setReason]=useState('');
  const pendingKey='jinja-checkout-pending:'+id;
  const [checkout,setCheckout]=useState(()=>{try{return sessionStorage.getItem(pendingKey)==='1'}catch{return false}});
  function showReceipt(){
@@ -20,7 +41,7 @@ export function Receipt({id,shops}:{demoMode:boolean;id:string;shops:Shop[]}){
  const path='/api/orders/'+encodeURIComponent(id);
  useEffect(()=>{
    let active=true;
-   const refresh=()=>{void api<Order>(path).then(result=>{if(active)setOrder(result)}).catch(e=>{if(active)setError(errorText(e))})};
+   const refresh=()=>{void api<ReceiptOrder>(path).then(result=>{if(active)setOrder(result)}).catch(e=>{if(active)setError(errorText(e))})};
    refresh();
    return ()=>{active=false};
  },[path,attempt]);
@@ -33,7 +54,7 @@ export function Receipt({id,shops}:{demoMode:boolean;id:string;shops:Shop[]}){
      if(document.hidden||checking)return;
      checking=true;
      try {
-       const updated=auto?await api<Order>(path+'/action','POST',{action:'sync-qris'}):await api<Order>(path);
+       const updated=auto?await api<ReceiptOrder>(path+'/action','POST',{action:'sync-qris'}):await api<ReceiptOrder>(path);
        if(active){setOrder(updated);setError('')}
      } catch(e){if(active)setError(errorText(e))} finally{checking=false}
    }
@@ -46,7 +67,7 @@ export function Receipt({id,shops}:{demoMode:boolean;id:string;shops:Shop[]}){
  async function act(action:string,bank?:string,proposedTotal?:number){
    setBusy(true);setError('');
    try{
-     const updated=await api<Order>(path+'/action','POST',{action,bank,proposedTotal});
+     const updated=await api<ReceiptOrder>(path+'/action','POST',{action,bank,proposedTotal,reason:action==='cancel'?reason:undefined});
      if(action==='invoice'){
        setCheckout(true);
        try{sessionStorage.setItem(pendingKey,'1')}catch{/* Tab tanpa penyimpanan. */}
@@ -63,6 +84,7 @@ export function Receipt({id,shops}:{demoMode:boolean;id:string;shops:Shop[]}){
  const paid=order.payment?.status==='Lunas'?order.payment.amount:0;
  const statusLabel:Record<string,string>={'Menunggu jadwal':'Menunggu konfirmasi jadwal dari toko','Dalam penjemputan':'Kurir berangkat menjemput','Dalam pengantaran':'Sedang diantar'};
  const payment=order.payment;
+ const expired=automatic&&payment?.status==='Kedaluwarsa'&&!['Ditolak','Dibatalkan'].includes(order.status);
  if(checkout && payment?.status==='Lunas' && !['Dibatalkan','Ditolak','Selesai','Sudah diserahkan'].includes(order.status))return <section className="receipt panel payment-success">{back}
    <h1>Selamat, pembayaran berhasil!</h1>
    <p>{order.shopName} · {rupiah(payment.amount)} melalui {payment.bank}{payment.sandbox||payment.demo?' (simulasi)':''}.</p>
@@ -81,6 +103,7 @@ export function Receipt({id,shops}:{demoMode:boolean;id:string;shops:Shop[]}){
    const qty=order.weightStatus==='approved'?(order.actualQuantities[item.serviceId]??item.quantity):item.quantity;
    return <tr key={item.serviceId}><th scope="row">{item.name}</th><td>{rupiah(item.price)}</td><td>{qty.toLocaleString('id-ID')} {item.unit}</td><td>{rupiah(Math.round(qty*item.price))}</td></tr>;
  })}</tbody></table>
+ {order.voucher&&<p>Tarif layanan sudah termasuk potongan simulasi {order.voucher}.</p>}
  <dl className="invoice-totals">{order.delivery&&<><div><dt>Subtotal cucian</dt><dd>{rupiah(order.total-order.delivery.fee)}</dd></div><div><dt>Ongkir pulang-pergi</dt><dd>{rupiah(order.delivery.fee)}</dd></div></>}
  <div><dt>{order.items.some(i=>i.unit==='kg')&&order.weightStatus!=='approved'?'Estimasi total':'Total pesanan'}</dt><dd>{rupiah(order.total)}</dd></div></dl>
  <dl className="invoice-status">
@@ -90,17 +113,52 @@ export function Receipt({id,shops}:{demoMode:boolean;id:string;shops:Shop[]}){
  <div><dt>Status pesanan</dt><dd role="status" className="order-progress">{statusLabel[order.status]??order.status}</dd></div>
  </dl>
  {order.delivery&&<DeliveryInfo delivery={order.delivery}/>}
- {order.payment?<>{order.payment.status!=='Lunas'&&<TransferDetails simulator orderId={order.id} payment={order.payment}/>}
-   {automatic&&order.payment.status==='Menunggu transfer'&&<p>Setelah membayar, kembali ke halaman ini. Nota diperbarui otomatis setelah pembayaran terverifikasi.</p>}
-   {automatic&&order.payment.status==='Kedaluwarsa'&&<button disabled={busy} onClick={()=>act('invoice',order.payment?.bank)}>Buat tagihan baru</button>}</>:!paying?(order.reason&&<p>{order.reason}</p>):<section className="payment-picker"><h2>Pilih metode pembayaran</h2><p>Pembayaran ini simulasi. Untuk virtual account, gunakan simulator bank.</p><div className="receipt-methods">{methods.map(bank=><button disabled={busy} key={bank} onClick={()=>act('invoice',bank)}><PaymentLogo method={bank}/>{['BNI','BCA','BRI','Mandiri'].includes(bank)&&<small>{bank==='Mandiri'?'Mandiri Bill':'Virtual account'}</small>}</button>)}</div>{methods.length>0&&order.total<10000&&<p>Virtual account BCA tersedia mulai Rp10.000.</p>}{!methods.length&&<p>Midtrans Sandbox belum tersedia.</p>}</section>}
+ {order.delivery?.arrivedAt&&<p>Kurir tiba · {new Date(order.delivery.arrivedAt).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})} WIB</p>}
+ {order.delivery?.position&&Date.parse(order.delivery.position.at)>Date.now()-900000&&
+   <a href={'https://www.google.com/maps?q='+order.delivery.position.lat+','+order.delivery.position.lng} target="_blank" rel="noreferrer">Lokasi kurir dibagikan pukul {new Date(order.delivery.position.at).toLocaleTimeString('id-ID',{timeZone:'Asia/Jakarta'})} WIB ↗</a>}
+ {order.delivery&&(!payment||expired)&&['Menunggu jadwal','Menunggu pembayaran'].includes(order.status)&&<details>
+   <summary>Ajukan perubahan jadwal jemput</summary>
+   <form onSubmit={async e=>{
+     e.preventDefault();
+     const scheduledAt=String(new FormData(e.currentTarget).get('time'))+'+07:00';
+     setBusy(true);setError('');
+     try{setOrder(await api<Order>('/api/orders/'+id+'/action','POST',{action:'request-reschedule',scheduledAt}))}
+     catch(e){setError(errorText(e))}finally{setBusy(false)}
+   }}>
+     <VisitTime shopId={order.shopId} config={shop?.delivery} label="Tanggal jemput baru"/>
+     <p>Jadwal lama dilepas saat permintaan baru tersimpan. Tunggu konfirmasi ulang dari toko.</p>
+     <button disabled={busy}>Kirim jadwal baru</button>
+   </form></details>}
+ {order.reason&&<p>{order.reason}</p>}
+ {payment&&payment.status!=='Lunas'&&payment.status!=='Kedaluwarsa'&&<TransferDetails simulator orderId={order.id} payment={payment}/>}
+ {automatic&&payment?.status==='Menunggu transfer'&&<p>Setelah membayar, kembali ke halaman ini. Nota diperbarui otomatis setelah pembayaran terverifikasi.</p>}
+ {((paying&&!payment)||expired)&&<section className="payment-picker">
+   {expired&&<p role="status">Tagihan {payment.bank} kedaluwarsa. Pilih metode untuk membuat tagihan baru.</p>}
+   <h2>Pilih metode pembayaran</h2><p>Pembayaran ini simulasi. Untuk virtual account, gunakan simulator bank. Jangan kirim uang sungguhan.</p>
+   <div className="receipt-methods">{methods.map(bank=><button disabled={busy} key={bank} onClick={()=>act('invoice',bank)}><PaymentLogo method={bank}/>{['BNI','BCA','BRI','Mandiri'].includes(bank)&&<small>{bank==='Mandiri'?'Mandiri Bill':'Virtual account'}</small>}</button>)}</div>
+   {methods.length>0&&order.total<10000&&<p>Virtual account BCA tersedia mulai Rp10.000.</p>}
+   {!methods.length&&<p>Midtrans Sandbox belum tersedia.</p>}
+ </section>}
  {order.payment&&!order.payment.sandbox&&order.payment.status==='Menunggu transfer'&&<p>Tagihan lama. Hubungi mitra untuk memeriksa atau menutup tagihan.</p>}
  {order.payment?.reviewNote&&<p role="status"><strong>Periksa kembali transfermu</strong><br/>{order.payment.reviewNote}</p>}
  {order.weightStatus==='pending'&&<section className="booking-cart cost-breakdown" aria-label="Perubahan biaya"><h2>Hasil penimbangan</h2>
    <div><span>Total awal</span><b>{rupiah(order.estimatedTotal)}</b></div><div><span>Total setelah ditimbang</span><b>{rupiah(order.proposedTotal)}</b></div>
    <div className="cost-total"><strong>{order.proposedTotal>=order.estimatedTotal?'Tambahan':'Pengurangan'}</strong><strong>{rupiah(Math.abs(order.proposedTotal-order.estimatedTotal))}</strong></div>
    <div className="receipt-actions"><button disabled={busy} onClick={()=>act('approve',undefined,order.proposedTotal)}>Setujui total baru</button><button disabled={busy} onClick={()=>act('decline',undefined,order.proposedTotal)}>Tolak perubahan</button></div></section>}
- {order.balance&&<p><strong>{order.balance.amount<0?'Pengembalian dana':'Tambahan pembayaran'} · {rupiah(Math.abs(order.balance.amount))}</strong><br/>{order.balance.closedAt?'Diselesaikan · '+order.balance.reference:'Menunggu penyelesaian'}</p>}
- {(!order.payment||order.payment.status==='Kedaluwarsa')&&["Menunggu jadwal","Menunggu pembayaran"].includes(order.status)&&<button className="receipt-cancel" disabled={busy} onClick={async()=>{if(await confirmAction('Batalkan pesanan '+order.id+'?', 'Toko tidak akan melanjutkan pesanan ini.', 'Ya, batalkan pesanan'))void act("cancel")}}>Batalkan pesanan</button>}
+ <BalanceHistory order={order}/>
+ {(!payment||payment.status==='Kedaluwarsa')&&['Menunggu jadwal','Menunggu pembayaran'].includes(order.status)&&
+   <form className="cancel-order" onSubmit={async e=>{
+     e.preventDefault();
+     if(await confirmAction('Batalkan pesanan '+order.id+'?', 'Toko tidak akan melanjutkan pesanan ini.', 'Ya, batalkan pesanan'))void act('cancel');
+   }}>
+     <label>Alasan pembatalan
+       <select required value={reason} onChange={e=>setReason(e.target.value)}>
+         <option value="" disabled>Pilih alasan</option>
+         {['Jadwal berubah','Pesanan ganda','Rincian pesanan keliru','Kendala pembayaran','Lainnya'].map(item=><option key={item}>{item}</option>)}
+       </select>
+     </label>
+     <button className="receipt-cancel" disabled={busy}>Batalkan pesanan</button>
+   </form>}
  <OrderDetails id={id} revision={order.status}/>
  {error&&<p role="alert">{error}</p>}
  {paying?<div className="receipt-actions">{back}</div>:<div className="receipt-actions"><button onClick={()=>window.print()}>Cetak nota</button><a href="#pesanan">Lihat status pesanan</a></div>}

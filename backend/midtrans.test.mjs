@@ -88,14 +88,17 @@ test('QRIS merchant pusat: notifikasi, nota pelanggan, dan pencairan per toko', 
   await act(partner,'accept');
   const ledger=await request('reports/sales?days=7&basis=paid',partner);
   assert.equal(ledger.reduce((sum,row)=>sum+row.amount,0),order.total);
+  await act(partner,'intake',{bags:1,label:'JL-TEST',condition:'Baik'});
   await act(partner,'process');
   await request('midtrans/notification','',notification);
   assert.equal((await request(path,buyer)).status,'Diproses');
   await act(partner,'finish');
-  await act(partner,'handover');
+  await act(partner,'handover',{bags:1});
   const fee = Math.round(order.total * 0.05);
   const payout={amount:order.total-fee,note:'DEMO-REF'};
   await act(partner,'record-payout',payout,403);
+  await act(admin,'record-payout',payout,409);
+  await act(buyer,'confirm-completion');
   await act(admin,'record-payout',{...payout,amount:order.total-1},422);
   assert.equal((await act(admin,'record-payout',payout)).payout.amount,payout.amount);
   await act(admin,'record-payout',payout,409);
@@ -109,6 +112,11 @@ test('QRIS merchant pusat: notifikasi, nota pelanggan, dan pencairan per toko', 
     assert.equal(updated.availableAmount,0);
     assert.equal(updated.commissionAmount,Math.round(updated.grossAmount*0.05));
     assert.equal(updated.recoveryAmount,payout.amount-updated.netAmount);
+    const progress={amount:-refund,note:'Uji refund',phase:'Gagal'};
+    await act(partner,'refund-progress',progress,403);
+    await act(admin,'refund-progress',progress);
+    await act(admin,'record-settlement',{amount:-refund,note:'Pengembalian'},409);
+    await act(admin,'refund-progress',{...progress,phase:'Diproses'});
     await act(admin,'record-settlement',{amount:-refund,note:'Pengembalian'});
     await act(admin,'record-payout',payout,409);
   }

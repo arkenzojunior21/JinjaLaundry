@@ -1,0 +1,22 @@
+.shop-booking .booking-mast .booking-photo {width:88px;height:88px;object-fit:cover;border-radius:10px}
+.shop-booking .booking-mast > div {flex:1 1 370px;min-width:0;overflow-wrap:anywhere}
+.shop-booking .booking-mast .shop-meta {display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:10px}
+.shop-booking .booking-mast .shop-meta span {display:flex;align-items:center;gap:6px}
+.shop-booking .booking-mast .shop-meta svg {flex:none;width:17px;height:17px}
+.shop-profile {display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin-bottom:20px;padding:16px 0;border-top:1px solid #c8d2de}
+.shop-profile .shop-delivery {flex:1 1 340px;display:flex;align-items:start;gap:10px;min-width:0;overflow-wrap:anywhere}
+.shop-delivery svg {flex:none}
+.shop-profile small {display:block;color:#40556f;margin-top:4px;font-size:.9rem}
+.shop-profile > :is(small,label) {flex-basis:100%;min-width:0}
+.shop-profile input {width:100%}
+.shop-profile .shop-actions {display:flex;gap:8px;flex-wrap:wrap}
+.shop-profile .shop-actions button {display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;background:white;color:#152d52;border:1px solid #9fb0c5;border-radius:7px;font-weight:650;padding:8px 12px}
+.shop-profile .shop-actions button:hover {border-color:#152d52}
+.shop-profile .shop-actions button[aria-pressed=true] {color:#a61a3c;border-color:currentColor}
+@media(max-width:700px){
+ .shop-booking .booking-mast .booking-photo {width:64px;height:64px}
+ .shop-booking .booking-mast .booking-expand {order:1}
+ .shop-booking .booking-mast > div {order:2;flex-basis:100%}
+ .shop-profile .shop-actions {flex:1 1 100%}
+ .shop-profile .shop-actions button {flex:1 1 auto}
+}

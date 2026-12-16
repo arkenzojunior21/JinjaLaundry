@@ -83,11 +83,12 @@ test('akun dan sesi produksi pada database kosong',async t=>{
   await action('transferred',session);
   await action('verify-transfer',session,403);
   await action('verify-transfer',cookie(store),200,{reference:'PAY-TEST'});
+  await action('intake',cookie(store),200,{bags:1,label:'JL-TEST',condition:'Baik'});
   await action('process',cookie(store));
   await action('finish',cookie(store));
   const reviewPath='orders/'+order.id+'/review', feedback={rating:4,comment:'Rapi dan tepat waktu.'};
   await post(reviewPath,feedback,session,409);
-  assert.equal((await action('handover',cookie(store))).json().status,'Sudah diserahkan');
+  assert.equal((await action('handover',cookie(store),200,{bags:1})).json().status,'Sudah diserahkan');
   await post(reviewPath,feedback,cookie(store),403);
   await post(reviewPath,feedback,session,409);
   assert.equal((await action('confirm-completion',session)).json().status,'Selesai');

@@ -1,15 +1,15 @@
 import type {Destination,Payment} from './Banks';
 // Tipe bersama membantu editor mengecek nama properti. Pemeriksaan data saat program berjalan tetap ada di server.
-export type User = { id:string; name:string; role:'customer'|'partner'|'admin'; shopId:string|null; username:string; scopes?:string[] };
+export type User = { id:string; name:string; role:'customer'|'partner'|'admin'|'courier'; shopId:string|null; username:string; scopes?:string[] };
 export type Service = {id:string;name:string;unit:'kg'|'pcs';price:number;eta:string;available:boolean};
 export type DeliveryOption = {area:string;fee:number;start?:number;end?:number;capacity?:number;holidays?:string};
-export type Delivery = DeliveryOption & {address:string;pin?:{lat:number;lng:number};pickupAt:string;pickupCourier?:string;returnAt?:string;returnCourier?:string};
+export type Delivery = DeliveryOption & {position?:{lat:number;lng:number;at:string};arrivedAt?:string;address:string;pin?:{lat:number;lng:number};pickupAt:string;pickupCourier?:string;returnAt?:string;returnCourier?:string};
 export type Shop = {delivery?:DeliveryOption;automaticQris?:boolean;qris?:string|boolean;accounts?:(Pick<Destination,'bank'>&Partial<Destination>)[];id:string;name:string;area:string;address:string;lat:number;lng:number;photo:string;active:boolean;hours:string;services:Service[]};
 // Item mencatat pilihan per layanan, sedangkan Order merangkum seluruh transaksi.
 export type Item = {serviceId:string;name:string;unit:string;price:number;quantity:number};
-export type Balance = {amount:number;reference?:string;closedAt?:string};
+export type Balance = {amount:number;progress?:{phase:string;note:string;at:string}[];reference?:string;closedAt?:string};
 export type Payout = {gross:number;amount:number;reference:string;at:string};
-export type Order = {review?:{rating:number;comment:string};paymentMethods?:string[];delivery?:Delivery;balance?:Balance;payout?:Payout;handedAt?:string;readyAt?:string;prepaid?:boolean;customerName:string;payment?:Payment;id:string;shopId:string;shopName:string;status:string;createdAt:string;items:Item[];estimatedTotal:number;total:number;reason:string;weightStatus:string;actualQuantities:Record<string,number>;proposedTotal:number};
+export type Order = {voucher?:string;dueAt?:string;disputeUntil?:string;production?:{step:string;at:string}[];review?:{rating:number;comment:string};paymentMethods?:string[];delivery?:Delivery;balance?:Balance;payout?:Payout;handedAt?:string;readyAt?:string;prepaid?:boolean;customerName:string;payment?:Payment;id:string;shopId:string;shopName:string;status:string;createdAt:string;items:Item[];estimatedTotal:number;total:number;reason:string;weightStatus:string;actualQuantities:Record<string,number>;proposedTotal:number};
 // T menjelaskan bentuk respons yang diharapkan pemanggil. await menunggu hasil tanpa membekukan tampilan.
 export async function api<T>(path:string, method='GET', body?:unknown):Promise<T>{
  // Ubah objek formulir ke JSON dan sertakan cookie untuk permintaan ke origin yang sama.

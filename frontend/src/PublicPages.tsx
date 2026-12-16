@@ -29,7 +29,7 @@ const rules = [
 const benefits = [
  ['Profil dan tarif toko','Tampilkan toko di peta dan tentukan harga kiloan atau satuan.'],
  ['Pesanan dan penimbangan','Terima pesanan, catat berat aktual, dan ajukan perubahan total kepada pelanggan.'],
- ['Pembayaran dan pencairan QRIS','Periksa status pembayaran dan pantau pencatatan dana QRIS yang dicairkan ke toko.'],
+ ['Pembayaran dan pencairan mitra','Periksa status pembayaran dan pantau pencatatan dana yang dicairkan ke toko.'],
  ['Riwayat pesanan','Temukan kembali pesanan yang selesai atau ditolak.'],
 ];
 // Gunakan komponen yang sama untuk baris informasi dengan gambar, judul, dan deskripsi berbeda.

@@ -16,7 +16,7 @@ export function commissionDetails(order) {
   const direct = (order.priorAdjustments ?? 0) - (order.priorRefunds ?? 0)
     + Math.max(0, order.balance?.amount ?? 0);
   const due = recognized && central ? net - direct - (order.payout?.amount ?? 0) : 0;
-  const held = order.support?.open || (order.balance && !order.balance.closedAt);
+  const held = order.status!=='Selesai' || order.support?.open || (order.balance && !order.balance.closedAt);
   return {
     commissionRate: rate, commissionSettingId: order.commissionSettingId ?? null,
     grossAmount: gross, commissionAmount: fee, netAmount: net,
@@ -33,6 +33,14 @@ export function publicOrder(order) {
   const view = {...order};
   for (const key of Object.keys(commissionDetails(order))) delete view[key];
   delete view.payout;
+  delete view.calendar;
+  if(view.delivery){
+    view.delivery={...view.delivery};
+    delete view.delivery.assignedId;
+    delete view.delivery.proofs;
+  }
+  delete view.intake;
+  if(view.production)view.production=view.production.map(({step,at})=>({step,at}));
   return view;
 }
 

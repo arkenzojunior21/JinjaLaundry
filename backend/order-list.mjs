@@ -11,7 +11,7 @@ const payable="(coalesce((doc->>'availableAmount')::bigint,0) > 0)";
 const paidOut="(doc ? 'payout' AND (doc->>'outstandingAmount')::bigint = 0)";
 // Nama antrean pada dashboard dipetakan ke kondisi SQL di sini.
 const queues={
- 'Riwayat':closed,'Meja timbang':weigh,'Bantuan pesanan':"doc->'support'->>'open'='true'",'Pencairan QRIS':central,
+ 'Riwayat':closed,'Meja timbang':weigh,'Bantuan pesanan':"doc->'support'->>'open'='true'",'Pencairan Mitra':central,
  'Pembayaran':"doc->'payment' IS NOT NULL",'Penjemputan':"doc->'delivery' IS NOT NULL AND doc->>'status' IN ('Menunggu jadwal','Menunggu pembayaran','Menunggu konfirmasi','Siap dijemput','Dalam penjemputan')",
  'Pengantaran':"doc->>'status' IN ('Siap diantar','Terjadwal diantar','Dalam pengantaran')"
 };
@@ -41,7 +41,8 @@ export async function orderList(db,user,query,summary=false){
  const priority=schedule?`coalesce(${schedule},'')`:null;
  if(query.queue==='Pembayaran' && query.pending==='1')where.push(waiting);
  if(query.queue==='Pesanan' && query.status==='Menunggu konfirmasi' && user.role==='partner')where.push(confirmation);
- if(query.queue==='Pencairan QRIS'){
+ if(query.queue==='Pencairan Mitra'){
+   if(query.bank)where.push("doc->'payment'->>'bank'="+add(query.bank));
    if(query.shop)where.push('shop_id='+add(query.shop));
    if(query.payout==='Siap dicairkan')where.push(payable);
    if(query.payout==='Sudah ditransfer')where.push(paidOut);
@@ -60,6 +61,9 @@ export async function orderList(db,user,query,summary=false){
  let pagination;
  if(user.role==='customer' && query.page==='1' && query.customerPage!==undefined){
    if(!/^[1-9]\d{0,8}$/.test(query.customerPage))fail(422,'Halaman tidak valid.');
+   const terminal="doc->>'status' IN ('Selesai','Ditolak','Dibatalkan')";
+   if(query.group==='active')where.push('NOT ('+terminal+')');
+   if(query.group==='closed')where.push(terminal);
    if(query.date){
      const start=new Date(query.date+'T00:00:00+07:00');
      if(!/^\d{4}-\d{2}-\d{2}$/.test(query.date) || !Number.isFinite(+start) ||

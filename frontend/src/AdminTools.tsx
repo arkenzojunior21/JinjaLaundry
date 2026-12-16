@@ -126,7 +126,7 @@ export function PrivacyRequests() {
 }
 
 const checks = {
-  gateway:'QRIS tertahan lebih dari sehari',
+  gateway:'Tagihan Midtrans tertahan lebih dari sehari',
   transfers:'Transfer menunggu verifikasi lebih dari sehari',
   approvals:'Persetujuan timbang lebih dari sehari',
   late:'Cucian terlambat',

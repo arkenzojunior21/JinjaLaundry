@@ -16,21 +16,21 @@ export function OrderBell({user}:{user:User}){
  const panel=useRef<HTMLDivElement>(null);
  const trigger=useRef<HTMLButtonElement>(null);
  useEffect(()=>{
-   let active=true,busy=false,queued=false;
+   let active=true,busy=false,queued=false,timer=0;
+   const interval=open?5000:15000;
+   let delay=interval;
    // Jika permintaan lama belum selesai, antrekan satu penyegaran agar respons tidak saling menimpa.
    async function refresh(){
      if(!active||document.hidden)return;
      if(busy){queued=true;return}
-     busy=true;
+     clearTimeout(timer);busy=true;
      try{
        const rows=await api<Notice[]>('/api/notifications');
-       if(active){setItems(rows);setError('')}
-     }catch(e){if(active)setError(errorText(e))}
-     finally{busy=false;if(queued){queued=false;void refresh()}}
+       if(active){delay=interval;setItems(rows);setError('')}
+     }catch(e){delay=Math.min(60000,delay*2);if(active)setError(errorText(e))}
+     finally{busy=false;if(queued){queued=false;void refresh()}else if(active&&!document.hidden)timer=window.setTimeout(refresh,delay)}
    }
    void refresh();
-   // Polling setiap lima detik melengkapi pembaruan langsung melalui event dari api.ts.
-   const timer=window.setInterval(refresh,5000);
    // Event storage menyelaraskan tanda baca di tab lain pada browser yang sama.
    function syncRead(event:StorageEvent){
      if(event.key!==readKey)return;
@@ -44,7 +44,7 @@ export function OrderBell({user}:{user:User}){
    window.addEventListener('focus',refresh);
    document.addEventListener('visibilitychange',refresh);
    return ()=>{
-     active=false;clearInterval(timer);
+     active=false;clearTimeout(timer);
      document.removeEventListener('visibilitychange',refresh);
      window.removeEventListener('storage',syncRead);
      window.removeEventListener('jinja-order-updated',refresh);

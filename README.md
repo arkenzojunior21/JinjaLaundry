@@ -1,5 +1,7 @@
 # JINJA LAUNDRY
 
+Untuk demonstrasi lokal, jalankan `npm run present` dengan PostgreSQL pengembangan. Baca [panduan presentasi](docs/PRESENTASI.md) dan [alur transaksi, aturan bisnis dan diagram](docs/OPERASI.md). Mode ini memakai skema sementara dan simulator lokal QRIS/GoPay. Untuk menguji Midtrans Sandbox secara terpisah, gunakan server pengembangan dengan MIDTRANS_MODE=sandbox dan kredensial sandbox yang tersimpan di lingkungan lokal.
+
 JINJA LAUNDRY adalah marketplace yang mempertemukan pelanggan dengan toko laundry di Surabaya. **JINJA LAUNDRY** adalah nama platform. Setiap mitra tampil dengan nama, foto, layanan, dan harga tokonya sendiri. Antarmuka menggunakan bahasa Indonesia.
 
 ## Ruang lingkup awal

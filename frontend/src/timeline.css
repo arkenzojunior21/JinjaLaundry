@@ -1,0 +1,19 @@
+.order-phases,.order-timeline {min-width:0;text-align:left;overflow-wrap:anywhere}
+.order-phases ol,.order-timeline ol {list-style:none;margin:.65rem 0;padding:0}
+.order-phases ol {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.4rem}
+.order-phases li {border-top:4px solid #ced6e0;padding-top:.45rem;font-size:.83rem;color:#485b72}
+.order-phases li.past {border-color:#32766f;color:#23675e}
+.order-phases li[aria-current] {border-color:#245c9e;color:#174c87;font-weight:700}
+.order-timeline h4 {margin:1rem 0 .65rem;font-size:.95rem}
+.order-timeline ol {margin-left:.4rem}
+.order-timeline li {position:relative;border-left:2px solid #cbd9e3;padding:0 0 .95rem 1rem}
+.order-timeline li::before {content:'';position:absolute;left:-6px;top:.4rem;width:10px;height:10px;background:#366c82;border-radius:50%}
+.order-timeline li:last-child {border-color:transparent;padding-bottom:.4rem}
+.order-timeline small {display:block;color:#465c72;font-size:.85rem;margin-bottom:.15rem}
+.order-timeline time {font-variant-numeric:tabular-nums}
+.order-timeline li div {white-space:pre-wrap}
+.order-phases {container-type:inline-size}
+@container (max-width: 520px) {
+  .order-phases ol {grid-template-columns:1fr;gap:.25rem}
+  .order-phases li {border-top:0;border-left:4px solid #ced6e0;padding:.2rem .65rem}
+}

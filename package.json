@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "mailpit": "powershell -NoProfile -ExecutionPolicy Bypass -File backend/start-mailpit.ps1",
+    "present": "node --env-file-if-exists=.env backend/presentation.mjs",
     "dev": "node --env-file-if-exists=.env dev.mjs",
     "dev:frontend": "node --env-file-if-exists=.env node_modules/vite/bin/vite.js --config frontend/vite.config.mjs",
     "start:backend": "node --env-file-if-exists=.env backend/index.ts",
@@ -11,7 +12,7 @@
     "preview": "vite preview --config frontend/vite.config.mjs",
     "demo:orders": "node --env-file-if-exists=.env backend/seed-demo-orders.mjs",
     "db:import": "node --env-file-if-exists=.env backend/import-sqlite.mjs",
-    "test": "node --env-file-if-exists=.env --test backend/api.test.mjs backend/midtrans.test.mjs backend/production.test.mjs",
+    "test": "node --env-file-if-exists=.env --test backend/api.test.mjs backend/midtrans.test.mjs backend/production.test.mjs backend/fulfillment.test.mjs backend/support.test.mjs backend/slots.test.mjs backend/resources.test.mjs backend/metrics.test.mjs backend/couriers.test.mjs backend/preferences.test.mjs backend/evidence.test.mjs backend/moderation.test.mjs backend/conversions.test.mjs backend/loyalty.test.mjs frontend/tests/compare.test.mjs",
     "test:mailpit": "npm run build && node --env-file-if-exists=.env frontend/tests/mailpit.mjs",
     "test:browser": "node --env-file-if-exists=.env frontend/tests/run.mjs",
     "admin:create": "node --env-file-if-exists=.env backend/create-admin.mjs",

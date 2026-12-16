@@ -131,7 +131,7 @@ try{
  const receiptUrl=page.url();
  await page.getByRole('link',{name:'Kembali ke pesanan saya'}).click();
  await page.getByRole('heading',{name:'Pesanan saya',exact:true}).waitFor();
- await page.getByText('Menunggu konfirmasi',{exact:true}).first().waitFor();
+ await page.locator('article.order').filter({hasText:orderId}).locator('.pill').filter({hasText:'Menunggu konfirmasi'}).waitFor();
  await logout(page);
  async function login(account){
  await page.getByRole('button',{name:'Masuk',exact:true}).click();
@@ -174,7 +174,7 @@ try{
  await page.getByRole('heading',{name:'Mitra laundry',exact:true}).waitFor();
  await checkWorkspace('admin');
  await page.setViewportSize({width:1366,height:850});
- await page.getByRole('navigation',{name:'Navigasi admin'}).getByRole('button',{name:'Pencairan QRIS'}).click();
+ await page.getByRole('navigation',{name:'Navigasi admin'}).getByRole('button',{name:'Pencairan Mitra'}).click();
  await page.getByLabel('Status pencairan').selectOption('Siap dicairkan');
  assert.equal(await page.getByLabel('Status pencairan').inputValue(),'Siap dicairkan');
  await page.getByRole('navigation',{name:'Navigasi admin'}).getByRole('button',{name:'Mitra laundry'}).click();
@@ -240,6 +240,7 @@ try{
  let entry=await openQueue('Penjemputan');
  assert.match(await entry.locator(':scope > summary').innerText(),/Usulan.*WIB.*Belum ada kurir/s);
  await entry.getByLabel('Nama kurir').fill('Rina');
+ await entry.getByLabel('Jam kunjungan (WIB)').selectOption('10:00');
  await entry.getByRole('button',{name:'Konfirmasi jadwal jemput'}).click();
  await entry.locator(':scope > summary').getByText('Menunggu pembayaran').waitFor();
  await logout(page);
@@ -278,6 +279,10 @@ try{
  entry=await openQueue('Pesanan');
  await entry.getByLabel('Referensi setelah dana diserahkan').fill('Pembayaran selisih demo');
  await entry.getByRole('button',{name:'Catat penyelesaian'}).click();
+ await entry.getByText('Penerimaan kantong',{exact:true}).click();
+ await entry.getByLabel('Jumlah kantong').fill('2');
+ await entry.getByLabel('Kondisi awal').fill('Baik');
+ await entry.getByRole('button',{name:'Catat penerimaan'}).click();
  await entry.getByRole('button',{name:'Mulai proses'}).click();
  entry=await openQueue('Pesanan');
  await entry.getByRole('button',{name:'Siap diantar'}).click();
@@ -290,6 +295,7 @@ try{
  await entry.getByRole('button',{name:'Mulai pengantaran'}).click();
  page.once('dialog',dialog=>dialog.accept());
  await liveReceipt.locator('.invoice-status').getByText('Sedang diantar').waitFor();
+ await entry.getByLabel('Jumlah kantong diserahkan').fill('2');
  await entry.getByRole('button',{name:'Catat serah terima'}).click();
  await liveReceipt.locator('.invoice-status').getByText('Sudah diserahkan').waitFor();
  await viewer.close();

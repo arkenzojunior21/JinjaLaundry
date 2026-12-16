@@ -1,3 +1,11 @@
+import {Moderation} from './Moderation';
+import {ConversionReport} from './ConversionReport';
+import {BagCheck} from './BagCheck';
+import {Evidence} from './Evidence';
+import {DriverList} from './Couriers';
+import {Metrics} from './Metrics';
+import {Resources} from './Resources';
+import {BagLabels} from './BagLabels';
 import catalog from '../../shared/catalog.json';
 import {ServiceIcon, serviceUnit} from './ServiceIcon';
 import {CommissionSettings, FinanceTotals, type Finance} from './Commission';
@@ -28,7 +36,7 @@ type Line = { serviceId: string; name: string; unit: "kg" | "pcs"; price: number
 type Order = {
   commissionRate?:number; grossAmount:number; commissionAmount:number; netAmount:number;
   adjustmentAmount:number; availableAmount:number; recoveryAmount:number;
-  dueAt?:string;intake?:{bags:number;label:string;condition:string}; support?:{open:boolean}; delivery?:Delivery; balance?:Balance;payout?:Payout; prepaid?:boolean; payment?:Payment;reservation?:{contact:string;phone:string;note:string};
+  production?:{step:string;at:string;rack?:string;machine?:string}[];disputeUntil?:string;dueAt?:string;intake?:{bags:number;label:string;condition:string}; support?:{open:boolean}; delivery?:Delivery; balance?:Balance;payout?:Payout; prepaid?:boolean; payment?:Payment;reservation?:{contact:string;phone:string;note:string};
   id: string; shopId: string; shopName: string; customerName: string; customerPhoto?: string; status: string; createdAt: string;
   items: Line[]; estimatedTotal: number; total: number; reason: string;
   weightStatus: "none" | "pending" | "approved" | "declined"; actualQuantities: Record<string, number>;
@@ -318,23 +326,37 @@ function OrderCard({ order, admin, busy, save }: { order: Order; admin: boolean;
       <p>Tarif komisi {order.commissionRate.toLocaleString('id-ID')}% · Potongan {rupiah(order.commissionAmount)} · Bersih mitra {rupiah(order.netAmount)}</p>}
     {order.reservation&&<p>{order.reservation.contact} · {order.reservation.phone}<br/>{order.reservation.note}</p>}
     {order.delivery&&<DeliveryInfo delivery={order.delivery}/>}
+    {!admin&&order.delivery&&["Siap dijemput","Dalam penjemputan","Terjadwal diantar","Dalam pengantaran"].includes(order.status)&&<DriverList order={order.id}/>}
+    {!admin&&order.intake&&['Diterima','Diproses'].includes(order.status)&&<details>
+      <summary>Perbarui estimasi selesai</summary>
+      <form className="staff-form" onSubmit={e=>{
+        e.preventDefault();const values=new FormData(e.currentTarget);
+        void action('revise-target','Estimasi diperbarui.',{dueAt:values.get('time')+'+07:00',reason:values.get('reason')});
+      }}>
+        <label>Target selesai baru (WIB)<input type="datetime-local" name="time" min={wibInput()} required/></label>
+        <label>Alasan untuk pelanggan<input name="reason" required maxLength={240}/></label>
+        <button disabled={busy}>Simpan estimasi</button>
+      </form></details>}
     {order.dueAt&&<p>Target selesai · {dateFormat.format(new Date(order.dueAt))} WIB {order.status==='Diproses'&&Date.parse(order.dueAt)<Date.now()?'· Terlambat':''}</p>}
+    {order.status==='Sudah diserahkan'&&<p>Menunggu konfirmasi pelanggan{order.disputeUntil?' · Masa sanggah sampai '+dateFormat.format(new Date(order.disputeUntil))+' WIB':''}</p>}
+    {!admin&&order.intake&&order.status==='Diterima'&&<Evidence orderId={order.id} ticket="Penerimaan" disabled={busy}/>}
+    {!admin&&order.intake&&<details><summary>QR kantong</summary><BagLabels id={order.id} count={order.intake.bags}/></details>}
     {order.intake&&<p>{order.intake.bags} kantong · {order.intake.label} · {order.intake.condition}</p>}
     {!admin&&order.status==='Diterima'&&!order.intake&&<details><summary>Penerimaan kantong</summary><form onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);void action('intake','Penerimaan tercatat.',{bags:Number(f.get('bags')),condition:f.get('condition'),label:f.get('label')})}}>
       <label>Jumlah kantong<input type="number" min="1" max="1000" name="bags" required/></label><label>Label kantong<input name="label" defaultValue={order.id} required maxLength={100}/></label>
       <label>Kondisi awal<input name="condition" required maxLength={400}/></label><button disabled={busy}>Catat penerimaan</button></form></details>}
     {!admin&&['Dalam pengantaran','Dalam penjemputan'].includes(order.status)&&<details><summary>Kunjungan gagal</summary><form onSubmit={e=>{e.preventDefault();void action('delivery-failed','Kunjungan dapat dijadwalkan kembali.',{note:new FormData(e.currentTarget).get('note')})}}>
       <label>Alasan gagal<input required name="note" maxLength={300}/></label><button disabled={busy}>Catat kunjungan gagal</button></form></details>}
-    {!admin&&order.delivery&&['Menunggu jadwal','Siap diantar','Siap dijemput'].includes(order.status)&&
+    {!admin&&order.delivery&&['Menunggu jadwal','Menunggu pembayaran','Siap diantar','Siap dijemput'].includes(order.status)&&
       <form key={order.status} className="staff-form" onSubmit={event=>{
         event.preventDefault();
         const values=new FormData(event.currentTarget);
-        void action(order.status==='Menunggu jadwal'?'confirm-pickup':order.status==='Siap dijemput'?'reschedule-pickup':'schedule-return','Jadwal tersimpan.',
+        void action(order.status==='Menunggu jadwal'?'confirm-pickup':order.status!=='Siap diantar'?'reschedule-pickup':'schedule-return','Jadwal tersimpan.',
           {courier:values.get('courier'),scheduledAt:String(values.get('time'))+'+07:00'});
       }}><div className="staff-grid">
         <Field label="Nama kurir"><input required maxLength={80} name="courier" defaultValue={order.delivery.pickupCourier}/></Field>
-        <VisitTime config={visitConfig} label={order.status!=='Siap diantar'?'Jadwal penjemputan (WIB)':'Jadwal pengantaran (WIB)'} initial={order.status==='Menunggu jadwal'?wibInput(new Date(order.delivery.pickupAt)):''}/>
-      </div><button disabled={busy}>{order.status==='Menunggu jadwal'?'Konfirmasi jadwal jemput':order.status==='Siap dijemput'?'Ubah jadwal jemput':'Jadwalkan pengantaran'}</button></form>}
+        <VisitTime shopId={order.shopId} orderId={order.id} config={visitConfig} label={order.status!=='Siap diantar'?'Jadwal penjemputan (WIB)':'Jadwal pengantaran (WIB)'} initial={order.status==='Menunggu jadwal'?wibInput(new Date(order.delivery.pickupAt)):''}/>
+      </div><button disabled={busy}>{order.status==='Menunggu jadwal'?'Konfirmasi jadwal jemput':order.status!=='Siap diantar'?'Ubah jadwal jemput':'Jadwalkan pengantaran'}</button></form>}
     {!admin&&order.status==='Siap dijemput'&&<button disabled={busy} onClick={()=>void action('pickup-dispatch','Kurir berangkat menjemput.')}>Mulai penjemputan</button>}
     {!admin&&order.status==='Dalam penjemputan'&&<button disabled={busy} onClick={()=>void action('pickup-received','Cucian diterima toko.')}>Cucian tiba di toko</button>}
     {!admin&&order.status==='Terjadwal diantar'&&<button disabled={busy} onClick={()=>void action('return-dispatch','Kurir berangkat mengantar.')}>Mulai pengantaran</button>}
@@ -348,6 +370,8 @@ function OrderCard({ order, admin, busy, save }: { order: Order; admin: boolean;
       e.preventDefault();void action('review-transfer','Pelanggan dapat membaca alasan di nota.',{note:new FormData(e.currentTarget).get('note')});
     }}><label>Alasan jika transfer belum cocok<input name="note" required maxLength={240}/></label><button disabled={busy}>Minta pemeriksaan ulang</button></form>}
     {order.balance&&<section><strong>{order.balance.amount<0?'Pengembalian dana':'Tambahan pembayaran'} · {rupiah(Math.abs(order.balance.amount))}</strong>
+      {order.balance.progress?.map((s,i)=><p key={i}>{s.phase} · {s.note}</p>)}
+      {order.balance.amount<0&&!order.balance.closedAt&&admin&&<form className="staff-form" onSubmit={e=>{e.preventDefault();void action('refund-progress','Status refund disimpan.',{amount:order.balance!.amount,...Object.fromEntries(new FormData(e.currentTarget))})}}><label>Tahap refund simulasi<select name="phase"><option>Diproses</option><option>Gagal</option></select></label><label>Catatan untuk pelanggan<input name="note" required maxLength={200}/></label><button disabled={busy}>Perbarui status refund</button></form>}
       {order.balance.closedAt?<p>Diselesaikan · {order.balance.reference}</p>:<><p>Menunggu penyelesaian</p>
       {admin===(order.payment?.provider==='midtrans' && order.balance.amount<0)&&<form className="staff-form" onSubmit={e=>{
         e.preventDefault();void action('record-settlement','Penyelesaian tercatat.',{amount:order.balance!.amount,note:new FormData(e.currentTarget).get('note')});
@@ -365,7 +389,13 @@ function OrderCard({ order, admin, busy, save }: { order: Order; admin: boolean;
         e.preventDefault();const form=new FormData(e.currentTarget);void action('record-payout','Pencairan tercatat.',{amount:Number(form.get('amount')),note:form.get('note')});
       }}><label>Nominal yang sudah ditransfer<input required name="amount" type="number" readOnly value={order.availableAmount}/></label>
       {order.payment.sandbox?<p>Pencairan simulasi memakai referensi pesanan.</p>:<label>Referensi transfer<input required name="note" maxLength={120}/></label>}<button disabled={busy}>{order.payment.sandbox?'Catat pencairan simulasi':'Catat pencairan'}</button></form>}</section>}
-    {!admin&&['Siap diambil','Dalam pengantaran'].includes(order.status)&&<button className="staff-primary" disabled={busy} onClick={()=>{if(confirm('Cucian sudah diserahkan kepada pelanggan?'))void action('handover','Serah terima tercatat.')}}>Catat serah terima</button>}
+    {!admin&&order.intake&&['Siap diambil','Dalam pengantaran'].includes(order.status)&&<BagCheck id={order.id} count={order.intake.bags}/>}
+    {!admin&&['Siap diambil','Dalam pengantaran'].includes(order.status)&&<form className="staff-form" onSubmit={e=>{
+      e.preventDefault();
+      const bags=Number(new FormData(e.currentTarget).get('bags'));
+      if(confirm('Cucian sudah diserahkan kepada pelanggan?'))void action('handover','Serah terima tercatat.',{bags});
+    }}>{order.intake&&<label>Jumlah kantong diserahkan<input name="bags" type="number" min={1} required/></label>}
+    <button className="staff-primary" disabled={busy}>Catat serah terima</button></form>}
     <OrderDetails id={order.id} revision={order.status} staff admin={admin}/>
     <ul className="staff-order-items">
       {order.items.map(item => <li key={item.serviceId}>
@@ -401,9 +431,16 @@ function OrderCard({ order, admin, busy, save }: { order: Order; admin: boolean;
           <input type="number" min="0.01" step="0.01" required value={weights[item.serviceId] ?? ""}
             onChange={event => setWeights({ ...weights, [item.serviceId]: event.target.value })}/>
         </Field>)}</div><button className="staff-secondary" disabled={busy}>Simpan timbangan</button></form>}
-      <button className="staff-primary" disabled={busy || needsWeighing}
+      <button className="staff-primary" disabled={busy || needsWeighing || !order.intake}
         onClick={() => void action("process", "Pesanan mulai diproses.")}>Mulai proses</button>
     </>}
+    {order.production?.map((p,i)=><p key={i}>{p.step} · {dateFormat.format(new Date(p.at))} WIB {p.machine} {p.rack}</p>)}
+    {!admin&&order.status==='Diproses'&&<details><summary>Catat tahap produksi</summary>
+      <form className="staff-form" onSubmit={e=>{e.preventDefault();void action('stage','Tahap dicatat.',Object.fromEntries(new FormData(e.currentTarget)))}}>
+        <label>Tahap<select name="step">{['Pemilahan','Pencucian','Pengeringan','Penyetrikaan','Pengemasan','Pemeriksaan kualitas','Cuci ulang'].map(s=><option key={s}>{s}</option>)}</select></label>
+        <label>Mesin<input name="machine" maxLength={60}/></label><label>Rak<input name="rack" maxLength={60}/></label>
+        <button disabled={busy}>Simpan tahap</button>
+      </form></details>}
     {!admin && order.status === "Diproses" && <button className="staff-primary" disabled={busy}
       onClick={() => void action("finish", "Pesanan sudah selesai.")}>{order.delivery?'Siap diantar':'Siap diambil'}</button>}
   </article>;
@@ -516,12 +553,13 @@ function Workspace({ user, showShop, onChange }: WorkspaceProps) {
   const admin = user.role === "admin";
   const [orderFilter,setOrderFilter]=useState("Semua");
   const [pendingOnly,setPendingOnly]=useState(true);
+  const [bank,setBank]=useState('');
   const [payoutStore,setPayoutStore]=useState('');
   const [payoutFilter,setPayoutFilter]=useState("Semua");
   const allowed=(scope:string)=>!admin||!user.scopes||user.scopes.includes(scope);
   const canSeeOrders=allowed('support')||allowed('finance');
   // Tab awal mengikuti izin staf. Bandingkan dengan visibleSections saat menambah menu admin.
-  const [workspaceTab, setWorkspaceTab] = useState(admin ? (allowed('partners')?'Mitra laundry':allowed('finance')?'Pencairan QRIS':allowed('support')?'Bantuan pesanan':'Akses pengguna') : 'Pesanan');
+  const [workspaceTab, setWorkspaceTab] = useState(admin ? (allowed('partners')?'Mitra laundry':allowed('finance')?'Pencairan Mitra':allowed('support')?'Bantuan pesanan':'Akses pengguna') : 'Pesanan');
   const tab=showShop?'Toko saya':workspaceTab;
   function setTab(name:string){
     if(!admin && name==='Toko saya'){location.hash='pengaturan';return}
@@ -538,14 +576,14 @@ function Workspace({ user, showShop, onChange }: WorkspaceProps) {
   const refresh = useCallback(async (force=false) => {
     // Setiap refresh mendapat nomor urut. Respons lambat harus diabaikan jika pengguna sudah pindah tab.
     const id = ++sequence.current;
-    const params=new URLSearchParams({page:'1',queue:tab,before:cursor,q:search.trim(),status:tab==='Pesanan'?orderFilter:'Semua',pending:pendingOnly?'1':'0',payout:payoutFilter,shop:payoutStore});
+    const params=new URLSearchParams({page:'1',queue:tab,before:cursor,q:search.trim(),status:tab==='Pesanan'?orderFilter:'Semua',pending:pendingOnly?'1':'0',payout:payoutFilter,shop:payoutStore,bank});
     // Jalankan permintaan independen bersamaan. Cache toko mengurangi pembacaan katalog berulang.
-    const [shops,page,summary]=await Promise.all([(!force&&shopCache.current&&Date.now()-shopCache.current.at<60000?shopCache.current.shops:request<Shop[]>('/shops')),(['Pesanan','Riwayat','Bantuan pesanan','Pencairan QRIS','Pembayaran','Penjemputan','Pengantaran','Meja timbang'].includes(tab)?request<{orders:Order[];next:string|null}>('/orders?'+params):{orders:[],next:null}),canSeeOrders?request<Totals[]>('/orders?summary=1'):[]]);
+    const [shops,page,summary]=await Promise.all([(!force&&shopCache.current&&Date.now()-shopCache.current.at<60000?shopCache.current.shops:request<Shop[]>('/shops')),(['Pesanan','Riwayat','Bantuan pesanan','Pencairan Mitra','Pembayaran','Penjemputan','Pengantaran','Meja timbang'].includes(tab)?request<{orders:Order[];next:string|null}>('/orders?'+params):{orders:[],next:null}),canSeeOrders?request<Totals[]>('/orders?summary=1'):[]]);
     if (sequence.current === id){
       if(shopCache.current?.shops!==shops)shopCache.current={at:Date.now(),shops};
       setData({shops,...page,summary});
     }
-  }, [tab,cursor,search,orderFilter,pendingOnly,payoutFilter,payoutStore,canSeeOrders]);
+  }, [tab,cursor,search,orderFilter,pendingOnly,payoutFilter,payoutStore,bank,canSeeOrders]);
   useEffect(() => {
     let active = true;
     const update = () => {
@@ -598,12 +636,12 @@ function Workspace({ user, showShop, onChange }: WorkspaceProps) {
     ["Mitra", [["Mitra laundry",Store],["Katalog mitra",Tags],["Rekap toko",ChartNoAxesColumn]]],
     ["Pengguna", [["Akses pengguna",Users],["Permintaan privasi",ShieldCheck]]],
     ["Operasional", [["Pemeriksaan operasional",Activity]]],
-    ["Keuangan", [["Pencairan QRIS",ReceiptText],["Pembayaran",ReceiptText],["Laporan penjualan",ChartNoAxesColumn]]],
-    ["Pengawasan", [["Bantuan pesanan",ClipboardList],["Pesanan",ClipboardList],["Riwayat",History],["Log aktivitas",ClipboardList]]]
+    ["Keuangan", [["Ringkasan operasional",ChartNoAxesColumn],["Pencairan Mitra",ReceiptText],["Pembayaran",ReceiptText],["Laporan penjualan",ChartNoAxesColumn]]],
+    ["Pengawasan", [["Moderasi ulasan",ClipboardList],["Bantuan pesanan",ClipboardList],["Pesanan",ClipboardList],["Riwayat",History],["Log aktivitas",ClipboardList]]]
   ] : [
     ["Operasional", [["Bantuan pesanan",ClipboardList],["Pesanan",ClipboardList],["Penjemputan",Truck],["Meja timbang",Scale],["Pengantaran",PackageCheck],["Riwayat",History]]],
-    ["Keuangan", [["Pembayaran",ReceiptText],["Pencairan QRIS",ReceiptText],["Laporan penjualan",ChartNoAxesColumn]]],
-    ["Toko", [["Layanan dan harga",Tags],["Toko saya",Store]]]
+    ["Keuangan", [["Ringkasan operasional",ChartNoAxesColumn],["Pembayaran",ReceiptText],["Pencairan Mitra",ReceiptText],["Laporan penjualan",ChartNoAxesColumn]]],
+    ["Toko", [["Kurir toko",Truck],["Sumber daya",Tags],["Layanan dan harga",Tags],["Toko saya",Store]]]
   ];
   if (admin && !user.scopes) {
     sections.find(([name])=>name==='Keuangan')?.[1].push(['Pengaturan Komisi',Scale]);
@@ -631,7 +669,7 @@ function Workspace({ user, showShop, onChange }: WorkspaceProps) {
   const history = data?.orders.filter(order => closedStatuses.includes(order.status)) ?? [];
   // Hitung prioritas dari data yang tersedia sesuai peran pengguna.
   const priorities=data ? (admin ? [
-        {name:"QRIS siap dicairkan",value:data.summary.reduce((n,r)=>n+r.payable,0),to:"Pencairan QRIS"},
+        {name:"Siap dicairkan",value:data.summary.reduce((n,r)=>n+r.payable,0),to:"Pencairan Mitra"},
       ] : [
         {name:"Pesanan menunggu konfirmasi",value:data.summary.reduce((n,r)=>n+r.confirmation,0),to:"Pesanan"},
         {name:"Siap ditimbang",value:data.summary.reduce((n,r)=>n+r.weighing,0),to:"Meja timbang"},
@@ -656,7 +694,7 @@ function Workspace({ user, showShop, onChange }: WorkspaceProps) {
       <FinanceTotals rows={data.summary}/>
     </details>}
     {priorities.length>0 && <div className="work-priorities" aria-label="Akses cepat">
-      {priorities.map(item=><button key={item.name} onClick={()=>{setCursor("");setSearch("");setPendingOnly(true);setTab(item.to);setNotice(null);if(item.to==="Pencairan QRIS"){setPayoutStore("");setPayoutFilter("Siap dicairkan")}setOrderFilter(!admin && item.to==="Pesanan"?"Menunggu konfirmasi":"Semua")}}><span>{item.name}</span><strong>{item.value}</strong><ArrowUpRight size={17}/></button>)}
+      {priorities.map(item=><button key={item.name} onClick={()=>{setCursor("");setSearch("");setPendingOnly(true);setTab(item.to);setNotice(null);if(item.to==="Pencairan Mitra"){setPayoutStore("");setPayoutFilter("Siap dicairkan")}setOrderFilter(!admin && item.to==="Pesanan"?"Menunggu konfirmasi":"Semua")}}><span>{item.name}</span><strong>{item.value}</strong><ArrowUpRight size={17}/></button>)}
     </div>}
     <div className="staff-layout"><nav className="staff-nav" aria-label={admin ? "Navigasi admin" : "Navigasi mitra"}>
       <select className="mobile-work-menu" aria-label={admin?"Menu admin":"Menu mitra"} value={tab} onChange={e=>chooseSection(e.target.value)}>
@@ -666,9 +704,12 @@ function Workspace({ user, showShop, onChange }: WorkspaceProps) {
         <button key={name} aria-current={tab === name ? "page" : undefined} onClick={() => chooseSection(name)}><Icon size={19} aria-hidden="true"/>{name}</button>)}</Fragment>)}
     </nav><div className="staff-column">
       {data&&tab==="Bantuan pesanan"&&<section><h2>Bantuan pesanan</h2>{!data?.orders.some(o=>o.support?.open)&&<p>Belum ada laporan terbuka.</p>}{data?.orders.filter(o=>o.support?.open).map(o=><OrderEntry key={o.id} order={o} admin={admin} busy={busy} save={guardedSave}/>)}</section>}
-      {data&&['Pesanan','Riwayat','Bantuan pesanan','Pencairan QRIS','Pembayaran','Penjemputan','Pengantaran','Meja timbang'].includes(tab)&&<>
+      {data&&['Pesanan','Riwayat','Bantuan pesanan','Pencairan Mitra','Pembayaran','Penjemputan','Pengantaran','Meja timbang'].includes(tab)&&<>
       {tab!=="Pesanan" && tab!=="Riwayat" && <label className="staff-field">Cari di seluruh antrean<input type="search" value={search} onChange={e=>searchOrders(e.target.value)}/></label>}
       {cursor&&<button onClick={()=>setCursor('')}>Halaman pertama</button>}{data.next&&<button onClick={()=>setCursor(data.next!)}>Halaman berikutnya</button>}</>}
+      {data&&allowed('finance')&&tab==='Ringkasan operasional'&&<Metrics shopName={admin?undefined:data.shops.find(s=>s.id===user.shopId)?.name} shops={admin?data.shops:undefined}/>}
+      {data&&!admin&&tab==='Kurir toko'&&<section><h2>Kurir toko</h2><DriverList/></section>}
+      {data&&!admin&&tab==='Sumber daya'&&<section><h2>Sumber daya</h2><Resources/></section>}
       {notice && <p className="staff-notice" role={notice.error ? "alert" : "status"}>{notice.text}</p>}
       {!data && (!notice ? <p role="status">Memuat ruang kerja…</p> : <button className="staff-secondary" onClick={() => {
         setNotice(null); void refresh().catch(error => setNotice({ error: true, text: messageOf(error) }));
@@ -676,21 +717,26 @@ function Workspace({ user, showShop, onChange }: WorkspaceProps) {
       {admin && allowed('access') && tab === "Akses pengguna" && <AccountAccess onChange={() => {void refresh(true).catch(error => setNotice({error:true,text:messageOf(error)})); onChange?.()}}/>}
       {admin && allowed('access') && tab === "Permintaan privasi" && <PrivacyRequests/>}
       {admin && canSeeOrders && tab === "Pemeriksaan operasional" && <Operations/>}
+      {admin&&allowed('support')&&tab==='Moderasi ulasan'&&<Moderation/>}
+      {admin&&allowed('finance')&&tab==='Ringkasan operasional'&&<ConversionReport/>}
       {admin && tab === "Log aktivitas" && <ActivityLog/>}
       {admin && !user.scopes && tab==='Pengaturan Komisi' && <CommissionSettings/>}
       {data && tab === "Laporan penjualan"  && <SalesReport shopName={admin?undefined:data.shops.find(s=>s.id===user.shopId)?.name} shops={admin?data.shops:undefined}/>}
-      {data && tab === "Pencairan QRIS" && <section className="staff-column">
-        <h2>Pencairan QRIS</h2>
+      {data && tab === "Pencairan Mitra" && <section className="staff-column">
+        <h2>Pencairan Mitra</h2>
         {admin&&<label className="staff-field">Toko mitra<select value={payoutStore} onChange={e=>{setCursor('');setPayoutStore(e.target.value)}}>
           <option value="">Semua toko</option>{data.shops.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label>}
         <div className="sales-totals"><div>Pembayaran pelanggan · bruto<strong>{rupiah(data.summary.filter(r=>!payoutStore||r.shop_id===payoutStore).reduce((sum,r)=>sum+r.gross,0))}</strong></div>
           <div>Refund dan penyesuaian<strong>{rupiah(data.summary.filter(r=>!payoutStore||r.shop_id===payoutStore).reduce((sum,r)=>sum+r.adjustments,0))}</strong></div></div>
         <FinanceTotals rows={data.summary.filter(r=>!payoutStore||r.shop_id===payoutStore)}/>
+        <Field label="Metode pembayaran dalam daftar"><select value={bank} onChange={e=>{setCursor('');setBank(e.target.value)}}>
+          <option value="">Semua metode</option>{['QRIS','GoPay','BNI','BCA','BRI','Mandiri'].map(name=><option key={name}>{name}</option>)}
+        </select></Field>
         <Field label="Status pencairan"><select value={payoutFilter} onChange={e=>{setCursor('');setPayoutFilter(e.target.value)}}>
           {["Semua","Siap dicairkan","Belum memenuhi syarat","Sudah ditransfer"].map(state=><option key={state}>{state}</option>)}</select></Field>
         {shownPayouts.length?shownPayouts.map(o=><details className="staff-details" key={o.id}>
           <summary>{o.shopName} · {o.id} · {payoutState(o)}</summary>
-          {payoutState(o)==="Belum memenuhi syarat" && <p>{o.support?.open?"Selesaikan laporan di Bantuan pesanan.":o.status==="Ditolak"?"Pesanan ditolak.":o.balance&&!o.balance.closedAt?"Selisih biaya masih terbuka.":!closedStatuses.includes(o.status)?"Menunggu penyelesaian pesanan.":"Tidak ada nominal yang dapat dicairkan."}</p>}
+          {payoutState(o)==="Belum memenuhi syarat" && <p>{o.support?.open?"Selesaikan laporan di Bantuan pesanan.":o.status==="Ditolak"?"Pesanan ditolak.":o.balance&&!o.balance.closedAt?"Selisih biaya masih terbuka.":o.status==='Sudah diserahkan'?'Menunggu konfirmasi atau akhir masa sanggah.':!closedStatuses.includes(o.status)?"Menunggu penyelesaian pesanan.":"Tidak ada nominal yang dapat dicairkan."}</p>}
           <OrderCard order={o} admin={admin} busy={busy} save={guardedSave}/></details>):<Empty title="Tidak ada pencairan dalam pilihan ini">Penerimaan QRIS muncul setelah pembayaran dikonfirmasi.</Empty>}
       </section>}
       {data && tab === "Pembayaran" && <section className="staff-column"><h2>Pembayaran</h2>

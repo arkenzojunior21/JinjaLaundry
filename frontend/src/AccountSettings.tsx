@@ -1,3 +1,4 @@
+import {Sessions,NotificationPreferences} from './Preferences';
 import {confirmAction} from './confirmAction';
 import {ProfileBio} from './ProfileBio';
 import {useEffect,useState} from 'react';
@@ -54,6 +55,7 @@ function AccountPanel({user,renderBio}:{user:User;renderBio?:(email?:string|null
  }
  const options=<div className="profile-options">
    <section><h2>Keamanan akun</h2><a href="#kata-sandi">Ganti kata sandi</a>{!renderBio&&mail?.email&&<p>Email pemulihan · {mail.email}</p>}</section>
+   <Sessions key={user.id}/>
    {mail?.enabled&&!mail.email&&<section><h2>Tambahkan email</h2>
    {mail.pending&&<><p>Kode verifikasi sudah dikirim ke <strong>{mail.pending}</strong>. Masukkan kode dari email tersebut.</p><form onSubmit={e=>{e.preventDefault();void save('/api/verify-email','POST',Object.fromEntries(new FormData(e.currentTarget)))}}><label>Kode dari email<input name="code" autoComplete="one-time-code" required minLength={32} maxLength={32}/></label><button disabled={busy}>Verifikasi email</button></form></>}
    <details key={mail.pending||'request'}><summary>{mail.pending?'Kirim ulang kode':'Tambahkan email untuk pemulihan akun'}</summary>
@@ -71,7 +73,8 @@ function AccountPanel({user,renderBio}:{user:User;renderBio?:(email?:string|null
      if(await save('/api/addresses','POST',{area:data.get('area'),address:data.get('address'),preferred:data.has('preferred')}))form.reset()}}>
      <label>Kecamatan<input name="area" maxLength={160} required/></label><label>Alamat lengkap<textarea name="address" autoComplete="street-address" required maxLength={300}/></label>
      {!!addresses.length&&<label className="profile-check"><input type="checkbox" name="preferred"/>Jadikan alamat utama</label>}<button disabled={busy}>Simpan alamat baru</button></form></details></section>}
-   {pushKey&&'PushManager' in window&&<section><h2>Notifikasi pesanan</h2><button disabled={busy} onClick={()=>void notify(true)}>Aktifkan di perangkat ini</button><button disabled={busy} onClick={()=>void notify(false)}>Matikan notifikasi</button></section>}
+   {user.role!=='admin'&&<NotificationPreferences key={'preferences-'+user.id}/>}
+   {user.role!=='admin'&&pushKey&&'PushManager' in window&&<section><h2>Notifikasi pesanan</h2><button disabled={busy} onClick={()=>void notify(true)}>Aktifkan di perangkat ini</button><button disabled={busy} onClick={()=>void notify(false)}>Matikan notifikasi</button></section>}
    {(user.role!=='admin')&&<details><summary>Bantuan akun dan privasi</summary>
    <form onSubmit={async e=>{
      e.preventDefault();

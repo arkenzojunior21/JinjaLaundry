@@ -19,7 +19,7 @@ export function OutletFeature({shops}: {shops: Shop[]}) {
       <WasherCycle/>
       <h1>Laundry di Surabaya</h1>
       <div className="mobile-discovery">
-        {lowestRate!==null&&<p>{outlets.length} toko · Mulai {rupiah(lowestRate)}/kg</p>}
+        <p>{outlets.length} toko aktif{lowestRate!==null&&<> · Mulai {rupiah(lowestRate)}/kg</>}</p>
         <a href="#toko-jinja">Cari toko laundry <ArrowRight size={18} aria-hidden="true"/></a>
       </div>
     </section>

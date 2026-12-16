@@ -5,7 +5,7 @@ const loopback=['localhost','127.0.0.1','[::1]'];
 export const banks = ['BNI','BCA','Mandiri'] as const;
 export type Bank = typeof banks[number];
 export type Destination = {bank:Bank;holder:string;number:string};
-export type Payment = Omit<Destination,"bank"> & {bank:Bank|"BRI"|"QRIS"|"GoPay";qr?:string;qrPayload?:string;demo?:boolean} & {provider?:'midtrans';channel?:'gopay'|'bank_transfer'|'echannel';companyCode?:string;sandbox?:boolean;reference?:string;reviewNote?:string;reportedAt?:string;verifiedAt?:string;status:'Menunggu transfer'|'Menunggu verifikasi'|'Lunas'|'Kedaluwarsa';amount:number};
+export type Payment = Omit<Destination,"bank"> & {bank:Bank|"BRI"|"QRIS"|"GoPay";qr?:string;qrPayload?:string;demo?:boolean} & {provider?:'midtrans';expiresAt?:string;channel?:'gopay'|'bank_transfer'|'echannel';companyCode?:string;sandbox?:boolean;reference?:string;reviewNote?:string;reportedAt?:string;verifiedAt?:string;status:'Menunggu transfer'|'Menunggu verifikasi'|'Lunas'|'Kedaluwarsa';amount:number};
 // Nama metode menentukan nama berkas logo. Cek pemetaan khusus sebelum mengganti aset bank.
 export function PaymentLogo({method}:{method:string}){
  const assets:Record<string,string>={QRIS:'qris.svg',GoPay:'gopay.png',BRI:'bank-bri.png'};
@@ -102,6 +102,22 @@ function ScanCode({payment,orderId}:{payment:Payment;orderId:string}){
  </figure>;
 }
 
+function PaymentCountdown({expiresAt}:{expiresAt:string}){
+ const [now,setNow]=useState(Date.now);
+ const remaining=Math.ceil((Date.parse(expiresAt)-now)/1000);
+ const ticking=remaining>0;
+ useEffect(()=>{
+   if(!ticking)return;
+   const timer=window.setInterval(()=>setNow(Date.now()),1000);
+   return ()=>window.clearInterval(timer);
+ },[ticking]);
+ if(!Number.isFinite(remaining))return null;
+ if(!ticking)return <p role="status">Waktu pembayaran habis. Tunggu konfirmasi Midtrans sebelum membuat tagihan baru.</p>;
+ const units=[Math.floor(remaining/3600),Math.floor(remaining/60)%60,remaining%60];
+ return <p>Batas pembayaran <time dateTime={expiresAt}>{new Date(expiresAt).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})} WIB</time>
+   {' · '}<strong role="timer">{units.map(v=>String(v).padStart(2,'0')).join(':')}</strong></p>;
+}
+
 export function TransferDetails({payment,orderId,simulator=false}:{payment:Payment;orderId:string;simulator?:boolean}){
  const qris=payment.bank==='QRIS';
  const [feedback,setFeedback]=useState(''),[opening,setOpening]=useState(false);
@@ -117,6 +133,8 @@ export function TransferDetails({payment,orderId,simulator=false}:{payment:Payme
  }
  return <div className="transfer-details">
    <div className="transfer-heading"><PaymentLogo method={payment.bank}/><strong>{payment.status}</strong></div>
+   {payment.sandbox&&<p className="sandbox-warning">Midtrans Sandbox · Gunakan simulator saja. Jangan kirim uang sungguhan.</p>}
+   {payment.expiresAt&&payment.status==='Menunggu transfer'&&<PaymentCountdown expiresAt={payment.expiresAt}/>}
    {qris&&payment.sandbox&&payment.status==='Menunggu transfer'&&(payment.channel!=='gopay'||simulator)&&<ScanCode payment={payment} orderId={orderId}/>}
    {simulator&&payment.bank==='GoPay'&&payment.status==='Menunggu transfer'&&<button disabled={opening} onClick={openWallet}>Lanjut ke GoPay Sandbox</button>}
    {payment.demo&&!qris&&<p>Simulasi demo · jangan kirim uang.</p>}
