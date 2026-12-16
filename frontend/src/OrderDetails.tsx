@@ -83,8 +83,10 @@ export function OrderDetails({id,revision,staff=false,admin=false,canRefund=admi
    setBusy(true);setMessage('');
    try{await operation()}catch(e){setMessage(errorText(e))}finally{setBusy(false)}
  }
- return <details onToggle={e=>{if(e.currentTarget.open)void run(refresh)}}>
-   <summary>Riwayat, bantuan dan tautan nota</summary><Progress status={revision}/>
+ return <details className={staff?'staff-order-history':undefined} onToggle={e=>{if(e.currentTarget.open)void run(refresh)}}>
+   <summary>{staff?'Riwayat dan nota':'Riwayat, bantuan dan tautan nota'}</summary>
+   <div className="order-history-content">
+   <Progress status={revision}/>
    {support&&<SupportPanel key={JSON.stringify([id,support.support?.number,support.support?.messages?.length])}
      order={support} busy={busy} staff={staff} admin={admin} canRefund={canRefund}
      refresh={()=>void run(refresh)} submit={body=>void run(async()=>{
@@ -95,8 +97,11 @@ export function OrderDetails({id,revision,staff=false,admin=false,canRefund=admi
      })}/>}
    {message&&<p role="status">{message}</p>}
    {support?<Timeline entries={entries}/>:busy&&<p role="status">Memuat riwayat…</p>}
+   <div className="order-history-actions">
    <button disabled={busy} onClick={()=>void run(async()=>{const result=await api<{path:string;origin:string|null}>(path+'/receipt-link','POST',{});setLink(new URL(result.path,result.origin||location.origin).href)})}>Tampilkan tautan nota</button>
-   {link&&<p><a href={link} target="_blank" rel="noreferrer">Buka nota publik</a> · Tautan berlaku hingga tujuh hari sejak dibuat.<input readOnly aria-label="Tautan nota" value={link} onFocus={e=>e.currentTarget.select()}/></p>}
    <button disabled={busy} onClick={async()=>{if(await confirmAction('Cabut tautan nota '+id+'?', 'Siapa pun yang memiliki tautan lama tidak dapat lagi membuka nota melaluinya.', 'Ya, cabut'))void run(async()=>{await api(path+'/receipt-link','DELETE');setLink('');setMessage('Tautan nota sebelumnya sudah dicabut.')})}}>Cabut tautan nota</button>
+   </div>
+   {link&&<p><a href={link} target="_blank" rel="noreferrer">Buka nota publik</a> · Tautan berlaku hingga tujuh hari sejak dibuat.<input readOnly aria-label="Tautan nota" value={link} onFocus={e=>e.currentTarget.select()}/></p>}
+   </div>
  </details>
 }

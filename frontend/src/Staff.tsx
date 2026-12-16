@@ -384,14 +384,28 @@ function OrderCard({ order, admin, busy, save }: { order: Order; admin: boolean;
       {admin===(order.payment?.provider==='midtrans' && order.balance.amount<0)&&<form className="staff-form" onSubmit={e=>{
         e.preventDefault();void action('record-settlement','Penyelesaian tercatat.',{amount:order.balance!.amount,note:new FormData(e.currentTarget).get('note')});
       }}><label>Referensi setelah dana diserahkan<input required name="note" maxLength={120}/></label><button disabled={busy}>Catat penyelesaian</button></form>}</>}</section>}
-    {order.payment?.provider==='midtrans'&&order.payment.status==='Lunas'&&<section><strong>Pencairan mitra</strong>
+    {order.payment?.provider==='midtrans'&&order.payment.status==='Lunas'&&<section className="staff-payout">
+      <div className="staff-row"><strong>Pencairan mitra</strong><Badge value={payoutState(order)}/></div>
       {order.commissionRate !== undefined && <>
-        <p>{order.shopName} · {payoutState(order)}</p>
-        <p>Tagihan {rupiah(order.payment.amount)} · Penyesuaian {rupiah(order.adjustmentAmount)} · Bruto akhir {rupiah(order.grossAmount)}</p>
-        <p>Komisi platform ({order.commissionRate.toLocaleString('id-ID')}%) {rupiah(order.commissionAmount)} · Bersih mitra {rupiah(order.netAmount)}</p>
-        <p>Siap dicairkan <strong>{rupiah(order.availableAmount)}</strong></p>
-        {order.recoveryAmount>0 && <p>Perlu ditagih kembali {rupiah(order.recoveryAmount)}</p>}
-        {order.payout && <p>Dicairkan {dateFormat.format(new Date(order.payout.at))} WIB · {rupiah(order.payout.amount)} · {order.payout.reference}{order.payout.destination && ' · '+order.payout.destination.bank+' •••• '+order.payout.destination.lastFour}</p>}
+        {order.availableAmount>0 && <div className="staff-row"><span>Siap dicairkan</span><strong>{rupiah(order.availableAmount)}</strong></div>}
+        {order.recoveryAmount>0 && <div className="staff-row"><span>Perlu ditagih kembali</span><strong>{rupiah(order.recoveryAmount)}</strong></div>}
+        {order.payout && <div className="staff-row"><span>Sudah dicairkan</span><strong>{rupiah(order.payout.amount)}</strong></div>}
+        <details className="staff-payout-breakdown">
+          <summary>Rincian pencairan</summary>
+          <dl>
+            {admin && <><dt>Toko</dt><dd>{order.shopName}</dd></>}
+            <dt>Tagihan</dt><dd>{rupiah(order.payment.amount)}</dd>
+            <dt>Penyesuaian</dt><dd>{rupiah(order.adjustmentAmount)}</dd>
+            <dt>Bruto akhir</dt><dd>{rupiah(order.grossAmount)}</dd>
+            <dt>Komisi platform ({order.commissionRate.toLocaleString('id-ID')}%)</dt><dd>{rupiah(order.commissionAmount)}</dd>
+            <dt>Bersih mitra</dt><dd>{rupiah(order.netAmount)}</dd>
+            {order.payout && <>
+              <dt>Waktu pencairan</dt><dd>{dateFormat.format(new Date(order.payout.at))} WIB</dd>
+              <dt>Referensi</dt><dd>{order.payout.reference}</dd>
+              {order.payout.destination && <><dt>Rekening tujuan</dt><dd>{order.payout.destination.bank} •••• {order.payout.destination.lastFour}</dd></>}
+            </>}
+          </dl>
+        </details>
       </>}
       {payoutState(order)==='Siap dicairkan' && !destination && <p>Mitra perlu mengisi rekening pencairan di Toko saya.</p>}
       {admin&&destination&&payoutState(order)==='Siap dicairkan'&&<form className="staff-form" onSubmit={e=>{
@@ -407,8 +421,10 @@ function OrderCard({ order, admin, busy, save }: { order: Order; admin: boolean;
     <button className="staff-primary" disabled={busy}>Catat serah terima</button></form>}
     {!admin&&!['Ditolak','Dibatalkan','Sudah diserahkan','Selesai'].includes(order.status)&&
       <details className="staff-status-note"><summary>Catatan untuk pelanggan</summary>
-        <label>Catatan status (opsional)<textarea value={statusNote} maxLength={300} rows={2} onChange={event=>setStatusNote(event.target.value)}/></label>
-        <small>Catatan dikirim bersama perubahan status, misalnya informasi pengambilan.</small>
+        <Field label="Catatan status (opsional)">
+          <textarea value={statusNote} maxLength={300} rows={3} onChange={event=>setStatusNote(event.target.value)}/>
+        </Field>
+        <small>Catatan dikirim saat status pesanan diperbarui.</small>
       </details>}
     <OrderDetails id={order.id} revision={order.status+(order.delivery?.proposal?.id??'')} staff admin={admin}/>
     <ul className="staff-order-items">
