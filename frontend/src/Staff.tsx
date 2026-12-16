@@ -453,7 +453,7 @@ function Partners({ shops, busy, save }: { shops: Shop[]; busy: boolean; save: M
   return <section className="staff-column"><div className="staff-heading"><h2>Mitra laundry</h2></div>
     <Field label="Cari mitra"><input type="search" placeholder="Nama toko atau area" value={query} onChange={event => setQuery(event.target.value)}/></Field>
     {shown.map(shop => <details className="work-entry" key={shop.id}>
-      <summary><span className="entry-person"><strong>{shop.name}</strong><small>{shop.area} · {shop.hours}</small></span>
+      <summary><span className="partner-identity"><img className="shop-thumbnail" src={shop.photo} alt=""/><span className="entry-person"><strong>{shop.name}</strong><small>{shop.area} · {shop.hours}</small></span></span>
         <Badge value={shop.active ? "Aktif" : shop.pendingReview?"Menunggu pemeriksaan":"Nonaktif"}/><ChevronDown size={16} aria-hidden="true"/>
       </summary>
       <div className="staff-card staff-column">
@@ -668,7 +668,7 @@ function Workspace({ user, showShop, onChange }: WorkspaceProps) {
         <h2>Rekap toko</h2>
         <div className="shop-ledger">{data.shops.map(store => {
           const summary=data.summary.find(r=>r.shop_id===store.id);
-          return <article key={store.id}><img src={store.photo} alt=""/><div><h3>{store.name}</h3><small>{store.area}</small></div>
+          return <article key={store.id}><img className="shop-thumbnail" src={store.photo} alt=""/><div><h3>{store.name}</h3><small>{store.area}</small></div>
             <dl><dt>Pesanan</dt><dd>{summary?.total??0}</dd><dt>Selesai</dt><dd>{summary?.completed??0}</dd></dl>
           </article>;
         })}</div>
