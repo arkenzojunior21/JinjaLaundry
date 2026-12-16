@@ -1,0 +1,21 @@
+.order-filters {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr)) auto;
+  align-items:end;
+  gap:14px;
+  padding:18px;
+  border:1px solid #d4deea;
+  border-radius:16px;
+  background:white;
+}
+.order-filters label {display:grid;gap:6px;min-width:0;font-size:.88rem;font-weight:650;color:#152d52}
+.order-filters :is(input,select,button) {
+  min-width:0;width:100%;height:44px;padding:0 10px;
+  background:white;color:#152d52;border:1px solid #bbcadd;border-radius:9px;font:inherit;
+}
+.order-filters :is(input,select) {font-weight:450}
+.order-filters button {font-size:.9rem;font-weight:650;background:#edf3fa}
+.order-filters button:disabled {opacity:.55;cursor:default}
+.order-count {scroll-margin-top:96px;color:#465c78;font-size:.9rem;margin:16px 0}
+@media(max-width:800px){.order-filters {grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:540px){.order-filters {grid-template-columns:1fr;gap:10px;padding:14px}}

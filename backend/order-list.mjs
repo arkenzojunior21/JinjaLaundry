@@ -57,9 +57,29 @@ export async function orderList(db,user,query,summary=false){
    if(typeof query.q!=='string'||query.q.length>120)fail(422,'Pencarian terlalu panjang.');
    values.push(query.q);where.push("strpos(lower(concat_ws(' ',id,doc->>'shopName',doc->>'customerName')),lower($"+values.length+'))>0');
  }
+ let pagination;
+ if(user.role==='customer' && query.page==='1' && query.customerPage!==undefined){
+   if(!/^[1-9]\d{0,8}$/.test(query.customerPage))fail(422,'Halaman tidak valid.');
+   if(query.date){
+     const start=new Date(query.date+'T00:00:00+07:00');
+     if(!/^\d{4}-\d{2}-\d{2}$/.test(query.date) || !Number.isFinite(+start) ||
+       new Date(+start+7*3600000).toISOString().slice(0,10)!==query.date)fail(422,'Tanggal tidak valid.');
+     where.push(`(doc->>'createdAt')::timestamptz >= ${add(start)} AND (doc->>'createdAt')::timestamptz < ${add(new Date(+start+86400000))}`);
+   }
+   if(query.method==='pickup')where.push("doc->>'delivery' IS NOT NULL");
+   if(query.method==='self')where.push("doc->>'delivery' IS NULL");
+   const {rows:counts}=await db.query("SELECT doc->>'status' AS status,count(*)::int AS count FROM orders WHERE "+where.join(' AND ')+" GROUP BY 1 ORDER BY 1",values);
+   const total=counts.reduce((sum,row)=>sum+(!query.status||query.status==='Semua'||query.status===row.status?row.count:0),0);
+   const size=5;
+   const pageNumber=Math.min(Number(query.customerPage),Math.max(1,Math.ceil(total/size)));
+   pagination={total,size,pageNumber,statuses:counts.map(row=>row.status)};
+ }
  if(query.status && query.status!=='Semua'){values.push(query.status);where.push("doc->>'status'=$"+values.length)}
  const review=user.role==='customer'?", (SELECT jsonb_build_object('rating',rating,'comment',comment) FROM order_reviews WHERE order_id=orders.id) AS review":"";
  const photo=user.role==='partner'?", EXISTS(SELECT 1 FROM account_profiles WHERE account_id=orders.customer_id AND photo<>'') AS has_photo":"";
- const {rows}=await db.query('SELECT sequence,doc'+review+photo+(priority?', '+priority+' AS slot':'')+' FROM orders WHERE '+where.join(' AND ')+' ORDER BY '+(priority?priority+' ASC, ':'')+'sequence DESC LIMIT 51',values);
+ const sort=pagination?"(doc->>'createdAt')::timestamptz DESC, ":priority?priority+' ASC, ':'';
+ const limit=pagination?' LIMIT '+pagination.size+' OFFSET '+add((pagination.pageNumber-1)*pagination.size):' LIMIT 51';
+ const {rows}=await db.query('SELECT sequence,doc'+review+photo+(priority?', '+priority+' AS slot':'')+' FROM orders WHERE '+where.join(' AND ')+' ORDER BY '+sort+'sequence DESC'+limit,values);
+ if(pagination)return {...pagination,orders:rows.map(r=>r.review?{...r.doc,review:r.review}:r.doc),next:null};
  return {orders:rows.slice(0,50).map(r=>r.has_photo?{...r.doc,customerPhoto:"/api/orders/"+encodeURIComponent(r.doc.id)+"/customer-photo"}:r.review?{...r.doc,review:r.review}:r.doc),next:rows.length>50?rows[49].sequence+(schedule?'|'+rows[49].slot:''):null};
 }

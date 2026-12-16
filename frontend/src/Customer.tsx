@@ -1,19 +1,52 @@
 import {OrderReview} from './Reviews';
 import {DeliveryInfo} from './DeliveryInfo';
 import {useEffect,useRef,useState} from 'react';
-import {ShoppingBag,CheckCircle2} from 'lucide-react';
+import './customer-orders.css';
+import {ShoppingBag,CheckCircle2,ChevronLeft,ChevronRight} from 'lucide-react';
 import {api,rupiah,errorText,type Shop,type User,type Order} from './api';
+
+const defaults={date:'',status:'',method:'',customerPage:'1'};
+type OrderPage={orders:Order[];total:number;size:number;pageNumber:number;statuses:string[]};
 
 // Pesanan milik pelanggan yang login diambil dari server. Setiap kartu memakai id untuk membuka nota yang sesuai.
 export function CustomerOrders({user,login,orderId}:{user:User|null;login:()=>void;shops:Shop[];orderId?:string}){
  const [orders,setOrders]=useState<Order[]>([]),[err,setErr]=useState(''),[busy,setBusy]=useState(false);
  const revision=useRef(0);
- const [loading,setLoading]=useState(true),[cursor,setCursor]=useState(''),[next,setNext]=useState<string|null>(null);
+ const [loading,setLoading]=useState(true);
+ const [filters,setFilters]=useState(defaults);
+ const [info,setInfo]=useState<Omit<OrderPage,'orders'>>({total:0,size:1,pageNumber:1,statuses:[]});
+ const results=useRef<HTMLParagraphElement>(null);
+ const scrollPending=useRef(false);
+ const {total,size,pageNumber,statuses}=info;
+ const pages=Math.ceil(total/size);
+ const filtered=Boolean(filters.date||filters.method||filters.status);
+ function change(update:Partial<typeof defaults>,scroll=false){
+   revision.current++;
+   setLoading(true);
+   setErr('');
+   scrollPending.current=scroll;
+   setOrders([]);
+   setFilters(prev=>({...prev,customerPage:'1',...update}));
+ }
+ useEffect(()=>{
+   if(!loading && scrollPending.current){
+     scrollPending.current=false;
+     results.current?.focus({preventScroll:true});
+     results.current?.scrollIntoView({block:'start'});
+   }
+ },[loading]);
  async function refresh(){
    const current=++revision.current;
    try{
-     const result=orderId?{orders:[await api<Order>('/api/orders/'+encodeURIComponent(orderId))],next:null}:await api<{orders:Order[];next:string|null}>('/api/orders?page=1&before='+cursor);
-     if(current===revision.current){setOrders(result.orders);setNext(result.next);setErr('')}
+     const result=orderId
+       ? {orders:[await api<Order>('/api/orders/'+encodeURIComponent(orderId))],total:1,size:1,pageNumber:1,statuses:[]}
+       : await api<OrderPage>('/api/orders?'+new URLSearchParams({page:'1',...filters}));
+     if(current===revision.current){
+       const {orders,...metadata}=result;
+       setOrders(orders);
+       setInfo(metadata);
+       setErr('');
+     }
    }catch(e){if(current===revision.current)setErr(errorText(e))}finally{if(current===revision.current)setLoading(false)}
  }
  useEffect(()=>{
@@ -23,10 +56,40 @@ export function CustomerOrders({user,login,orderId}:{user:User|null;login:()=>vo
    const timer=window.setInterval(check,15000);
    document.addEventListener('visibilitychange',check);
    return ()=>{revision.current++;window.clearInterval(timer);document.removeEventListener('visibilitychange',check)};
- },[user,cursor,orderId]);
+ },[user,filters,orderId]);
  // Keputusan atas selisih biaya dikirim ke API agar perubahan status juga terlihat di sisi mitra.
  async function decision(id:string,action:string,bank?:string,proposedTotal?:number){setBusy(true);try{await api('/api/orders/'+id+'/action','POST',{action,bank,proposedTotal});await refresh()}catch(e){setErr(errorText(e))}finally{setBusy(false)}}
- const closed=(o:Order)=>Number(['Selesai','Ditolak','Dibatalkan'].includes(o.status));
- const displayOrders=[...orders].sort((a,b)=>closed(a)-closed(b)||b.createdAt.localeCompare(a.createdAt));
- return <section className="orders"><div className="sectionhead"><h1>{orderId?'Status pesanan':'Pesanan saya'}</h1>{user&&<button onClick={refresh}>Perbarui</button>}</div>{orderId&&<p><a href="#pesanan">← Semua pesanan</a></p>}{cursor&&<button onClick={()=>setCursor('')}>Halaman pertama</button>}{next&&<button onClick={()=>setCursor(next)}>Halaman berikutnya</button>}{err&&<p role="alert">{err}</p>}{!user?<div className="panel"><p>Masuk untuk melihat pesanan Anda.</p><button className="primary" onClick={login}>Masuk</button></div>:loading?<p role="status">Memuat pesanan…</p>:err&&!orders.length?null:orders.length===0?<div className="empty"><ShoppingBag/><h3>Belum ada pesanan</h3><a href="#toko-jinja">Jelajahi toko laundry</a></div>:displayOrders.map(o=><article className="panel order" key={o.id}><div className="sectionhead"><div><small>{o.id} · {new Date(o.createdAt).toLocaleDateString('id-ID',{timeZone:'Asia/Jakarta'})}</small><h2>{o.shopName}</h2></div><span className="pill"><CheckCircle2 size={14}/>{o.status}</span></div>{o.delivery&&<DeliveryInfo delivery={o.delivery}/>} {o.items.map(i=><div className="line" key={i.serviceId}><span>{i.name} · {i.quantity} {i.unit}</span><b>{rupiah(i.price)}/{i.unit}</b></div>)}<p>Total pesanan <b>{rupiah(o.total)}</b></p>{<p><a className="primary" href={'#nota/'+o.id}>{o.status==='Menunggu pembayaran'?'Lanjut pembayaran':o.status==='Menunggu jadwal'?'Lihat permintaan jemput':'Lihat nota'}</a></p>}{o.reason&&<p>Alasan: {o.reason}</p>}{o.weightStatus!=='none'&&<div className="adjust"><strong>Hasil penimbangan</strong>{o.items.filter(i=>i.unit==='kg').map(i=><p key={i.serviceId}>{i.name}: {o.actualQuantities[i.serviceId]} kg × {rupiah(i.price)}</p>)}<p>Estimasi {rupiah(o.estimatedTotal)} · Total aktual {rupiah(o.proposedTotal)} · Selisih {rupiah(o.proposedTotal-o.estimatedTotal)}</p>{o.weightStatus==='pending'?<><button className="primary" disabled={busy} onClick={()=>decision(o.id,'approve',undefined,o.proposedTotal)}>Setujui total</button> <button disabled={busy} onClick={()=>decision(o.id,'decline',undefined,o.proposedTotal)}>Tolak perubahan</button></>:<small>{o.weightStatus==='declined'?'Perubahan ditolak':'Berat dikonfirmasi'}</small>}</div>}{o.status==='Sudah diserahkan'&&<div className="completion-confirm"><p>Toko mencatat cucian sudah diserahkan. Konfirmasi setelah Anda menerimanya.</p><button className="primary" disabled={busy} onClick={()=>{if(window.confirm('Apakah Anda sudah menerima cucian dan ingin menyelesaikan pesanan?'))void decision(o.id,'confirm-completion')}}>Konfirmasi pesanan selesai</button></div>}{(o.status==='Selesai'||o.review)&&<OrderReview id={o.id} review={o.review} onSaved={refresh}/>}</article>)}</section>
+ const numbers=Array.from({length:Math.min(pages,5)},(_,i)=>Math.max(1,Math.min(pageNumber-2,pages-4))+i);
+ return <section className="orders"><div className="sectionhead"><h1>{orderId?'Status pesanan':'Pesanan saya'}</h1>{user&&<button onClick={refresh}>Perbarui</button>}</div>{orderId&&<p><a href="#pesanan">← Semua pesanan</a></p>}
+ {user&&!orderId&&<>
+   <div className="order-filters" role="group" aria-label="Filter pesanan">
+     <label>Tanggal pesanan (WIB)
+       <input type="date" value={filters.date} onChange={e=>change({date:e.target.value})}/>
+     </label>
+     <label>Status pesanan
+       <select value={filters.status} onChange={e=>change({status:e.target.value})}>
+         <option value="">Semua status</option>
+         {[...new Set([...statuses,filters.status])].filter(Boolean).map(status=><option key={status}>{status}</option>)}
+       </select>
+     </label>
+     <label>Metode pengantaran
+       <select value={filters.method} onChange={e=>change({method:e.target.value})}>
+         <option value="">Semua metode</option>
+         <option value="pickup">Antar-jemput oleh toko</option>
+         <option value="self">Antar sendiri ke toko</option>
+       </select>
+     </label>
+     <button disabled={!filtered} onClick={()=>change(defaults)}>Reset filter</button>
+   </div>
+   <p className="order-count" ref={results} tabIndex={-1} aria-live="polite">
+     {!loading&&!err&&total>0&&`${(pageNumber-1)*size+1}–${Math.min(total,pageNumber*size)} dari ${total} pesanan · Terbaru dahulu`}
+   </p>
+ </>}
+ {err&&<p role="alert">{err}</p>}{!user?<div className="panel"><p>Masuk untuk melihat pesanan Anda.</p><button className="primary" onClick={login}>Masuk</button></div>:loading?<p role="status">Memuat pesanan…</p>:err&&!orders.length?null:!orders.length&&filtered?<p role="status">Tidak ada pesanan yang cocok. Ubah atau reset filter.</p>:orders.length===0?<div className="empty"><ShoppingBag/><h3>Belum ada pesanan</h3><a href="#toko-jinja">Jelajahi toko laundry</a></div>:orders.map(o=><article className="panel order" key={o.id}><div className="sectionhead"><div><small>{o.id} · {new Date(o.createdAt).toLocaleDateString('id-ID',{timeZone:'Asia/Jakarta'})}</small><h2>{o.shopName}</h2></div><span className="pill"><CheckCircle2 size={14}/>{o.status}</span></div>{o.delivery&&<DeliveryInfo delivery={o.delivery}/>} {o.items.map(i=><div className="line" key={i.serviceId}><span>{i.name} · {i.quantity} {i.unit}</span><b>{rupiah(i.price)}/{i.unit}</b></div>)}<p>Total pesanan <b>{rupiah(o.total)}</b></p>{<p><a className="primary" href={'#nota/'+o.id}>{o.status==='Menunggu pembayaran'?'Lanjut pembayaran':o.status==='Menunggu jadwal'?'Lihat permintaan jemput':'Lihat nota'}</a></p>}{o.reason&&<p>Alasan: {o.reason}</p>}{o.weightStatus!=='none'&&<div className="adjust"><strong>Hasil penimbangan</strong>{o.items.filter(i=>i.unit==='kg').map(i=><p key={i.serviceId}>{i.name}: {o.actualQuantities[i.serviceId]} kg × {rupiah(i.price)}</p>)}<p>Estimasi {rupiah(o.estimatedTotal)} · Total aktual {rupiah(o.proposedTotal)} · Selisih {rupiah(o.proposedTotal-o.estimatedTotal)}</p>{o.weightStatus==='pending'?<><button className="primary" disabled={busy} onClick={()=>decision(o.id,'approve',undefined,o.proposedTotal)}>Setujui total</button> <button disabled={busy} onClick={()=>decision(o.id,'decline',undefined,o.proposedTotal)}>Tolak perubahan</button></>:<small>{o.weightStatus==='declined'?'Perubahan ditolak':'Berat dikonfirmasi'}</small>}</div>}{o.status==='Sudah diserahkan'&&<div className="completion-confirm"><p>Toko mencatat cucian sudah diserahkan. Konfirmasi setelah Anda menerimanya.</p><button className="primary" disabled={busy} onClick={()=>{if(window.confirm('Apakah Anda sudah menerima cucian dan ingin menyelesaikan pesanan?'))void decision(o.id,'confirm-completion')}}>Konfirmasi pesanan selesai</button></div>}{(o.status==='Selesai'||o.review)&&<OrderReview id={o.id} review={o.review} onSaved={refresh}/>}</article>)}
+ {user&&!orderId&&!loading&&orders.length>0&&pages>1&&<nav className="directory-pages" aria-label="Halaman pesanan">
+   <button aria-label="Sebelumnya" disabled={pageNumber===1} onClick={()=>change({customerPage:String(pageNumber-1)},true)}><ChevronLeft aria-hidden="true"/><span>Sebelumnya</span></button>
+   {numbers.map(n=><button key={n} aria-current={pageNumber===n?'page':undefined} aria-label={'Halaman '+n} onClick={()=>change({customerPage:String(n)},true)}>{n}</button>)}
+   <button aria-label="Selanjutnya" disabled={pageNumber===pages} onClick={()=>change({customerPage:String(pageNumber+1)},true)}><span>Selanjutnya</span><ChevronRight aria-hidden="true"/></button>
+ </nav>}
+ </section>
 }

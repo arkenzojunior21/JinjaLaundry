@@ -78,6 +78,15 @@ test('isolasi toko, foto, transaksi pesanan, penimbangan dan penyimpanan setelah
   await request('POST','/orders',customer,{...cart,expectedTotal:1},409);
   const [order,retry] = await Promise.all([1,2].map(()=>request('POST','/orders',customer,cart)));
   assert.equal(retry.id,order.id);
+  const day=new Date(Date.parse(order.createdAt)+7*3600000).toISOString().slice(0,10);
+  const history='/orders?page=1&customerPage=1&date='+day+'&status='+encodeURIComponent(order.status);
+  const first=await request('GET',history+'&method=self',customer);
+  assert.equal(first.orders[0].id,order.id);
+  assert.equal(first.size,5);
+  assert.ok(first.statuses.includes(order.status));
+  assert.ok(!(await request('GET',history+'&method=pickup',customer)).orders.some(o=>o.id===order.id));
+  assert.equal((await request('GET','/orders?page=1&customerPage=2&date=2000-01-01',customer)).total,0);
+  await request('GET','/orders?page=1&customerPage=1&date=2026-02-30',customer,undefined,422);
   for (const actor of [customer,partner1,otherCustomer,partner2]) {
     const events = await request('GET','/notifications',actor);
     assert.equal(events.some(event=>event.orderId===order.id),actor===customer || actor===partner1);
