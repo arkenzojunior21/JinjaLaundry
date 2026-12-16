@@ -671,6 +671,13 @@ async function route(client, req, reply, segments, body, demo, gateway) {
     }
     if (id) {
       const order = await getOrder(id, user);
+      if(segments.length===3 && resource==='customer-photo' && method==='GET'){
+        ensureRole(user,'partner');
+        const profile=await one('SELECT photo FROM account_profiles WHERE account_id=$1',order.customerId);
+        if(!profile?.photo)fail(404,'Foto tidak ditemukan.');
+        const {mime,bytes}=readPhoto(profile.photo);
+        return reply.header('Cache-Control','private, no-store').type(mime).send(bytes);
+      }
       // Ulasan dikaitkan dengan pesanan sehingga penilaian dapat ditelusuri ke toko yang melayaninya.
       if(segments.length===3 && resource==='review' && method==='POST'){
         ensureRole(user,'customer');

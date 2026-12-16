@@ -24,7 +24,7 @@ type Order = {
   commissionRate?:number; grossAmount:number; commissionAmount:number; netAmount:number;
   adjustmentAmount:number; availableAmount:number; recoveryAmount:number;
   dueAt?:string;intake?:{bags:number;label:string;condition:string}; support?:{open:boolean}; delivery?:Delivery; balance?:Balance;payout?:Payout; prepaid?:boolean; payment?:Payment;reservation?:{contact:string;phone:string;note:string};
-  id: string; shopId: string; shopName: string; customerName: string; status: string; createdAt: string;
+  id: string; shopId: string; shopName: string; customerName: string; customerPhoto?: string; status: string; createdAt: string;
   items: Line[]; estimatedTotal: number; total: number; reason: string;
   weightStatus: "none" | "pending" | "approved" | "declined"; actualQuantities: Record<string, number>;
   proposedTotal: number | null;
@@ -380,8 +380,8 @@ function OrderEntry({queue,...props}: Parameters<typeof OrderCard>[0] & {queue?:
   const time=delivery && (returning?delivery.returnAt:delivery.pickupAt);
   const courier=delivery && (returning?delivery.returnCourier:delivery.pickupCourier);
   return <details className="work-entry">
-    <summary><span className="entry-person"><strong>{order.customerName}</strong><small>{order.id}{admin && ' · '+order.shopName} · {order.delivery?'Antar-jemput':'Antar sendiri'}</small>
-      {delivery && <small>{time?(order.status==="Menunggu jadwal"?"Usulan · ":"")+dateFormat.format(new Date(time))+" WIB":"Belum dijadwalkan"} · {courier||"Belum ada kurir"}</small>}</span>
+    <summary><span className="order-customer">{!admin && <span className="order-avatar" aria-hidden="true">{order.customerName.trim().split(/\s+/).slice(0,2).map(word=>word[0]).join('')}{order.customerPhoto && <img src={order.customerPhoto} alt="" loading="lazy" onError={e=>{e.currentTarget.hidden=true}}/>}</span>}<span className="entry-person"><strong>{order.customerName}</strong><small>{order.id}{admin && ' · '+order.shopName} · {order.delivery?'Antar-jemput':'Antar sendiri'}</small>
+      {delivery && <small>{time?(order.status==="Menunggu jadwal"?"Usulan · ":"")+dateFormat.format(new Date(time))+" WIB":"Belum dijadwalkan"} · {courier||"Belum ada kurir"}</small>}</span></span>
       <span className="entry-state"><Badge value={payment?.status ?? order.status}/>{payment?<small>{payment.bank}</small>:order.payment?.status==='Menunggu verifikasi' && <small>{admin?"Menunggu verifikasi mitra":"Periksa pembayaran"}</small>}</span>
       <strong className="entry-total">{rupiah(payment?.amount ?? order.total ?? order.estimatedTotal)}</strong><ChevronDown aria-hidden="true" size={16}/>
     </summary>
@@ -634,7 +634,7 @@ function Workspace({ user, onChange }: { user: User; onChange?: () => void }) {
       {admin && canSeeOrders && tab === "Pemeriksaan operasional" && <Operations/>}
       {admin && tab === "Log aktivitas" && <ActivityLog/>}
       {admin && !user.scopes && tab==='Pengaturan Komisi' && <CommissionSettings/>}
-      {data && tab === "Laporan penjualan"  && <SalesReport shops={admin?data.shops:undefined}/>}
+      {data && tab === "Laporan penjualan"  && <SalesReport shopName={admin?undefined:data.shops.find(s=>s.id===user.shopId)?.name} shops={admin?data.shops:undefined}/>}
       {data && tab === "Pencairan QRIS" && <section className="staff-column">
         <h2>Pencairan QRIS</h2>
         {admin&&<label className="staff-field">Toko mitra<select value={payoutStore} onChange={e=>{setCursor('');setPayoutStore(e.target.value)}}>

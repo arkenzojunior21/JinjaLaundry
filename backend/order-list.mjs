@@ -59,6 +59,7 @@ export async function orderList(db,user,query,summary=false){
  }
  if(query.status && query.status!=='Semua'){values.push(query.status);where.push("doc->>'status'=$"+values.length)}
  const review=user.role==='customer'?", (SELECT jsonb_build_object('rating',rating,'comment',comment) FROM order_reviews WHERE order_id=orders.id) AS review":"";
- const {rows}=await db.query('SELECT sequence,doc'+review+(priority?', '+priority+' AS slot':'')+' FROM orders WHERE '+where.join(' AND ')+' ORDER BY '+(priority?priority+' ASC, ':'')+'sequence DESC LIMIT 51',values);
- return {orders:rows.slice(0,50).map(r=>r.review?{...r.doc,review:r.review}:r.doc),next:rows.length>50?rows[49].sequence+(schedule?'|'+rows[49].slot:''):null};
+ const photo=user.role==='partner'?", EXISTS(SELECT 1 FROM account_profiles WHERE account_id=orders.customer_id AND photo<>'') AS has_photo":"";
+ const {rows}=await db.query('SELECT sequence,doc'+review+photo+(priority?', '+priority+' AS slot':'')+' FROM orders WHERE '+where.join(' AND ')+' ORDER BY '+(priority?priority+' ASC, ':'')+'sequence DESC LIMIT 51',values);
+ return {orders:rows.slice(0,50).map(r=>r.has_photo?{...r.doc,customerPhoto:"/api/orders/"+encodeURIComponent(r.doc.id)+"/customer-photo"}:r.review?{...r.doc,review:r.review}:r.doc),next:rows.length>50?rows[49].sequence+(schedule?'|'+rows[49].slot:''):null};
 }

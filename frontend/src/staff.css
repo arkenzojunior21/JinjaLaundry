@@ -182,3 +182,20 @@ html body main .staff .work-entry { border-radius: 10px; }
 .finance-totals > div:nth-child(n) { background:#edf2f8; border-radius:10px; }
 .finance-totals > div:nth-child(2), .finance-totals > div:nth-child(5) { background:#e1f3ed; }
 .finance-totals strong { font-size:clamp(1.08rem,2vw,1.5rem); }
+
+.sales-report-dialog {box-sizing:border-box;width:min(96vw,90rem);max-height:90vh;padding:clamp(16px,3vw,32px);border:1px solid #cbd6e4;border-radius:12px;color:#172e4d}
+.sales-report-dialog::backdrop {background:rgb(18 35 58 / 55%)}
+.sales-report-dialog header p {margin:.4rem 0 1rem}
+.sales-report-dialog footer {justify-content:flex-end}
+@page sales-report {size:A4 landscape;margin:10mm}
+@media print {
+  body:has(.sales-report-dialog[open]) {display:block;margin:0;overflow:visible;page:sales-report}
+  body:has(.sales-report-dialog[open]) > :not(.sales-report-dialog) {display:none!important}
+  dialog.sales-report-dialog[open] {position:static;display:block;width:100%;max-width:none;height:auto;max-height:none;overflow:visible;margin:0;padding:0;border:0;page:sales-report}
+  .sales-report-dialog::backdrop,.sales-report-dialog footer {display:none}
+  .sales-report-dialog .sales-scroll {overflow:visible;max-height:none}
+  .sales-report-dialog .sales-table {font-size:8pt;white-space:normal}
+  .sales-report-dialog .sales-table th {position:static;background:white;color:black}
+  .sales-report-dialog .sales-scroll .sales-table :is(td,th):not(:first-child) {padding:4px 2px}
+  .sales-report-dialog tr {break-inside:avoid}
+}

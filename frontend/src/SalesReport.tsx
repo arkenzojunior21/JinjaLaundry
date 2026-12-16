@@ -1,5 +1,6 @@
 import {FinanceTotals, type Finance} from './Commission';
-import {useEffect,useState} from 'react';
+import {createPortal} from 'react-dom';
+import {useEffect,useRef,useState} from 'react';
 import {api,errorText,rupiah} from './api';
 import {RevenueLine} from './RevenueLine';
 // Tanggal laporan perlu konsisten dengan tanggal yang tampil pada grafik dan berkas ekspor.
@@ -11,7 +12,14 @@ const headers = ['Tanggal', 'Pesanan lunas', 'Bruto', 'Setelah selisih', 'Refund
 const amounts = (r:SalesDay) => [r.amount,r.net,r.refunds,r.extra,r.commission,r.partner,r.paid,r.outstanding,r.available,r.recovery];
 const currencyFormat = '"Rp" #,##0';
 
-function SalesPreview({rows}:{rows:SalesDay[]}) {
+function SalesPreview({rows,scope,basis}:{rows:SalesDay[];scope:string;basis:string}) {
+  const dialog=useRef<HTMLDialogElement>(null);
+  const [mode,setMode]=useState<'print'|'download'>('print');
+  function preview(next:'print'|'download'){
+    setMode(next);
+    setFailed(false);
+    dialog.current?.showModal();
+  }
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
 
@@ -40,8 +48,13 @@ function SalesPreview({rows}:{rows:SalesDay[]}) {
     }
   }
 
-  return <details className="staff-details sales-preview">
-    <summary>Pratinjau Excel · Rincian per hari</summary>
+  return <div className="staff-actions">
+    <button type="button" onClick={()=>preview('print')}>Cetak laporan</button>
+    <button type="button" onClick={()=>preview('download')}>Unduh Excel (.xlsx)</button>
+    {createPortal(<dialog ref={dialog} className="sales-report-dialog" aria-labelledby="sales-preview-title">
+    <header><h2 id="sales-preview-title">Laporan penjualan</h2>
+      <p>{scope} · {rows[0]?.day} – {rows[rows.length-1]?.day} · {basis} (WIB)</p>
+    </header>
     <div className="sales-scroll" tabIndex={0} role="region" aria-label="Rincian penjualan harian">
       <table className="sales-table">
         <thead><tr>{headers.map(title => <th scope="col" key={title}>{title}</th>)}</tr></thead>
@@ -50,14 +63,17 @@ function SalesPreview({rows}:{rows:SalesDay[]}) {
         </tr>)}</tbody>
       </table>
     </div>
-    <button type="button" className="staff-primary" disabled={saving} onClick={download}>
-      {saving ? 'Menyiapkan Excel…' : 'Unduh Excel (.xlsx)'}
-    </button>
+    <footer className="staff-actions">
+      <button type="button" onClick={()=>dialog.current?.close()}>Tutup</button>
+      {mode==='print'?<button type="button" onClick={()=>window.print()}>Cetak</button>:
+        <button type="button" disabled={saving} onClick={download}>{saving?'Menyiapkan Excel…':'Simpan Excel (.xlsx)'}</button>}
+    </footer>
     {failed && <p role="alert">Gagal membuat file Excel. Silakan coba lagi.</p>}
-  </details>;
+    </dialog>,document.body)}
+  </div>;
 }
 
-export function SalesReport({shops}:{shops?:{id:string;name:string}[]}){
+export function SalesReport({shops,shopName}:{shopName?:string;shops?:{id:string;name:string}[]}){
  const [basis,setBasis]=useState('order');
  // Periode yang dipilih mengatur cakupan data yang diminta dari server.
  const [period,setPeriod]=useState(7);
@@ -92,7 +108,7 @@ export function SalesReport({shops}:{shops?:{id:string;name:string}[]}){
    <FinanceTotals rows={rows}/>
    <p>Komisi dan saldo menunjukkan kondisi terkini pesanan lunas yang sudah diserahkan. Tambahan yang diterima langsung oleh toko mengurangi saldo pencairan.</p>
    {basis==='cash' && <p>Saldo dan komisi dikelompokkan menurut tanggal verifikasi pembayaran. Refund dan tambahan mengikuti tanggal penyelesaian.</p>}
-   <SalesPreview rows={rows}/>
+   <SalesPreview rows={rows} scope={shopName||shops?.find(s=>s.id===store)?.name||"Semua toko"} basis={basis==="order"?"Pesanan dibuat":basis==="paid"?"Pembayaran terverifikasi":"Tanggal mutasi pelanggan"}/>
    <figure className="staff-card sales-graph"><figcaption>Penjualan harian</figcaption><p>Pembayaran sebelum pengembalian dana, menurut tanggal {basis==='paid'?'verifikasi pembayaran':'pesanan'} (WIB).</p>
      <RevenueLine values={values.map(v=>v.amount)} labels={days.map(label)}/>
      {!count&&<p>Belum ada pesanan lunas dalam periode ini.</p>}
