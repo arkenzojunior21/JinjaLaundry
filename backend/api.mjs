@@ -79,12 +79,13 @@ function ensureRole(user, role) {
 
 function shopView(shop,user,gateway) {
   const result={...currentShop(shop),automaticQris:gateway.enabled};
+  delete result.qris;
+  result.payoutSandbox = Boolean(gateway.enabled && gateway.sandbox);
   if(result.address?.startsWith('Lokasi contoh, '))result.address=result.address.slice('Lokasi contoh, '.length);
   const reviewsCatalog = user?.role === 'admin' && (!user.scopes || user.scopes.includes('partners'));
   if (!reviewsCatalog && !(user?.role === 'partner' && user.shopId === shop.id)) delete result.catalogCorrections;
   if ((user?.role!=='admin' || (user.scopes&&!user.scopes.includes('finance'))) && user?.shopId!==shop.id) {
     if (result.accounts) result.accounts=result.accounts.map(({bank})=>({bank}));
-    if (result.qris) result.qris=true;
   }
   return result;
 }
@@ -517,8 +518,8 @@ async function route(client, req, reply, segments, body, demo, gateway) {
         ensureRole(user, 'admin');
         if (typeof body.active !== 'boolean') fail(422, 'Status toko tidak valid.');
         if (shop.active !== body.active) await recordActivity(id,body.active?'Toko diaktifkan':'Toko dinonaktifkan');
-        if (body.active && shop.pendingReview && (!shop.services.some(s=>s.available) || !(shop.accounts?.length || shop.qris || gateway.enabled)))
-          fail(409,'Lengkapi layanan dan tujuan pembayaran sebelum menyetujui toko.');
+        if (body.active && shop.pendingReview && (!shop.services.some(s=>s.available) || !(shop.accounts?.length || gateway.enabled)))
+          fail(409,'Lengkapi layanan dan pengaturan pembayaran sebelum menyetujui toko.');
         return saveShop({ ...shop, pendingReview:shop.pendingReview && !body.active, active: body.active });
       }
       if (resource === 'catalog-corrections' && segments.length === 3 && method === 'POST') {
@@ -542,10 +543,11 @@ async function route(client, req, reply, segments, body, demo, gateway) {
         return correction;
       }
       if (segments.length === 2 && method === 'PATCH') {
-        if (body.account!==undefined || body.qris!==undefined) {
+        if (body.qris !== undefined) fail(422,'QRIS pelanggan dikelola melalui Midtrans.');
+        if (body.account !== undefined) {
           const password=body.currentPassword;
           if (typeof password!=='string' || !password.length || password.length>200)
-            fail(403,'Konfirmasi kata sandi untuk mengubah tujuan pembayaran.');
+            fail(403,'Konfirmasi kata sandi untuk mengubah rekening pencairan.');
           const owner=await one('SELECT salt,hash FROM accounts WHERE id=$1 FOR SHARE',user.id);
           if (!await matchesPassword(password,owner)) fail(403,'Konfirmasi kata sandi keliru.');
         }
@@ -563,12 +565,6 @@ async function route(client, req, reply, segments, body, demo, gateway) {
                holidays.split(',').some(d=>d.trim()&&!/^\d{4}-\d{2}-\d{2}$/.test(d.trim())))fail(422,'Periksa jam, kapasitas, dan tanggal libur layanan.');
             shop.delivery={area:cleanText(body.delivery.area,'area layanan',160),fee,start,end,capacity,holidays};
           }
-        }
-        if (body.qris !== undefined) {
-          const address=cleanText(body.qris,'URL gambar QRIS',1500);
-          if (!URL.canParse(address) || new URL(address).protocol !== 'https:') fail(422,'Gunakan URL HTTPS gambar QRIS toko.');
-          if (shop.qris !== address) await recordActivity(id,shop.qris?'QRIS diganti':'QRIS ditambahkan');
-          shop.qris=address;
         }
         if (body.account !== undefined) {
           const {bank,number,holder} = body.account || {};
@@ -915,7 +911,16 @@ async function route(client, req, reply, segments, body, demo, gateway) {
           if(remaining<=0)fail(409,'Saldo mitra sudah dicairkan.');
           const amount=body.amount;
           if(!Number.isSafeInteger(amount) || amount<=0 || amount!==remaining) fail(422,'Nominal pencairan harus sama dengan sisa saldo mitra.');
-          order.payout={gross,amount:(previous?.amount||0)+remaining,reference:order.payment.sandbox?'SIM-'+order.payment.reference:cleanText(body.note,'referensi transfer',120),at:new Date().toISOString(),by:user.id,...(previous?{previous,finalTransfer:amount}:{})};
+          // Kunci toko sampai pencatatan selesai agar rekening yang dikonfirmasi tetap sesuai.
+          const store = await getShop(order.shopId);
+          const account = store.accounts?.at(-1);
+          if (!account) fail(409,'Mitra perlu mengatur rekening pencairan di Toko saya.');
+          if (account.bank !== body.destination?.bank || account.number !== body.destination?.number ||
+              account.holder !== body.destination?.holder) {
+            fail(409,'Rekening pencairan berubah. Muat ulang dan periksa tujuan pencairan.');
+          }
+          const destination = {bank:account.bank, lastFour:account.number.slice(-4)};
+          order.payout={destination,gross,amount:(previous?.amount||0)+remaining,reference:order.payment.sandbox?'SIM-'+order.payment.reference:cleanText(body.note,'referensi transfer',120),at:new Date().toISOString(),by:user.id,...(previous?{previous,finalTransfer:amount}:{})};
           await recordActivity(order.shopId,'Pencairan ke mitra dicatat · '+order.payout.reference,order.id);
         } else if (body.action === 'transferred') {
           ensureRole(user,'customer');
@@ -1033,7 +1038,7 @@ export function createApi({pool, demo = false, logger = false, gateway = configu
       if (typeof body !== 'object' || Array.isArray(body)) fail(400,'Data JSON tidak valid.');
       const authRequest=req.method==='POST' && segments.length===1 && ['login','register','register-partner','change-password','reset-password','request-email','verify-email','request-recovery'].includes(segments[0]);
       const changesDestination=req.method==='PATCH' && segments[0]==='shops' && segments.length===2 &&
-        (body.account!==undefined || body.qris!==undefined);
+        body.account!==undefined;
       if (changesDestination) await limitAuth(pool,'payment-settings',req.ip,null,reply);
       const reservation=authRequest && await limitAuth(pool,segments[0],req.ip,body.username,reply);
       const handle = async client => {

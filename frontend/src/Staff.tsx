@@ -30,7 +30,7 @@ import {ShopAccountSettings} from './AccountSettings';
 
 type WorkspaceProps={user:User;onChange?:()=>void};
 type Service = { id: string; name: string; unit: "kg" | "pcs"; price: number; eta: string; available: boolean };
-type Shop = { pendingReview?:boolean; delivery?:DeliveryOption; automaticQris?:boolean; qris?:string; accounts?:Destination[];
+type Shop = { pendingReview?:boolean; delivery?:DeliveryOption; payoutSandbox?:boolean; accounts?:Destination[];
   id: string; name: string; area: string; address: string; hours: string; photo: string;
   active: boolean; services: Service[]; catalogCorrections?: {id:string; note:string; response?:string}[];
 };
@@ -202,23 +202,23 @@ function ShopProfile({ shop, save, busy }: { shop: Shop; save: Mutation; busy: b
     <form className="staff-card staff-form" onSubmit={async event=>{
       event.preventDefault();
       const form=event.currentTarget;
-      if(await save('/shops/'+shop.id,'PATCH',Object.fromEntries(new FormData(form)),'QRIS disimpan.'))form.reset();
-    }}>
-      <Field label="URL HTTPS gambar QRIS toko"><input type="url" name="qris" required placeholder="https://…"/></Field>
-      <Field label="Konfirmasi kata sandi"><input name="currentPassword" type="password" autoComplete="current-password" required maxLength={200}/></Field>
-      <button disabled={busy}>Simpan QRIS toko</button></form>
-    <form className="staff-card staff-form" onSubmit={async event=>{
-      event.preventDefault();
-      const form=event.currentTarget;
       const {currentPassword,...account}=Object.fromEntries(new FormData(form));
-      if(await save('/shops/'+shop.id,'PATCH',{currentPassword,account},'Rekening penerima disimpan.'))form.reset();
-    }}><h3>Rekening penerima transfer</h3>
-      {shop.accounts?.map(a=><p key={a.bank}>{a.bank} · {a.number} · {a.holder}</p>)}
+      if(await save('/shops/'+shop.id,'PATCH',{currentPassword,account},'Rekening pencairan toko disimpan.'))form.reset();
+    }}><h3>Rekening pencairan toko</h3>
+      <p>Rekening terakhir yang disimpan menjadi tujuan pencairan pendapatan toko.</p>
+      {shop.accounts?.slice(-1).map(a=><p key={a.bank}><strong>{a.bank} · {a.number}</strong> · {a.holder}</p>)}
+      {shop.payoutSandbox && <button type="button" className="staff-secondary" disabled={busy} onClick={event=>{
+        const form=event.currentTarget.form!;
+        const holder=form.elements.namedItem("holder") as HTMLInputElement;
+        const number=form.elements.namedItem("number") as HTMLInputElement;
+        holder.value="Simulasi "+shop.name.slice(0,90);
+        number.value="9900"+String(crypto.getRandomValues(new Uint32Array(1))[0]%1000000).padStart(6,"0");
+      }}>Isi rekening contoh untuk simulasi</button>}
       <Field label="Bank"><select name="bank">{banks.map(b=><option key={b}>{b}</option>)}</select></Field>
       <Field label="Nama pemilik rekening"><input name="holder" maxLength={100} required/></Field>
       <Field label="Nomor rekening"><input name="number" inputMode="numeric" pattern="[0-9]{8,20}" required/></Field>
       <Field label="Konfirmasi kata sandi"><input name="currentPassword" type="password" autoComplete="current-password" required maxLength={200}/></Field>
-      <button className="staff-secondary" disabled={busy}>Simpan rekening bank</button>
+      <button className="staff-secondary" disabled={busy}>Simpan rekening pencairan</button>
     </form>
     <form className="staff-card staff-form" onSubmit={event => {
       event.preventDefault(); void save("/shops/" + shop.id, "PATCH", draft, "Profil toko sudah diperbarui.");
@@ -304,10 +304,12 @@ function Catalog({ shop, busy, save, admin = false }: { admin?: boolean; shop: S
   </div>;
 }
 
+const PayoutShops=createContext<Shop[]>([]);
 const VisitConfig=createContext<DeliveryOption|undefined>(undefined);
 // Tombol bergantung pada status pesanan dan peran. Cocokkan setiap aksi dengan pemeriksaan di backend/api.mjs.
 function OrderCard({ order, admin, busy, save }: { order: Order; admin: boolean; busy: boolean; save: Mutation }) {
   const visitConfig=useContext(VisitConfig);
+  const destination=useContext(PayoutShops).find(store=>store.id===order.shopId)?.accounts?.at(-1);
   const [statusNote,setStatusNote]=useState('');
   const statusActions=['confirm-pickup','pickup-dispatch','pickup-received','schedule-return','return-dispatch','accept','reject','process','finish','handover','delivery-failed','close-unpaid','verify-transfer'];
   const [rejecting, setRejecting] = useState(false);
@@ -389,12 +391,13 @@ function OrderCard({ order, admin, busy, save }: { order: Order; admin: boolean;
         <p>Komisi platform ({order.commissionRate.toLocaleString('id-ID')}%) {rupiah(order.commissionAmount)} · Bersih mitra {rupiah(order.netAmount)}</p>
         <p>Siap dicairkan <strong>{rupiah(order.availableAmount)}</strong></p>
         {order.recoveryAmount>0 && <p>Perlu ditagih kembali {rupiah(order.recoveryAmount)}</p>}
-        {order.payout && <p>Dicairkan {dateFormat.format(new Date(order.payout.at))} WIB · {rupiah(order.payout.amount)} · {order.payout.reference}</p>}
+        {order.payout && <p>Dicairkan {dateFormat.format(new Date(order.payout.at))} WIB · {rupiah(order.payout.amount)} · {order.payout.reference}{order.payout.destination && ' · '+order.payout.destination.bank+' •••• '+order.payout.destination.lastFour}</p>}
       </>}
-      {admin&&payoutState(order)==='Siap dicairkan'&&<form className="staff-form" onSubmit={e=>{
-        e.preventDefault();const form=new FormData(e.currentTarget);void action('record-payout','Pencairan tercatat.',{amount:Number(form.get('amount')),note:form.get('note')});
-      }}><label>Nominal yang sudah ditransfer<input required name="amount" type="number" readOnly value={order.availableAmount}/></label>
-      {order.payment.sandbox?<p>Pencatatan pencairan memakai referensi pesanan.</p>:<label>Referensi transfer<input required name="note" maxLength={120}/></label>}<button disabled={busy}>Catat pencairan</button></form>}</section>}
+      {payoutState(order)==='Siap dicairkan' && !destination && <p>Mitra perlu mengisi rekening pencairan di Toko saya.</p>}
+      {admin&&destination&&payoutState(order)==='Siap dicairkan'&&<form className="staff-form" onSubmit={e=>{
+        e.preventDefault();const form=new FormData(e.currentTarget);void action('record-payout','Pencairan tercatat.',{destination,amount:Number(form.get('amount')),note:form.get('note')});
+      }}><p>Tujuan pencairan · {destination.bank} · {destination.number} · {destination.holder}</p><label>Nominal pencairan<input required name="amount" type="number" readOnly value={order.availableAmount}/></label>
+      {order.payment.sandbox?<p>Simulasi lokal. Dana tidak dikirim ke bank.</p>:<label>Referensi transfer<input required name="note" maxLength={120}/></label>}<button disabled={busy}>{order.payment.sandbox?'Catat simulasi pencairan':'Catat pencairan'}</button></form>}</section>}
     {!admin&&['Siap diambil','Dalam pengantaran'].includes(order.status)&&<form className="staff-form" onSubmit={e=>{
       e.preventDefault();
       const fields=new FormData(e.currentTarget);
@@ -544,7 +547,7 @@ function Partners({ shops, busy, save }: { shops: Shop[]; busy: boolean; save: M
         <Badge value={shop.active ? "Aktif" : shop.pendingReview?"Menunggu pemeriksaan":"Nonaktif"}/><ChevronDown size={16} aria-hidden="true"/>
       </summary>
       <div className="staff-card staff-column">
-      {!shop.accounts?.length&&!shop.qris&&!shop.automaticQris&&<small>Rekening atau QRIS belum diatur</small>}
+      {!shop.accounts?.length&&<small>Rekening pencairan belum diatur</small>}
       {!shop.services.some(s=>s.available)&&<small>Belum ada layanan tersedia</small>}
       <div className="staff-row"><p className="staff-muted">{shop.address}</p>
         <button className="staff-secondary" disabled={busy} onClick={async () => {
@@ -684,7 +687,7 @@ function Workspace({ user, onChange }: WorkspaceProps) {
         {name:"Siap ditimbang",value:data.summary.reduce((n,r)=>n+r.weighing,0),to:"Meja timbang"},
         {name:"Transfer perlu verifikasi",value:data.summary.reduce((n,r)=>n+r.waiting,0),to:"Pembayaran"}
       ]).filter(item=>item.value>0&&(!admin||allowed('finance'))).slice(0,2) : [];
-  return <VisitConfig.Provider value={shop?.delivery}><section className="staff" data-role={admin ? "admin" : "mitra"}>
+  return <PayoutShops.Provider value={data?.shops ?? []}><VisitConfig.Provider value={shop?.delivery}><section className="staff" data-role={admin ? "admin" : "mitra"}>
     <header className="staff-hero"><div>
       <span className="staff-role">{admin ? (user.scopes ? "Ruang Admin" : "Super Admin") : "Ruang Mitra"}</span>
       <h1>{admin ? "Operasional platform" : shop?.name || "Toko saya"}</h1>
@@ -782,5 +785,5 @@ function Workspace({ user, onChange }: WorkspaceProps) {
       {shop && tab === "Toko saya" && <><ShopProfile key={shop.id} shop={shop} busy={busy} save={guardedSave}/><ShopAccountSettings user={user}/></>}
       {shop && tab === "Layanan dan harga" && <Catalog shop={shop} busy={busy} save={guardedSave}/>}
     </div></div>
-  </section></VisitConfig.Provider>;
+  </section></VisitConfig.Provider></PayoutShops.Provider>;
 }

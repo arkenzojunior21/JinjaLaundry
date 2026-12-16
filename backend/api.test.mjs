@@ -267,7 +267,7 @@ test('isolasi toko, foto, transaksi pesanan, penimbangan dan penyimpanan setelah
   assert.equal((await request('GET',detail,customer)).status,'Selesai');
   assert.equal((await request('GET','/shops/1',partner1)).active,false);
   const account = {bank:'BNI',number:'1234567890',holder:'Pemilik'};
-  await request('PATCH','/shops/1',partner1,{currentPassword:DEMO_PASSWORD,account,qris:'https://example.com/merchant'});
+  await request('PATCH','/shops/1',partner1,{currentPassword:DEMO_PASSWORD,account,qris:'https://example.com/merchant'},422);
   await request('PATCH','/shops/1',partner1,{currentPassword:DEMO_PASSWORD,account});
   await request('PATCH','/shops/1',partner1,{currentPassword:DEMO_PASSWORD,qris:'https://example.com/new',photo:'invalid'},422);
   await request('GET','/activity',customer,undefined,403);
@@ -277,7 +277,7 @@ test('isolasi toko, foto, transaksi pesanan, penimbangan dan penyimpanan setelah
   assert.equal(entries.filter(e=>e.order_id===order.id).length,1);
   assert.equal(entries.find(e=>e.order_id===order.id).username,'mitra1');
   assert.equal(entries.filter(e=>e.description.startsWith('Rekening')).length,1);
-  assert.equal(entries.filter(e=>e.description.startsWith('QRIS')).length,1);
+  assert.equal(entries.filter(e=>e.description.startsWith('QRIS')).length,0);
   assert.ok(entries.some(e=>e.description==='Toko dinonaktifkan' && e.username==='admin'));
   assert.ok(!JSON.stringify(entries).includes(account.number));
   const older=await request('GET','/activity?before='+entries[0].id,admin);

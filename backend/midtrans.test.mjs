@@ -101,7 +101,15 @@ test('QRIS merchant pusat: notifikasi, nota pelanggan, dan pencairan per toko', 
   await act(admin,'record-payout',payout,409);
   await act(buyer,'confirm-completion');
   await act(admin,'record-payout',{...payout,amount:order.total-1},422);
-  assert.equal((await act(admin,'record-payout',payout)).payout.amount,payout.amount);
+  await act(admin,'record-payout',payout,409);
+  const destination={bank:'BNI',number:'9900123456',holder:'Simulasi Mitra'};
+  const saved=await api.inject({method:'PATCH',url:'/api/shops/'+shop.id,headers:{cookie:partner},
+    payload:{currentPassword:DEMO_PASSWORD,account:destination}});
+  assert.equal(saved.statusCode,200,saved.body);
+  await act(admin,'record-payout',{...payout,destination:{...destination,number:'9900000000'}},409);
+  const recorded=await act(admin,'record-payout',{...payout,destination});
+  assert.equal(recorded.payout.amount,payout.amount);
+  assert.deepEqual(recorded.payout.destination,{bank:'BNI',lastFour:'3456'});
   await act(admin,'record-payout',payout,409);
   const report = await request('reports/sales',partner);
   assert.deepEqual(report,await request('reports/sales?shop='+shop.id,admin));
