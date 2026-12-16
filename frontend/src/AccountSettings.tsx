@@ -13,12 +13,11 @@ export function AccountSettings(props:Props){
  return <AccountPanel key={props.user.id+'-'+props.page} {...props}/>;
 }
 
-export function ShopAccountSettings({user}:{user:User}){
+export function ShopAccountSettings(){
  return <section className="staff-card account-settings">
-   <h2>Akun {user.name}</h2>
+   <h2>Akun</h2>
    <nav className="account-shortcuts" aria-label="Akun mitra">
-     <a href="#profil">Profil saya</a>
-     <a href="#pengaturan">Pengaturan akun</a>
+     <a href="#akun-login">Akun login</a>
    </nav>
  </section>;
 }
@@ -70,8 +69,11 @@ function AccountPanel({user,onChange,page}:Props){
  </>;
  return <section className="panel staff-column account-settings">
    <header>
-     <h1>{profile?'Profil saya':'Pengaturan akun'}</h1>
-     <a href={profile?'#pengaturan':'#profil'}>{profile?'Pengaturan akun':'Profil saya'}</a>
+     <h1>{profile?(user.role==='partner'?'Akun login':'Profil saya'):'Pengaturan akun'}</h1>
+     {user.role==='partner'?<nav className="account-shortcuts" aria-label="Navigasi akun">
+       <a href={profile?'#pengaturan':'#akun-login'}>{profile?'Pengaturan akun':'Akun login'}</a>
+       <a href="#toko-saya">Kembali ke Toko saya</a>
+     </nav>:<a href={profile?'#pengaturan':'#profil'}>{profile?'Pengaturan akun':'Profil saya'}</a>}
    </header>
    {profile?<div className={'profile-layout'+(user.role==='customer'?'':' profile-single')}>
      <ProfileBio user={user} onChange={onChange} email={mail?.email}/>

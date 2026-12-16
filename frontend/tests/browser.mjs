@@ -185,6 +185,15 @@ try{
    }
  }
  await login('mitra1');
+ await page.getByRole('link',{name:'Toko saya',exact:true}).click();
+ await page.waitForURL('**/#toko-saya');
+ await page.getByRole('heading',{name:'Toko saya',exact:true}).waitFor();
+ await page.reload();
+ await page.getByRole('heading',{name:'Toko saya',exact:true}).waitFor();
+ await page.getByRole('link',{name:'Akun login',exact:true}).click();
+ await page.getByRole('heading',{name:'Akun login',exact:true}).waitFor();
+ await page.getByRole('link',{name:'Kembali ke Toko saya',exact:true}).click();
+ await page.getByRole('heading',{name:'Toko saya',exact:true}).waitFor();
  await checkWorkspace('mitra');
  assert.equal(await page.getByRole('button',{name:/Transfer perlu verifikasi/}).count(),0);
  await page.getByLabel('Menu mitra',{exact:true}).selectOption('Pembayaran');
