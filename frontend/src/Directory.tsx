@@ -83,6 +83,7 @@ export default function Directory({shops,open,children}:{children:React.ReactNod
  function changePage(next:number){
    setPage(next);
    const grid=cards.current;
+   grid?.scrollTo({top:0});
    grid?.focus({preventScroll:true});
    grid?.scrollIntoView({block:'start',behavior:motionPaused()?'instant':'smooth'});
  }
@@ -157,7 +158,7 @@ export default function Directory({shops,open,children}:{children:React.ReactNod
    'Hanya toko yang menyediakan seluruh pilihanmu. '+(pickup?'Total termasuk ongkir pulang-pergi.':'Total untuk antar sendiri.')+' Berat akhir mengikuti hasil timbang.'}</p>}
  {map&&<ShopMap coords={coords} shops={results} onOpen={choose}/>}
  {!invalid&&results.length===0&&<div className="empty"><Store/><h3>{shops.some(s=>s.active)?"Toko belum ditemukan":"Belum ada mitra aktif"}</h3><p>{shops.some(s=>s.active)?"Coba kata kunci lain atau atur ulang filter.":"Pemesanan dibuka setelah mitra pertama siap."}</p><button hidden={!shops.some(s=>s.active)} onClick={reset}>Tampilkan semua toko</button></div>}
- <div className="cards" ref={cards} tabIndex={-1} role="group" aria-label={'Daftar toko, halaman '+currentPage}>{visibleShops.map(s=>{
+ <div className="cards scroll-panel" ref={cards} tabIndex={0} role="group" aria-label={'Daftar toko, halaman '+currentPage}>{visibleShops.map(s=>{
  const estimate=quotes.get(s.id);
  const offer=s.services.filter(matchesOffer).sort((a,b)=>(byTime?durationHours(a)-durationHours(b):0)||a.price-b.price)[0];
  const opened=isOpen(s.hours,minute);

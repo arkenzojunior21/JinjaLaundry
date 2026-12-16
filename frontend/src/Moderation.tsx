@@ -33,7 +33,7 @@ export function Moderation(){
    finally{setBusy(false)}
  }
 
- return <section aria-labelledby="moderation-heading">
+ return <section className="moderation" aria-labelledby="moderation-heading">
    <h2 id="moderation-heading">Moderasi ulasan</h2>
    <p>Ulasan tersembunyi tidak tampil di halaman publik dan tidak dihitung dalam rating toko. Teks asli tetap tersimpan.</p>
    <div className="staff-row">
@@ -48,7 +48,8 @@ export function Moderation(){
    {error&&<p role="alert">{error}</p>}
    {!page&&!error&&<p role="status">Memuat ulasan…</p>}
    {page?.reviews.length===0&&<p>Belum ada ulasan untuk pilihan ini.</p>}
-   {page?.reviews.map(review=><article className="panel" key={review.id} style={{overflowWrap:'anywhere'}}>
+   {!!page?.reviews.length&&<div className="moderation-list scroll-panel" role="region" aria-label="Daftar ulasan" tabIndex={0}>
+   {page.reviews.map(review=><article className="staff-card" key={review.id} style={{overflowWrap:'anywhere'}}>
      <h3>{review.shop} · {review.rating}/5</h3>
      <small>Ulasan #{review.id} · Pesanan {review.order_id} · {new Date(review.created_at).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})} WIB</small>
      <p>{review.comment||'Tanpa komentar'}</p>
@@ -63,6 +64,7 @@ export function Moderation(){
        </form>
      </details>
    </article>)}
+   </div>}
    {page&&(page.next||cursor)&&<nav className="staff-row" aria-label="Halaman moderasi">
      <button disabled={!cursor||busy} onClick={()=>setHistory(history.slice(0,-1))}>Sebelumnya</button>
      <span>Halaman {history.length+1}</span>

@@ -439,3 +439,30 @@ html body .jinja-about h2 { font-size: clamp(1.8rem, 3vw, 2.8rem); margin: 0 0 1
   filter:grayscale(1);
   overflow:hidden;
 }
+
+@media screen {
+  .scroll-panel {
+    min-width: 0;
+    max-height: min(70dvh, 48rem);
+    overflow: auto;
+    scroll-padding: 8px;
+    scrollbar-color: #8597ad #eef2f7;
+  }
+  .scroll-panel:focus-visible {outline: 2px solid #2463b4; outline-offset: 2px}
+  .staff-layout > .scroll-panel {
+    max-height: min(78dvh, calc(100dvh - 150px));
+    grid-auto-rows: max-content;
+  }
+  .moderation-list {max-height: min(54dvh, 36rem)}
+}
+.moderation, .moderation-list {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  grid-auto-rows: max-content;
+  gap: 12px;
+}
+.moderation-list {padding: 3px 8px 3px 3px}
+.moderation-list details {margin-top: 8px}
+.moderation-list summary {cursor: pointer; color: #164e91}
+.moderation-list form {display: grid; gap: 10px; margin-top: 10px}
+.moderation-list textarea {width: 100%}

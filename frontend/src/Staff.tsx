@@ -739,7 +739,8 @@ function Workspace({ user, onChange, shopPage }: WorkspaceProps) {
       </select>
       {visibleSections.map(([group,items])=><Fragment key={group}><span className="staff-nav-group">{group}</span>{items.map(([name,Icon]) =>
         <button key={name} aria-current={tab === name ? "page" : undefined} onClick={() => chooseSection(name)}><Icon size={19} aria-hidden="true"/>{name}</button>)}</Fragment>)}
-    </nav><div className="staff-column">
+    </nav><div key={tab} className={tab==='Moderasi ulasan'?'staff-column':'staff-column scroll-panel'}
+      role="region" aria-label={tab} tabIndex={tab==='Moderasi ulasan'?undefined:0}>
       {data&&tab==="Bantuan pesanan"&&<section><h2>Bantuan pesanan</h2>{!data?.orders.some(o=>o.support?.open)&&<p>Belum ada laporan terbuka.</p>}{data?.orders.filter(o=>o.support?.open).map(o=><OrderEntry key={o.id} order={o} admin={admin} busy={busy} save={guardedSave}/>)}</section>}
       {data&&['Pesanan','Riwayat','Bantuan pesanan','Pencairan Mitra','Pembayaran','Penjemputan','Pengantaran','Meja timbang'].includes(tab)&&<>
       {tab!=="Pesanan" && tab!=="Riwayat" && <label className="staff-field">Cari di seluruh antrean<input type="search" value={search} onChange={e=>searchOrders(e.target.value)}/></label>}

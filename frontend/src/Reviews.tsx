@@ -89,7 +89,7 @@ export function ReviewList({shop}:{shop?:string}){
    {shop&&rating&&<p>{ratingText(rating)}</p>}
    {!page&&!error&&<p role="status">Memuat ulasan…</p>}
    {page&&!page.reviews.length&&<p className="review-empty">Belum ada ulasan untuk toko ini.</p>}
-   {Boolean(page?.reviews.length)&&<div ref={track} className={shop?'shop-review-grid':'review-track'} tabIndex={shop?undefined:0} aria-label={shop?undefined:'Daftar ulasan pelanggan'}>{page?.reviews.map(r=><blockquote key={r.id}>
+   {Boolean(page?.reviews.length)&&<div ref={track} className={shop?'shop-review-grid scroll-panel':'review-track'} tabIndex={0} role="region" aria-label={shop?'Daftar ulasan toko':'Daftar ulasan pelanggan'}>{page?.reviews.map(r=><blockquote key={r.id}>
      <strong>{r.author}</strong><span aria-label={r.rating+' dari 5 bintang'}>{stars(r.rating)}</span>
      {r.comment&&<p>{r.comment}</p>}
      <p className="review-meta"><small>{!shop&&<><a href={'#toko/'+r.shopId}>{r.shop}</a> · {r.area}<br/></>}{r.services.join(', ')} · {day.format(new Date(r.created_at))}</small></p>

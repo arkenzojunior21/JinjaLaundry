@@ -117,7 +117,8 @@ export function CustomerOrders({user,login,orderId,repeat,shops}:{repeat:(shop:S
      {!loading&&!err&&total>0&&`${(pageNumber-1)*size+1}–${Math.min(total,pageNumber*size)} dari ${total} pesanan · Aktivitas terbaru dahulu · Status diperiksa otomatis setiap 15 detik`}
    </p>
  </>}
- {err&&<p role="alert">{err}</p>}{!user?<div className="panel"><p>Masuk untuk melihat pesanan Anda.</p><button className="primary" onClick={login}>Masuk</button></div>:loading?<p role="status">Memuat pesanan…</p>:err&&!orders.length?null:!orders.length&&filtered?<p role="status">Tidak ada pesanan yang cocok. Ubah atau reset filter.</p>:orders.length===0?<div className="empty"><ShoppingBag/><h3>Belum ada pesanan</h3><a href="#toko-jinja">Jelajahi toko laundry</a></div>:orders.map(o=>{
+ {err&&<p role="alert">{err}</p>}{!user?<div className="panel"><p>Masuk untuk melihat pesanan Anda.</p><button className="primary" onClick={login}>Masuk</button></div>:loading?<p role="status">Memuat pesanan…</p>:err&&!orders.length?null:!orders.length&&filtered?<p role="status">Tidak ada pesanan yang cocok. Ubah atau reset filter.</p>:orders.length===0?<div className="empty"><ShoppingBag/><h3>Belum ada pesanan</h3><a href="#toko-jinja">Jelajahi toko laundry</a></div>:<div key={pageNumber} className={orderId?undefined:'scroll-panel'} role="region" aria-label="Daftar pesanan" tabIndex={orderId?undefined:0}>
+ {orders.map(o=>{
    const shop=shops.find(s=>s.id===o.shopId);
    const weighed=o.weightStatus&&o.weightStatus!=='none';
    const pending=o.weightStatus==='pending';
@@ -171,6 +172,7 @@ export function CustomerOrders({user,login,orderId,repeat,shops}:{repeat:(shop:S
        {o.status==='Selesai'&&<PlanStarter orderId={o.id}/>}
      </details>}
    </article>})}
+ </div>}
  {user&&!orderId&&!loading&&orders.length>0&&pages>1&&<nav className="directory-pages" aria-label="Halaman pesanan">
    <button aria-label="Sebelumnya" disabled={pageNumber===1} onClick={()=>change({customerPage:String(pageNumber-1)},true)}><ChevronLeft aria-hidden="true"/><span>Sebelumnya</span></button>
    {numbers.map(n=><button key={n} aria-current={pageNumber===n?'page':undefined} aria-label={'Halaman '+n} onClick={()=>change({customerPage:String(n)},true)}>{n}</button>)}
