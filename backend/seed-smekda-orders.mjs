@@ -1,5 +1,4 @@
 import {randomBytes} from 'node:crypto';
-import {readFile} from 'node:fs/promises';
 import {passwordFields} from './auth.mjs';
 import {snapshotCommission} from './commission.mjs';
 import {makeOrder} from './domain.mjs';
@@ -28,8 +27,6 @@ try{
       if(!service)throw Error('Layanan belum tersedia: '+garment);
       const {salt,hash}=await passwordFields(randomBytes(32).toString('hex'));
       await db.query("INSERT INTO accounts(id,username,name,role,salt,hash) VALUES($1,$2,$3,'customer',$4,$5)",[id,'demo_smekda_'+slug,name,salt,hash]);
-      const bytes=await readFile(new URL('../frontend/public/images/demo-profile-'+slug+'.webp',import.meta.url));
-      await db.query('INSERT INTO account_profiles(account_id,photo) VALUES($1,$2)',[id,'data:image/webp;base64,'+bytes.toString('base64')]);
       const order=makeOrder({id,name},shop,{items:[{serviceId:service.id,quantity}]});
       order.prepaid=true;
       order.status='Menunggu pembayaran';
