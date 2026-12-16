@@ -129,9 +129,9 @@ function App(){
    else window.scrollTo({top:0,behavior});
    if(!navigating||withinHome||motionPaused())return;
    const animation=document.querySelector('#root > main')?.animate?.([
-     {opacity:0.28,translate:'clamp(-80px, -7vw, -32px) 0'},
-     {opacity:1,translate:'0 0'}
-   ],{duration:580,easing:'cubic-bezier(.22,.72,.24,1)'});
+     {translate:'clamp(-48px, -5vw, -24px) 0'},
+     {translate:'0 0'}
+   ],{id:'jinja-page-entry',duration:580,easing:'cubic-bezier(.22,.72,.24,1)'});
    if(!animation)return;
    const unsubscribe=observeMotion(()=>{if(motionPaused())animation.cancel()});
    return ()=>{unsubscribe();animation.cancel()};

@@ -137,6 +137,7 @@ export function useExploreReveal(active:boolean, ready:boolean){
    const shown = new WeakSet<Element>();
    const observer = new IntersectionObserver(entries=>{
      const groupDelays = new Map<Element, number>();
+     const pageEntering=main.getAnimations().some(animation=>animation.id==='jinja-page-entry');
      for(const {target,isIntersecting,intersectionRatio,boundingClientRect} of entries){
        // Keluarkan elemen dari daftar yang sudah tampil saat meninggalkan layar agar animasinya bisa berulang.
        if(!isIntersecting){
@@ -147,7 +148,7 @@ export function useExploreReveal(active:boolean, ready:boolean){
        }
        if(intersectionRatio<.12 || shown.has(target)) continue;
        shown.add(target);
-       if(motionPaused() || animations.has(target) || target.matches(':focus-within')) continue;
+       if(pageEntering || motionPaused() || animations.has(target) || target.matches(':focus-within')) continue;
        const group = target.parentElement;
        const position = group ? groupDelays.get(group) ?? 0 : 0;
        if(group) groupDelays.set(group, position + 1);
