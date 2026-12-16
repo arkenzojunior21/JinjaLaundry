@@ -68,7 +68,7 @@ main:has(.discovery){width:100%;padding-top:0}
   .cycle-cover .mobile-discovery {display:block}
   .cycle-cover .mobile-discovery a {display:inline-flex;align-items:center;gap:16px;padding:14px 25px;border-radius:7px;background:#152d52;color:white;text-decoration:none;font-weight:700}
   .cycle-cover .mobile-discovery a:hover {background:#075cc6}
-  .cycle-cover .washer-cycle {width:min(950px,92%,118vh)}
+  .cycle-cover .washer-cycle {width:min(76vw,1440px,100%)}
 }
 
 #toko-jinja .directory-tools {display:flex;flex-wrap:wrap;align-items:end;gap:14px;margin:0 0 22px}
