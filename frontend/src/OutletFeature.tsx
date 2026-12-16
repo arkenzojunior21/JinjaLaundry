@@ -6,23 +6,34 @@ import {ArrowRight} from 'lucide-react';
 import {rupiah, type Shop} from './api';
 
 // Bagian pembuka beranda menggabungkan animasi mesin, informasi toko, dan estimasi cucian.
-export function OutletFeature({shops}: {shops: Shop[]}) {
+function catalogSummary(shops:Shop[]) {
   const outlets = shops.filter(shop => shop.active);
-  const [expanded,setExpanded]=useState(false);
-  const [weight, setWeight] = useState(7);
-  const paused = useSyncExternalStore(observeMotion,motionPaused);
   const rates = outlets.flatMap(outlet => outlet.services.filter(service => service.available && service.unit === 'kg').map(service => service.price));
   // Harga awal harus mengikuti katalog saat ini. Uji juga kondisi ketika tidak ada layanan kiloan.
   const lowestRate = rates.length ? Math.min(...rates) : null;
-  return <div className="laundry-front">
+  return {count:outlets.length,lowestRate};
+}
+
+export function OutletFeature({shops}:{shops:Shop[]}) {
+  const {count,lowestRate}=catalogSummary(shops);
+  return <div className="laundry-front directory-intro">
     <section className="cycle-cover">
       <WasherCycle/>
-      <h1>Laundry di Surabaya</h1>
+      <div className="intro-copy"><h1>Laundry di Surabaya</h1>
       <div className="mobile-discovery">
-        <p>{outlets.length} toko aktif{lowestRate!==null&&<> · Mulai {rupiah(lowestRate)}/kg</>}</p>
+        <p>{count} toko aktif{lowestRate!==null&&<> · Mulai {rupiah(lowestRate)}/kg</>}</p>
         <a href="#toko-jinja">Cari toko laundry <ArrowRight size={18} aria-hidden="true"/></a>
       </div>
-    </section>
+      </div>
+    </section></div>;
+}
+
+export function OutletStory({shops}:{shops:Shop[]}) {
+  const {lowestRate}=catalogSummary(shops);
+  const [expanded,setExpanded]=useState(false);
+  const [weight, setWeight] = useState(7);
+  const paused = useSyncExternalStore(observeMotion,motionPaused);
+  return <div className="laundry-front">
     <section className="jinja-about" aria-labelledby="about-title">
       <div className="about-print">
         <img src={paused ? '/images/mitra-lokal-statis.webp' : '/images/di-tangan-mitra-lokal.webp'} width="864" height="576" loading="lazy"

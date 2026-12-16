@@ -3,7 +3,7 @@ import {Search,LocateFixed,MapPin,Map as MapIcon,List,Heart,ArrowUpRight,Navigat
 import {Comparison,FavoriteButton,useFavorites} from './Comparison';
 import {serviceUnit} from './ServiceIcon';
 import {durationHours,isOpen,minutesWIB,turnaround,coverage,quote,serviceKey,validQuantity,type BookingSelection,type BasketLine} from './compare';
-import {OutletFeature} from './OutletFeature';
+import {OutletFeature,OutletStory} from './OutletFeature';
 import './discovery.css';
 import {motionPaused} from './motion';
 import {LaundryGuide} from './ExploreExtras';
@@ -95,6 +95,7 @@ export default function Directory({demo,shops,open,children}:{demo:boolean;child
  <section id="toko-jinja" className="directory"><div className="sectionhead"><div><h2>Jelajahi toko</h2><p role="status">{results.length} toko{demo?" demo":""} di Surabaya</p></div><div className="switch"><button aria-pressed={!map} onClick={()=>setMap(false)}><List size={16}/>Daftar</button><button aria-pressed={map} onClick={()=>setMap(true)}><MapIcon size={16}/>Peta</button></div></div>
  <div className="directory-search"><div className="search"><Search size={20}/><input aria-label="Cari nama toko atau area" placeholder="Cari nama toko atau area…" value={query} onChange={e=>{setQuery(e.target.value);setPage(1)}}/>{query&&<button aria-label="Hapus pencarian" onClick={()=>{setQuery('');setPage(1)}}>×</button>}</div><button className="locate" onClick={locate}><LocateFixed size={16}/> Gunakan lokasi saya</button>{note&&<small role="status">{note}</small>}</div>
  <div className="store-filters" role="group" aria-label="Filter layanan">{['Semua layanan','Kiloan','Satuan'].map(name=><button type="button" key={name} aria-label={name} aria-pressed={filter===name} onClick={()=>{setFilter(name);setPage(1)}}>{name==='Semua layanan'?<>Semua<span className="filter-extra"> layanan</span></>:name}</button>)}</div>
+ <details className="directory-options"><summary>Bandingkan biaya dan filter toko{(comparing||method!=='all'||onlySaved||openOnly||minRating>0||maxHours>0||sort!=='default')&&<small> · Aktif</small>}</summary>
  <div className="directory-tools">
    <Comparison options={options} lines={lines} change={next=>{
      setLines(next);setPage(1);
@@ -148,7 +149,7 @@ export default function Directory({demo,shops,open,children}:{demo:boolean;child
    {comparing&&<label>Batas total (Rp)
      <input type="text" inputMode="numeric" value={maxCost} placeholder="Tanpa batas" onChange={e=>{setMaxCost(e.target.value.replace(/[^0-9]/g,''));setPage(1)}}/>
    </label>}
- </div>
+ </div></details>
  {byTime&&<p className="basket-note">{comparing?'Durasi mengikuti layanan terlama di keranjang.':'Durasi mengikuti layanan tercepat yang cocok.'} Rentang waktu dihitung dari batas atas, di luar waktu antar-jemput.</p>}
  {!!minRating&&!ratings&&<p role="status">Rating belum tersedia. Pilih semua rating untuk melihat toko.</p>}
  {temporary&&<p role="status">Favorit hanya tersimpan selama halaman ini terbuka.</p>}
@@ -196,5 +197,5 @@ export default function Directory({demo,shops,open,children}:{demo:boolean;child
    {Array.from({length:pageCount},(_,i)=>i+1).map(n=><button key={n} aria-current={currentPage===n?'page':undefined} aria-label={'Halaman '+n} onClick={()=>changePage(n)}>{n}</button>)}
    <button aria-label="Selanjutnya" disabled={currentPage===pageCount} onClick={()=>changePage(currentPage+1)}><span>Selanjutnya</span><ChevronRight aria-hidden="true"/></button>
  </nav>}
- </section><LaundryGuide/>{children}</div>
+ </section>{children}<LaundryGuide/><OutletStory shops={shops}/></div>
 }
