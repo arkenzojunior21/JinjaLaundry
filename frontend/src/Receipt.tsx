@@ -163,6 +163,7 @@ export function Receipt({id,shops}:{demoMode:boolean;id:string;shops:Shop[]}){
      </label>
      <button className="receipt-cancel" disabled={busy}>Batalkan pesanan</button>
    </form>}
+ {order.statusNote?.status===order.status&&<p className="notice"><strong>Catatan toko</strong> {order.statusNote.text}</p>}
  <OrderDetails id={id} revision={order.status+(order.delivery?.proposal?.id??'')}/>
  {error&&<p role="alert">{error}</p>}
  {paying?<div className="receipt-actions">{back}</div>:<div className="receipt-actions"><button onClick={()=>window.print()}>Cetak nota</button><a href="#pesanan">Lihat status pesanan</a></div>}

@@ -151,7 +151,7 @@ try{
  await page.getByRole('link',{name:'Kembali ke pesanan saya'}).click();
  await page.getByRole('heading',{name:'Pesanan saya',exact:true}).waitFor();
  const customerCard=page.locator('article.order').filter({hasText:orderId});
- await customerCard.getByText('Status pesanan saat ini',{exact:true}).waitFor();
+ await customerCard.getByText('Status',{exact:true}).waitFor();
  await customerCard.locator('.pill').filter({hasText:'Diterima'}).waitFor();
  await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{
    writeText:async value=>{window.copiedOrderId=value}
@@ -296,6 +296,7 @@ try{
  await scanPage.getByRole('heading',{name:'Selamat, pembayaran berhasil!'}).waitFor();
  await scanPage.getByRole('link',{name:'Lihat nota pesanan'}).click();
  await scanPage.getByText('Lunas').waitFor();await secondPhone.close();
+ await liveReceipt.reload();
  await liveReceipt.getByText('Ajukan perubahan jadwal jemput',{exact:true}).click();
  await liveReceipt.getByLabel('Tanggal jemput baru').fill(slot);
  await liveReceipt.getByLabel('Jam kunjungan (WIB)').selectOption('11:00');
@@ -323,13 +324,17 @@ try{
  entry=await openQueue('Pesanan');
  await entry.getByLabel('Referensi setelah dana diserahkan').fill('Pembayaran selisih demo');
  await entry.getByRole('button',{name:'Catat penyelesaian'}).click();
+ assert.ok(await entry.getByRole('button',{name:'Mulai proses'}).isDisabled());
  await entry.getByText('Penerimaan kantong',{exact:true}).click();
  await entry.getByLabel('Jumlah kantong').fill('2');
  await entry.getByLabel('Kondisi awal').fill('Baik');
  await entry.getByRole('button',{name:'Catat penerimaan'}).click();
  await entry.getByRole('button',{name:'Mulai proses'}).click();
  entry=await openQueue('Pesanan');
+ await entry.getByText('Catatan untuk pelanggan',{exact:true}).click();
+ await entry.getByLabel('Catatan status (opsional)').fill('Cucian dikemas dalam dua kantong.');
  await entry.getByRole('button',{name:'Siap diantar'}).click();
+ await liveReceipt.getByText('Cucian dikemas dalam dua kantong.',{exact:false}).first().waitFor();
  entry=await openQueue('Pengantaran');
  await entry.getByLabel('Nama kurir').fill('Dimas');
  await entry.getByLabel('Jadwal pengantaran').fill(slot);

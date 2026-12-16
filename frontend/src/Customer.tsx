@@ -114,7 +114,7 @@ export function CustomerOrders({user,login,orderId,repeat,shops}:{repeat:(shop:S
      <button disabled={!filtered} onClick={()=>change(defaults)}>Reset filter</button>
    </div>
    <p className="order-count" ref={results} tabIndex={-1} aria-live="polite">
-     {!loading&&!err&&total>0&&`${(pageNumber-1)*size+1}–${Math.min(total,pageNumber*size)} dari ${total} pesanan · Terbaru dahulu · Status diperiksa otomatis setiap 15 detik`}
+     {!loading&&!err&&total>0&&`${(pageNumber-1)*size+1}–${Math.min(total,pageNumber*size)} dari ${total} pesanan · Aktivitas terbaru dahulu · Status diperiksa otomatis setiap 15 detik`}
    </p>
  </>}
  {err&&<p role="alert">{err}</p>}{!user?<div className="panel"><p>Masuk untuk melihat pesanan Anda.</p><button className="primary" onClick={login}>Masuk</button></div>:loading?<p role="status">Memuat pesanan…</p>:err&&!orders.length?null:!orders.length&&filtered?<p role="status">Tidak ada pesanan yang cocok. Ubah atau reset filter.</p>:orders.length===0?<div className="empty"><ShoppingBag/><h3>Belum ada pesanan</h3><a href="#toko-jinja">Jelajahi toko laundry</a></div>:orders.map(o=>{

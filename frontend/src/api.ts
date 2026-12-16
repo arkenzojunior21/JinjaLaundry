@@ -9,7 +9,7 @@ export type Shop = {delivery?:DeliveryOption;automaticQris?:boolean;qris?:string
 export type Item = {serviceId:string;name:string;unit:string;price:number;quantity:number};
 export type Balance = {amount:number;progress?:{phase:string;note:string;at:string}[];reference?:string;closedAt?:string};
 export type Payout = {gross:number;amount:number;reference:string;at:string};
-export type Order = {voucher?:string;dueAt?:string;disputeUntil?:string;production?:{step:string;at:string}[];review?:{rating:number;comment:string};paymentMethods?:string[];delivery?:Delivery;balance?:Balance;payout?:Payout;handedAt?:string;readyAt?:string;prepaid?:boolean;customerName:string;payment?:Payment;id:string;shopId:string;shopName:string;status:string;createdAt:string;items:Item[];estimatedTotal:number;total:number;reason:string;weightStatus:string;actualQuantities:Record<string,number>;proposedTotal:number};
+export type Order = {updatedAt?:string;statusNote?:{status:string;text:string};voucher?:string;dueAt?:string;disputeUntil?:string;production?:{step:string;at:string}[];review?:{rating:number;comment:string};paymentMethods?:string[];delivery?:Delivery;balance?:Balance;payout?:Payout;handedAt?:string;readyAt?:string;prepaid?:boolean;customerName:string;payment?:Payment;id:string;shopId:string;shopName:string;status:string;createdAt:string;items:Item[];estimatedTotal:number;total:number;reason:string;weightStatus:string;actualQuantities:Record<string,number>;proposedTotal:number};
 // T menjelaskan bentuk respons yang diharapkan pemanggil. await menunggu hasil tanpa membekukan tampilan.
 export async function api<T>(path:string, method='GET', body?:unknown):Promise<T>{
  // Ubah objek formulir ke JSON dan sertakan cookie untuk permintaan ke origin yang sama.

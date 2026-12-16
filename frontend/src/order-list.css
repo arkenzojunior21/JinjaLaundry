@@ -22,9 +22,11 @@ main>.orders.customer-orders {max-width:none;width:100%;color:#152d52;font-famil
 .ordered-head,.ordered-body {display:grid;align-items:center;gap:20px}
 .ordered-head {grid-template-columns:1fr auto;padding:10px 0;border-bottom:1px solid #dbe3ee}
 .order-stage {display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;font-size:.9rem;line-height:1.4}
-.order-stage>span {color:#536680;font-weight:500}
+.order-stage>span {color:#536680;font-size:.85rem;font-weight:600}
 .order-id-line>span {font-size:.8rem;color:#536680}
-.customer-orders .ordered-status {display:inline-flex;align-items:center;gap:5px;padding:3px 7px;border-radius:5px;background:#e9f1fc;color:#204977;font-size:inherit;font-weight:600;line-height:inherit}
+.customer-orders .ordered-status {display:inline-flex;align-items:center;gap:7px;padding:4px 10px;border-radius:6px;background:#e9f1fc;color:#204977;font-size:.94rem;font-weight:700;line-height:inherit}
+.order-status-note {margin:4px 0 0;font-size:.86rem;overflow-wrap:anywhere}
+.order-status-note strong {margin-right:.25em}
 .ordered-status svg {width:1em;height:1em;flex:none}
 .customer-orders .ordered-status[data-tone="cancelled"] {background:#fbece8;color:#832f21}
 .customer-orders .ordered-status[data-tone="done"] {background:#dff3eb;color:#125740}

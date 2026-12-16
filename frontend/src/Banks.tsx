@@ -133,7 +133,7 @@ export function TransferDetails({payment,orderId,simulator=false}:{payment:Payme
  }
  return <div className="transfer-details">
    <div className="transfer-heading"><PaymentLogo method={payment.bank}/><strong>{payment.status}</strong></div>
-   {payment.sandbox&&<p className="sandbox-warning">Gunakan tautan pada nota. Jangan transfer dari rekening pribadi.</p>}
+   {payment.sandbox&&payment.status==='Menunggu transfer'&&<p className="sandbox-warning">Gunakan tautan pada nota. Jangan transfer dari rekening pribadi.</p>}
    {payment.expiresAt&&payment.status==='Menunggu transfer'&&<PaymentCountdown expiresAt={payment.expiresAt}/>}
    {qris&&payment.sandbox&&payment.status==='Menunggu transfer'&&(payment.channel!=='gopay'||simulator)&&<ScanCode payment={payment} orderId={orderId}/>}
    {simulator&&payment.bank==='GoPay'&&payment.status==='Menunggu transfer'&&<button disabled={opening} onClick={openWallet}>Lanjut ke GoPay</button>}

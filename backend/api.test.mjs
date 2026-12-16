@@ -121,7 +121,10 @@ test('isolasi toko, foto, transaksi pesanan, penimbangan dan penyimpanan setelah
   const action = (actor, input, expected=200) => request('POST',detail+'/action',actor,input,expected);
   await action(customer,{action:'invoice',bank:'QRIS'},409);
   await action(customer,{action:'accept'},403);
-  assert.equal((await action(partner1,{action:'accept'})).status,'Menunggu pembayaran');
+  const accepted=await action(partner1,{action:'accept',statusNote:'Silakan lanjutkan pembayaran dari nota.'});
+  assert.equal(accepted.status,'Menunggu pembayaran');
+  assert.equal((await request('GET',detail,customer)).statusNote.text,'Silakan lanjutkan pembayaran dari nota.');
+  assert.deepEqual(await track(order.id),{status:'Menunggu pembayaran'});
   assert.deepEqual(await track(order.id),{status:'Menunggu pembayaran'});
   await checkBell(customer,1);
   await checkBell(partner1,0);

@@ -81,9 +81,14 @@ export async function orderList(db,user,query,summary=false){
  if(query.status && query.status!=='Semua'){values.push(query.status);where.push("doc->>'status'=$"+values.length)}
  const review=user.role==='customer'?", (SELECT jsonb_build_object('rating',rating,'comment',comment) FROM order_reviews WHERE order_id=orders.id) AS review":"";
  const photo=user.role==='partner'?", EXISTS(SELECT 1 FROM account_profiles WHERE account_id=orders.customer_id AND photo<>'') AS has_photo":"";
- const sort=pagination?"(doc->>'createdAt')::timestamptz DESC, ":priority?priority+' ASC, ':'';
+ const activity=user.role==='customer'?`, greatest(
+   (doc->>'createdAt')::timestamptz, (doc->'payment'->>'verifiedAt')::timestamptz,
+   (SELECT at FROM order_events WHERE order_id=orders.id ORDER BY id DESC LIMIT 1)
+ ) AS updated_at`:'';
+ const sort=pagination?'updated_at DESC, ':priority?priority+' ASC, ':'';
  const limit=pagination?' LIMIT '+pagination.size+' OFFSET '+add((pagination.pageNumber-1)*pagination.size):' LIMIT 51';
- const {rows}=await db.query('SELECT sequence,doc'+review+photo+(priority?', '+priority+' AS slot':'')+' FROM orders WHERE '+where.join(' AND ')+' ORDER BY '+sort+'sequence DESC'+limit,values);
- if(pagination)return {...pagination,orders:rows.map(r=>r.review?{...r.doc,review:r.review}:r.doc),next:null};
- return {orders:rows.slice(0,50).map(r=>r.has_photo?{...r.doc,customerPhoto:"/api/orders/"+encodeURIComponent(r.doc.id)+"/customer-photo"}:r.review?{...r.doc,review:r.review}:r.doc),next:rows.length>50?rows[49].sequence+(schedule?'|'+rows[49].slot:''):null};
+ const {rows}=await db.query('SELECT sequence,doc'+review+photo+activity+(priority?', '+priority+' AS slot':'')+' FROM orders WHERE '+where.join(' AND ')+' ORDER BY '+sort+'sequence DESC'+limit,values);
+ const customerOrder=r=>({...r.doc,updatedAt:r.updated_at,...(r.review?{review:r.review}:{})});
+ if(pagination)return {...pagination,orders:rows.map(customerOrder),next:null};
+ return {orders:rows.slice(0,50).map(r=>r.has_photo?{...r.doc,customerPhoto:"/api/orders/"+encodeURIComponent(r.doc.id)+"/customer-photo"}:r.updated_at?customerOrder(r):r.doc),next:rows.length>50?rows[49].sequence+(schedule?'|'+rows[49].slot:''):null};
 }

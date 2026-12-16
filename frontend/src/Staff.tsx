@@ -308,6 +308,8 @@ const VisitConfig=createContext<DeliveryOption|undefined>(undefined);
 // Tombol bergantung pada status pesanan dan peran. Cocokkan setiap aksi dengan pemeriksaan di backend/api.mjs.
 function OrderCard({ order, admin, busy, save }: { order: Order; admin: boolean; busy: boolean; save: Mutation }) {
   const visitConfig=useContext(VisitConfig);
+  const [statusNote,setStatusNote]=useState('');
+  const statusActions=['confirm-pickup','pickup-dispatch','pickup-received','schedule-return','return-dispatch','accept','reject','process','finish','handover','delivery-failed','close-unpaid','verify-transfer'];
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState("");
   // Satuan per potong tidak perlu ditimbang ulang. Gunakan id layanan agar berat tidak tertukar jika urutannya berubah.
@@ -316,8 +318,11 @@ function OrderCard({ order, admin, busy, save }: { order: Order; admin: boolean;
     weighted.map(item => [item.serviceId, String(order.actualQuantities?.[item.serviceId] ?? item.quantity)])
   ));
   // Contoh penimbangan mengirim aksi weigh beserta rincian berat melalui extra.
-  const action = (value: string, feedback: string, extra: object = {}) =>
-    save("/orders/" + order.id + "/action", "POST", { action: value, ...extra }, feedback);
+  const action = async (value: string, feedback: string, extra: object = {}) => {
+    const note=statusActions.includes(value)?statusNote.trim():'';
+    const saved=await save("/orders/" + order.id + "/action", "POST", { action: value, ...extra, ...(note?{statusNote:note}:{}) }, feedback);
+    if(saved&&note)setStatusNote('');
+  };
   const needsWeighing = weighted.length > 0 && order.weightStatus !== "approved";
   const date = new Date(order.createdAt);
   return <article className="staff-card staff-order">
@@ -344,9 +349,6 @@ function OrderCard({ order, admin, busy, save }: { order: Order; admin: boolean;
     {!admin&&order.intake&&order.status==='Diterima'&&<Evidence orderId={order.id} ticket="Penerimaan" disabled={busy}/>}
     {!admin&&order.intake&&<details><summary>QR kantong</summary><BagLabels id={order.id} count={order.intake.bags}/></details>}
     {order.intake&&<p>{order.intake.bags} kantong · {order.intake.label} · {order.intake.condition}</p>}
-    {!admin&&order.status==='Diterima'&&!order.intake&&<details><summary>Penerimaan kantong</summary><form onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);void action('intake','Penerimaan tercatat.',{bags:Number(f.get('bags')),condition:f.get('condition'),label:f.get('label')})}}>
-      <label>Jumlah kantong<input type="number" min="1" max="1000" name="bags" required/></label><label>Label kantong<input name="label" defaultValue={order.id} required maxLength={100}/></label>
-      <label>Kondisi awal<input name="condition" required maxLength={400}/></label><button disabled={busy}>Catat penerimaan</button></form></details>}
     {!admin&&['Dalam pengantaran','Dalam penjemputan'].includes(order.status)&&<details><summary>Kunjungan gagal</summary><form onSubmit={e=>{e.preventDefault();void action('delivery-failed','Kunjungan dapat dijadwalkan kembali.',{note:new FormData(e.currentTarget).get('note')})}}>
       <label>Alasan gagal<input required name="note" maxLength={300}/></label><button disabled={busy}>Catat kunjungan gagal</button></form></details>}
     {!admin&&order.delivery&&['Menunggu jadwal','Menunggu pembayaran','Siap diantar'].includes(order.status)&&
@@ -399,6 +401,11 @@ function OrderCard({ order, admin, busy, save }: { order: Order; admin: boolean;
       if(confirm('Cucian sudah diserahkan kepada pelanggan?'))void action('handover','Serah terima tercatat.',{bags,bagCodes});
     }}>{order.intake&&<><BagCheck key={order.id} id={order.id} count={order.intake.bags}/><label>Jumlah kantong diserahkan<input name="bags" type="number" min={1} required/></label></>}
     <button className="staff-primary" disabled={busy}>Catat serah terima</button></form>}
+    {!admin&&!['Ditolak','Dibatalkan','Sudah diserahkan','Selesai'].includes(order.status)&&
+      <details className="staff-status-note"><summary>Catatan untuk pelanggan</summary>
+        <label>Catatan status (opsional)<textarea value={statusNote} maxLength={300} rows={2} onChange={event=>setStatusNote(event.target.value)}/></label>
+        <small>Catatan dikirim bersama perubahan status, misalnya informasi pengambilan.</small>
+      </details>}
     <OrderDetails id={order.id} revision={order.status+(order.delivery?.proposal?.id??'')} staff admin={admin}/>
     <ul className="staff-order-items">
       {order.items.map(item => <li key={item.serviceId}>
@@ -434,6 +441,10 @@ function OrderCard({ order, admin, busy, save }: { order: Order; admin: boolean;
           <input type="number" min="0.01" step="0.01" required value={weights[item.serviceId] ?? ""}
             onChange={event => setWeights({ ...weights, [item.serviceId]: event.target.value })}/>
         </Field>)}</div><button className="staff-secondary" disabled={busy}>Simpan timbangan</button></form>}
+    {!admin&&order.status==='Diterima'&&!order.intake&&<details className="staff-intake"><summary>Penerimaan kantong</summary><form className="staff-form" onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);void action('intake','Penerimaan tercatat.',{bags:Number(f.get('bags')),condition:f.get('condition'),label:f.get('label')})}}>
+      <label>Jumlah kantong<input type="number" min="1" max="1000" name="bags" required/></label><label>Label kantong<input name="label" defaultValue={order.id} required maxLength={100}/></label>
+      <label>Kondisi awal<input name="condition" required maxLength={400}/></label><button disabled={busy}>Catat penerimaan</button></form></details>}
+      {!order.intake&&<p className="staff-callout">Catat penerimaan kantong di atas untuk membuka Mulai proses.</p>}
       <button className="staff-primary" disabled={busy || needsWeighing || !order.intake}
         onClick={() => void action("process", "Pesanan mulai diproses.")}>Mulai proses</button>
     </>}

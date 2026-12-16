@@ -816,6 +816,9 @@ async function route(client, req, reply, segments, body, demo, gateway) {
       }
       // Setiap tombol aksi mengirim nama tindakan. Periksa keadaan pesanan sebelum memilih perubahan yang berlaku.
       if (segments.length === 3 && resource === 'action' && method === 'POST') {
+        const priorStatus=order.status;
+        const statusNote=user.role==='partner'&&body.statusNote!==undefined
+          ?cleanText(body.statusNote,'catatan untuk pelanggan',300):'';
         const before=[order.status,order.payment?.status,order.weightStatus].join('|');
         if(['propose-visit','approve-visit','decline-visit','withdraw-visit'].includes(body.action)){
           if(!['customer','partner'].includes(user.role))fail(403,'Akses ditolak.');
@@ -959,11 +962,15 @@ async function route(client, req, reply, segments, body, demo, gateway) {
           await query('INSERT INTO order_events(order_id,actor,description) VALUES($1,$2,$3)',id,user.name,'Produksi · Target baru '+target+' WIB · '+order.targetHistory.at(-1).reason);
         }
         if(body.action==='stage') await query('INSERT INTO order_events(order_id,actor,description) VALUES($1,$2,$3)',id,user.name,'Produksi · '+body.step);
+        if(priorStatus!==order.status){
+          delete order.statusNote;
+          if(statusNote)order.statusNote={status:order.status,text:statusNote};
+        }
         const after=[order.status,order.payment?.status,order.weightStatus].join('|');
         if(['intake','delivery-failed','reschedule-pickup'].includes(body.action))await query('INSERT INTO order_events(order_id,actor,description) VALUES($1,$2,$3)',id,user.name,body.action==='intake'?'Kantong diterima · '+order.intake.label:body.action==='delivery-failed'?'Kunjungan gagal · '+order.delivery.lastIncident:'Jadwal jemput diperbarui');
         // Perubahan status atau aksi yang perlu diaudit menambah baris riwayat untuk pesanan ini.
         if(before!==after || ['record-settlement','record-payout','weigh'].includes(body.action))
-          await query('INSERT INTO order_events(order_id,actor,description) VALUES($1,$2,$3)',id,user.name,[order.status,order.payment?.status,body.action==='weigh'?'Hasil timbang disimpan':null,body.action==='record-payout'?'Pencairan dicatat':null,body.action==='record-settlement'?'Selisih diselesaikan':null].filter(Boolean).join(' · '));
+          await query('INSERT INTO order_events(order_id,actor,description) VALUES($1,$2,$3)',id,user.name,[order.status,order.payment?.status,body.action==='weigh'?'Hasil timbang disimpan':null,body.action==='record-payout'?'Pencairan dicatat':null,body.action==='record-settlement'?'Selisih diselesaikan':null,priorStatus!==order.status&&statusNote?'Catatan toko: '+statusNote:null].filter(Boolean).join(' · '));
         await query('UPDATE orders SET doc=$1 WHERE id=$2', updateCommission(order), id);
         return orderView(order);
       }
