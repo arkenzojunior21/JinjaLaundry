@@ -44,9 +44,7 @@ export function useShopRatings(enabled=true){
 
 export function ratingText(rating?:ShopRating){
  if(!rating)return 'Belum ada ulasan';
- const label=rating.demoCount===rating.count?' ulasan demo':' ulasan';
- return <><span className="rating-gold">★</span> {rating.average.toLocaleString('id-ID',{minimumFractionDigits:1})+' · '+rating.count+label+
-   (rating.demoCount>0&&rating.demoCount<rating.count?' ('+rating.demoCount+' demo)':'')}</>;
+ return <><span className="rating-gold">★</span> {rating.average.toLocaleString('id-ID',{minimumFractionDigits:1})+' · '+rating.count+' ulasan'}</>;
 }
 
 export function ReviewList({shop}:{shop?:string}){
@@ -94,7 +92,7 @@ export function ReviewList({shop}:{shop?:string}){
    {Boolean(page?.reviews.length)&&<div ref={track} className={shop?'shop-review-grid':'review-track'} tabIndex={shop?undefined:0} aria-label={shop?undefined:'Daftar ulasan pelanggan'}>{page?.reviews.map(r=><blockquote key={r.id}>
      <strong>{r.author}</strong><span aria-label={r.rating+' dari 5 bintang'}>{stars(r.rating)}</span>
      {r.comment&&<p>{r.comment}</p>}
-     <p className="review-meta"><small>{!shop&&<><a href={'#toko/'+r.shopId}>{r.shop}</a> · {r.area}<br/></>}{r.services.join(', ')} · {day.format(new Date(r.created_at))}{r.demo&&' · Ulasan demo'}</small></p>
+     <p className="review-meta"><small>{!shop&&<><a href={'#toko/'+r.shopId}>{r.shop}</a> · {r.area}<br/></>}{r.services.join(', ')} · {day.format(new Date(r.created_at))}</small></p>
    </blockquote>)}</div>}
    {!shop&&page&&page.reviews.length>1&&<nav className="review-controls" aria-label="Geser ulasan"><button onClick={()=>slide(-1)} aria-label="Ulasan sebelumnya">←</button><button onClick={()=>slide(1)} aria-label="Ulasan selanjutnya">→</button></nav>}
    {error&&<p role="alert">{error} {!page&&<button onClick={()=>setRetry(n=>n+1)}>Coba lagi</button>}</p>}

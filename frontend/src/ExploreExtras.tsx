@@ -15,7 +15,7 @@ export function LaundryGuide(){
 // Pisahkan panduan metode pembayaran dari transaksi yang sebenarnya dilakukan di nota.
 export function PaymentAndReviews(){
  return <><section id="pembayaran" className="payment-guide"><div className="payment-inner">
-   <header><h2>Pembayaran cucian</h2><p>Pilih QR, GoPay, atau virtual account saat checkout. Semua pembayaran disimulasikan melalui Midtrans Sandbox. Status pembayaran dan nota ada di <a href="#pesanan">Pesanan saya</a>.</p></header>
+   <header><h2>Pembayaran cucian</h2><p>Pilih QR, GoPay, atau virtual account saat checkout. Status pembayaran dan nota ada di <a href="#pesanan">Pesanan saya</a>.</p></header>
    <dl className="payment-methods">
    <div><dt>Pindai QR</dt><dd><PaymentLogo method="QRIS"/></dd></div>
    <div><dt>Dompet digital</dt><dd><PaymentLogo method="GoPay"/></dd></div><div><dt>Virtual account</dt><dd><PaymentLogo method="BNI"/> <PaymentLogo method="BCA"/> <PaymentLogo method="BRI"/></dd></div><div><dt>Mandiri Bill</dt><dd><PaymentLogo method="Mandiri"/></dd></div></dl>

@@ -66,7 +66,7 @@ export function PublicPage({demo,route,user,login,partnerLogin}:{demo:boolean;ro
  if(route==='kemitraan')return <section className="partner-studio">
    <header className="studio-intro">
      <div><h2>Kemitraan laundry</h2><p>Tampilkan toko Anda di peta Surabaya, tentukan tarif, dan kelola pesanan pelanggan.</p>
-       <div className="studio-actions">{user?.role==='partner'?<a href="#ruang">Buka ruang mitra →</a>:<><a href="#daftar-mitra">Daftar menjadi mitra →</a>{demo&&<button onClick={partnerLogin}>Coba akun demo</button>}</>}</div>
+       <div className="studio-actions">{user?.role==='partner'?<a href="#ruang">Buka ruang mitra →</a>:<><a href="#daftar-mitra">Daftar menjadi mitra →</a>{demo&&<button onClick={partnerLogin}>Masuk sebagai mitra</button>}</>}</div>
      </div>
      <img src="/images/courtyard.webp" alt="Ilustrasi area kerja mitra laundry" loading="lazy"/>
    </header>

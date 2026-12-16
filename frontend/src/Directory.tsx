@@ -17,7 +17,7 @@ function distance(lat:number,lng:number,s:Shop){
  const rad=Math.PI/180, a=Math.sin((s.lat-lat)*rad/2)**2+Math.cos(lat*rad)*Math.cos(s.lat*rad)*Math.sin((s.lng-lng)*rad/2)**2;
  return 12742*Math.asin(Math.sqrt(a));
 }
-export default function Directory({demo,shops,open,children}:{demo:boolean;children:React.ReactNode;shops:Shop[];open:(s:Shop,basket?:BookingSelection)=>void}){
+export default function Directory({shops,open,children}:{children:React.ReactNode;shops:Shop[];open:(s:Shop,basket?:BookingSelection)=>void}){
  const [query,setQuery]=useState(''),[filter,setFilter]=useState('Semua layanan'),[map,setMap]=useState(false);
  const [coords,setCoords]=useState<[number,number]|null>(null),[note,setNote]=useState('');
  const [lines,setLines]=useState<BasketLine[]>([]);
@@ -92,7 +92,7 @@ export default function Directory({demo,shops,open,children}:{demo:boolean;child
  setNote('Mencari lokasi Anda…');navigator.geolocation.getCurrentPosition(p=>{setPage(1);setCoords([p.coords.latitude,p.coords.longitude]);setSort('distance');setNote('Jarak dihitung dalam garis lurus.')},()=>setNote('Lokasi belum tersedia. Anda tetap bisa mencari area.'),{timeout:10000});
  }
  return <div className="discovery"><OutletFeature shops={shops}/>
- <section id="toko-jinja" className="directory"><div className="sectionhead"><div><h2>Jelajahi toko</h2><p role="status">{results.length} toko{demo?" demo":""} di Surabaya</p></div><div className="switch"><button aria-pressed={!map} onClick={()=>setMap(false)}><List size={16}/>Daftar</button><button aria-pressed={map} onClick={()=>setMap(true)}><MapIcon size={16}/>Peta</button></div></div>
+ <section id="toko-jinja" className="directory"><div className="sectionhead"><div><h2>Jelajahi toko</h2><p role="status">{results.length} toko di Surabaya</p></div><div className="switch"><button aria-pressed={!map} onClick={()=>setMap(false)}><List size={16}/>Daftar</button><button aria-pressed={map} onClick={()=>setMap(true)}><MapIcon size={16}/>Peta</button></div></div>
  <div className="directory-search"><div className="search"><Search size={20}/><input aria-label="Cari nama toko atau area" placeholder="Cari nama toko atau area…" value={query} onChange={e=>{setQuery(e.target.value);setPage(1)}}/>{query&&<button aria-label="Hapus pencarian" onClick={()=>{setQuery('');setPage(1)}}>×</button>}</div><button className="locate" onClick={locate}><LocateFixed size={16}/> Gunakan lokasi saya</button>{note&&<small role="status">{note}</small>}</div>
  <div className="store-filters" role="group" aria-label="Filter layanan">{['Semua layanan','Kiloan','Satuan'].map(name=><button type="button" key={name} aria-label={name} aria-pressed={filter===name} onClick={()=>{setFilter(name);setPage(1)}}>{name==='Semua layanan'?<>Semua<span className="filter-extra"> layanan</span></>:name}</button>)}</div>
  <div className="directory-tools">

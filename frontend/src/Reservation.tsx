@@ -155,7 +155,7 @@ export function Reservation({demoMode,storefront,shops,user,login,draft,update}:
  // Handler ini juga dipakai tombol Lanjut. Hanya langkah terakhir yang boleh membuat pesanan.
  async function advance(){
    if(!methodChosen||!acceptsPayment){setError('Pilih toko yang sudah menyediakan pembayaran.');return}
-   if(cart.length&&(total<1||total>20000000)){setError('Total pembayaran simulasi harus Rp1 sampai Rp20.000.000.');return}
+   if(cart.length&&(total<1||total>20000000)){setError('Total pembayaran harus Rp1 sampai Rp20.000.000.');return}
    if(!shop||!cart.length){setError('Tambahkan layanan ke keranjang.');return}
    if(instructions.length>500){edit({step:1});setError('Ringkas catatan dan instruksi khusus hingga 500 karakter.');return}
    // Waktu dari input lokal diberi zona WIB sebelum dibandingkan dengan waktu sekarang.
@@ -242,10 +242,10 @@ export function Reservation({demoMode,storefront,shops,user,login,draft,update}:
        {instructions&&<p>{instructions}</p>}
      </details>
    </section>}
-   {shop&&!acceptsPayment&&<p className="booking-notice" role="status">Pembayaran simulasi belum tersedia. Operator perlu mengaktifkan Midtrans Sandbox.</p>}
+   {shop&&!acceptsPayment&&<p className="booking-notice" role="status">Pembayaran belum tersedia untuk toko ini.</p>}
    {error&&<p role="alert">{error}</p>}
    {/* Gunakan hasil hitung yang sama untuk ringkasan ini dan expectedTotal di permintaan API. */}
-   {demoMode&&cart.length>0&&<label><input type="checkbox" checked={!!draft.voucher} onChange={e=>edit({voucher:e.target.checked})}/> JINJA10 · Diskon simulasi 10% per unit, kecuali ongkir</label>}
+   {demoMode&&cart.length>0&&<label><input type="checkbox" checked={!!draft.voucher} onChange={e=>edit({voucher:e.target.checked})}/> JINJA10 · Diskon 10% per unit, kecuali ongkir</label>}
    {cart.length>0&&<section className="booking-cart cost-breakdown" aria-label="Rincian biaya"><strong className="cart-title"><ReceiptText size={18}/> Rincian biaya</strong>
      {cart.map(s=><div key={s.id}><span>{s.name}<small>{draft.amounts[s.id]} {serviceUnit(s)} × {rupiah(price(s.price))}</small></span><b>{rupiah(Math.round(price(s.price)*draft.amounts[s.id]))}</b></div>)}
      <div><span>{pickup?'Ongkir pulang-pergi':'Ongkir · antar sendiri'}</span><b>{rupiah(fee)}</b></div>

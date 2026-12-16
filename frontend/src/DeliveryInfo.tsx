@@ -10,7 +10,7 @@ export function DeliveryInfo({delivery}: {delivery:Delivery}) {
   const display=(value:string)=>new Date(value).toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Jakarta'})+' WIB';
   const position=delivery.position;
   return <section className="delivery-info"><strong>Jemput &amp; antar oleh toko</strong>
-    <div>{delivery.address} {delivery.pin&&<a href={'https://www.google.com/maps/search/?api=1&query='+delivery.pin.lat+','+delivery.pin.lng} target="_blank" rel="noreferrer">Buka titik di Maps</a>}</div><div>Jemput · {display(delivery.pickupAt)}{delivery.pickupCourier && ' · '+delivery.pickupCourier}</div>
+    <div>{delivery.address?.replace(/^Alamat jemput demo, /,'')} {delivery.pin&&<a href={'https://www.google.com/maps/search/?api=1&query='+delivery.pin.lat+','+delivery.pin.lng} target="_blank" rel="noreferrer">Buka titik di Maps</a>}</div><div>Jemput · {display(delivery.pickupAt)}{delivery.pickupCourier && ' · '+delivery.pickupCourier}</div>
     {delivery.returnAt && <div>Antar kembali · {display(delivery.returnAt)} · {delivery.returnCourier}</div>}
     {delivery.arrivedAt?<div>Kurir tiba · {display(delivery.arrivedAt)}</div>:
       position&&Date.parse(position.at)>Date.now()-900000&&<div>

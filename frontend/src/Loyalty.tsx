@@ -105,10 +105,10 @@ export function Loyalty({shops,repeat}:{shops:Shop[];repeat:(shop:Shop,order:Ord
  </section>}
  {error&&<p role="alert">{error}</p>}
  <details className="loyalty-options" open={program.due||(!program.linked&&!!new URLSearchParams(location.search).get('ref'))}>
-   <summary style={{cursor:'pointer'}}><strong>{program.points} poin demo</strong> · Ajak teman dan atur pengingat
+   <summary style={{cursor:'pointer'}}><strong>{program.points} poin</strong> · Ajak teman dan atur pengingat
      {program.due&&<strong> · Saatnya mencuci</strong>}</summary>
    {retry}
-   <p>{program.completed} pesanan selesai × 10 poin. Poin demo tidak dapat diuangkan atau dipakai untuk membayar.</p>
+   <p>{program.completed} pesanan selesai × 10 poin. Poin tidak dapat diuangkan atau dipakai untuk membayar.</p>
    <form className="order-filters" onSubmit={event=>{
      event.preventDefault();
      const days=Number(new FormData(event.currentTarget).get('days'))||null;

@@ -92,7 +92,7 @@ export function AuthPage({demo,register,partner,merchant,logged}:{demo:boolean;r
      <p>{register?'Sudah punya akun?':'Belum punya akun?'} <a href={register?'#masuk':'#daftar'}>{register?'Masuk':'Daftar sebagai pelanggan'}</a></p>
      {!merchant&&<a href="#daftar-mitra">Daftarkan toko laundry</a>}
      {!register&&<a href="#pulihkan-akun">Lupa kata sandi?</a>}
-     {demo&&!register&&<details open={partner||undefined}><summary>Coba akun demo</summary><label>Pilih akun demo<select value={username} onChange={e=>{setUsername(e.target.value);setPassword('JinjaDemo123!')}}><option value="">Pilih akun</option>{demoAccounts.map(u=><option key={u.id} value={u.username}>{u.username}</option>)}</select></label></details>}
+     {demo&&!register&&<details open={partner||undefined}><summary>Gunakan akun tersedia</summary><label>Nama akun<select value={username} onChange={e=>{setUsername(e.target.value);setPassword('JinjaDemo123!')}}><option value="">Pilih akun</option>{demoAccounts.map(u=><option key={u.id} value={u.username}>{u.username}</option>)}</select></label></details>}
    </form>
  </section>
 }

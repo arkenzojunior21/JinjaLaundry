@@ -79,6 +79,7 @@ function ensureRole(user, role) {
 
 function shopView(shop,user,gateway) {
   const result={...currentShop(shop),automaticQris:gateway.enabled};
+  if(result.address?.startsWith('Lokasi contoh, '))result.address=result.address.slice('Lokasi contoh, '.length);
   const reviewsCatalog = user?.role === 'admin' && (!user.scopes || user.scopes.includes('partners'));
   if (!reviewsCatalog && !(user?.role === 'partner' && user.shopId === shop.id)) delete result.catalogCorrections;
   if ((user?.role!=='admin' || (user.scopes&&!user.scopes.includes('finance'))) && user?.shopId!==shop.id) {
@@ -172,7 +173,7 @@ async function route(client, req, reply, segments, body, demo, gateway) {
         await gateway.sync(order,method==='POST',callback.href);
       } catch(error){
         if(error.status!==503)throw error;
-        return reply.code(503).type('text/html; charset=utf-8').send(renderSimulator(order,'Simulator belum dapat dihubungi. Coba lagi.'));
+        return reply.code(503).type('text/html; charset=utf-8').send(renderSimulator(order,'Layanan pembayaran belum dapat dihubungi. Coba lagi.'));
       }
       await query('UPDATE orders SET doc=$1 WHERE id=$2',updateCommission(order),order.id);
       if(payment.status==='Lunas')await query('INSERT INTO order_events(order_id,actor,description) VALUES($1,$2,$3)',order.id,'Midtrans Sandbox','Pembayaran simulasi terverifikasi');
@@ -182,7 +183,7 @@ async function route(client, req, reply, segments, body, demo, gateway) {
     reply.type('text/html; charset=utf-8');
     if(method==='GET' && req.headers.accept==='application/json')return reply.type('application/json').send({status:payment.status});
     if(payment.status==='Lunas')return req.query.nota==='1'?renderReceipt(order):renderPaymentSuccess(order);
-    return renderSimulator(order,req.query.kembali==='1'?'Menunggu konfirmasi Midtrans Sandbox.':'',req.query.kembali==='1');
+    return renderSimulator(order,req.query.kembali==='1'?'Menunggu konfirmasi Midtrans.':'',req.query.kembali==='1');
   }
   // Tautan nota publik mempunyai jalur akses terpisah dari nota di akun pelanggan.
   if(collection==='nota' && segments.length===2 && method==='GET'){
@@ -746,8 +747,8 @@ async function route(client, req, reply, segments, body, demo, gateway) {
       if(body.voucher)order.voucher=body.voucher;
       if(order.delivery)await checkVisit(client,shop,order.delivery.pickupAt);
       await snapshotCommission(client, order);
-      if (!gateway.enabled) fail(503,'Pembayaran Midtrans Sandbox belum dikonfigurasi.');
-      if(order.total>20000000)fail(422,'Total melebihi batas GoPay Sandbox Rp20.000.000.');
+      if (!gateway.enabled) fail(503,'Pembayaran belum tersedia.');
+      if(order.total>20000000)fail(422,'Total melebihi batas GoPay Rp20.000.000.');
       if (body.expectedTotal !== undefined && body.expectedTotal !== order.total)
         fail(409,'Harga berubah. Muat ulang untuk memeriksa total terbaru.');
       order.prepaid = true;
@@ -800,7 +801,7 @@ async function route(client, req, reply, segments, body, demo, gateway) {
       }
       if(segments.length===3 && resource==='simulasi-qris' && method==='POST'){
         ensureRole(user,'customer');
-        if(!gateway.sandbox||!order.payment?.sandbox||order.payment.channel!=='gopay'||order.payment.status!=='Menunggu transfer')fail(409,'Tagihan tidak menunggu simulasi QRIS.');
+        if(!gateway.sandbox||!order.payment?.sandbox||order.payment.channel!=='gopay'||order.payment.status!=='Menunggu transfer')fail(409,'Tagihan tidak menunggu pembayaran QRIS.');
         const link=await one('INSERT INTO demo_qris_links(order_id,token) VALUES($1,$2) ON CONFLICT(order_id) DO UPDATE SET order_id=excluded.order_id RETURNING token',id,randomBytes(32).toString('hex'));
         return {path:'/api/simulasi-qris/'+link.token,origin:process.env.PUBLIC_ORIGIN||null};
       }
@@ -857,10 +858,10 @@ async function route(client, req, reply, segments, body, demo, gateway) {
           ensureRole(user,'customer');
           if (!(order.prepaid && order.status==='Menunggu pembayaran') && !['Diproses','Siap diambil','Sudah diserahkan','Selesai'].includes(order.status)) fail(409,'Tagihan tersedia setelah total akhir ditetapkan.');
           if(body.bank==='BCA'&&order.total<10000)fail(422,'Minimum virtual account BCA Rp10.000.');
-          if(!sandboxMethods(order.total).includes(body.bank)||!gateway.enabled||!gateway.sandbox)fail(409,'Pilih pembayaran Midtrans Sandbox.');
+          if(!sandboxMethods(order.total).includes(body.bank)||!gateway.enabled||!gateway.sandbox)fail(409,'Pilih metode pembayaran yang tersedia.');
           if(order.payment&&order.payment.status!=='Kedaluwarsa'&&order.payment.bank!==body.bank)fail(409,'Pesanan sudah memiliki tagihan aktif.');
           if(!order.payment || order.payment.status==='Kedaluwarsa'){
-            if(order.total<1 || order.total>20000000)fail(422,'Nominal di luar batas GoPay Sandbox.');
+            if(order.total<1 || order.total>20000000)fail(422,'Nominal di luar batas GoPay.');
             if(order.delivery&&order.status==='Menunggu pembayaran')await checkVisit(client,await getShop(order.shopId),order.delivery.pickupAt,order.id);
             const attempt=(order.payment?.attempt||order.expiredAttempts?.at(-1)?.attempt||0)+1;
             await query('DELETE FROM demo_qris_links WHERE order_id=$1',order.id);

@@ -27,7 +27,10 @@ const names:Record<string,string>={
 };
 function readable(text:string){
   // Jangan ubah catatan bebas, termasuk pesan yang berisi pemisah titik tengah.
-  if(text.startsWith('Refund simulasi · '))return text.replace('Refund simulasi','Pengembalian dana simulasi');
+  if(text.startsWith('Refund simulasi · '))return text.replace('Refund simulasi','Pengembalian dana');
+  if(text==='Pembayaran simulasi terverifikasi')return 'Pembayaran terverifikasi';
+  if(text==='Pembayaran simulasi tercatat lunas')return 'Pembayaran tercatat lunas';
+  if(text.startsWith('Pesanan demo dibuat · '))return text.replace('Pesanan demo dibuat','Pesanan dibuat');
   const parts=text.split(' · ');
   if(parts[0]!=='Pesanan dibuat'&&!Object.hasOwn(names,parts[0]))return text;
   return parts.map(part=>Object.hasOwn(names,part)?names[part]:part).join(' · ');
@@ -57,7 +60,7 @@ function Timeline({entries}:{entries:Entry[]}){
     {[...days].map(([date,events])=><div key={date}>
       <h4>{date}</h4>
       <ol>{events.map((event,i)=><li key={i}>
-        <small><time dateTime={event.at}>{clockFormat.format(new Date(event.at))} WIB</time> · {event.actor}</small>
+        <small><time dateTime={event.at}>{clockFormat.format(new Date(event.at))} WIB</time> · {event.actor==='Midtrans Sandbox'?'Midtrans':event.actor==='Simulasi demo'?'Sistem':event.actor}</small>
         <div>{readable(event.description)}</div>
       </li>)}</ol>
     </div>)}

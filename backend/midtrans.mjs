@@ -90,7 +90,7 @@ export function midtrans(serverKey = '', live = false, send = fetch) {
           if(link){
             const url=new URL(link);
             if(url.protocol!=='https:'||url.port||url.username||url.password||!['simulator.sandbox.midtrans.com','simulator.midtrans.com'].includes(url.hostname))
-              fail(502,'Tautan simulator tidak valid.');
+              fail(502,'Tautan pembayaran tidak valid.');
             p.checkoutUrl=url.href;
           }
           return;

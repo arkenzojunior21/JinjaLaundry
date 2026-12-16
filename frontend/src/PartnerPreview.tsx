@@ -26,7 +26,7 @@ export function PartnerPreview({shopId}:{shopId?:string}){
   const values=days.map(row=>row.amount);
   const peak=Math.max(0,...values);
   return <figure className="benefit-chart">
-    <figcaption><h4>Pembayaran lunas per hari</h4><small>{shopId?'Toko Anda · 7 hari terakhir':'Contoh laporan · 7 hari'}</small></figcaption>
+    <figcaption><h4>Pembayaran lunas per hari</h4><small>{shopId?'Toko Anda · 7 hari terakhir':'Ringkasan 7 hari'}</small></figcaption>
     <div className="benefit-stats"><div><span>Total periode ini</span><strong>{rupiah(values.reduce((sum,n)=>sum+n,0))}</strong></div>
       {peak>0&&<div><span>Hari tertinggi · {labels[values.indexOf(peak)]}</span><strong>{rupiah(peak)}</strong></div>}</div>
     <RevenueLine values={values} labels={labels}/>

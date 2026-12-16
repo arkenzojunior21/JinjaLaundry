@@ -108,7 +108,7 @@ try{
  assert.equal(await page.locator('.receipt .handoff-scene').count(),0);
  // Ikuti interaksi browser seperti pengguna dan periksa hasilnya lewat kondisi halaman.
  await page.getByRole('button',{name:/QRIS/}).click();
- const scan=page.getByRole('img',{name:'Kode QR simulasi pesanan'});
+ const scan=page.getByRole('img',{name:'Kode QR pesanan'});
  await scan.waitFor();
  const pixels=PNG.sync.read(await scan.screenshot());
  const decoded=jsQR(new Uint8ClampedArray(pixels.data),pixels.width,pixels.height);
@@ -124,12 +124,12 @@ try{
  await phone.getByText(orderId,{exact:true}).waitFor();
  assert.equal(await page.getByRole('button',{name:'Simulasikan pembayaran'}).count(),0);
  const popup=phone.waitForEvent('popup');
- await phone.getByRole('button',{name:'Bayar (simulasi)'}).click();
+ await phone.getByRole('button',{name:'Bayar'}).click();
  await (await popup).getByRole('button',{name:'Konfirmasi di sandbox'}).click();
  await phone.getByRole('heading',{name:'Selamat, pembayaran berhasil!'}).waitFor();
  await phone.getByRole('link',{name:'Lihat nota pesanan'}).click();
  await phone.getByRole('heading',{name:'Nota pesanan'}).waitFor();
- await phone.getByText('Lunas (simulasi)').waitFor();
+ await phone.getByText('Lunas').waitFor();
  await phone.reload();
  await phone.getByText(orderId,{exact:true}).waitFor();
  await phone.getByRole('link',{name:'Kembali ke JINJA Laundry'}).click();
@@ -138,7 +138,7 @@ try{
  await page.getByRole('heading',{name:'Selamat, pembayaran berhasil!'}).waitFor();
  await page.getByRole('button',{name:'Lihat nota pesanan'}).click();
  await page.getByRole('heading',{name:'Nota pesanan'}).waitFor();
- await page.getByText('Lunas (simulasi) · QRIS',{exact:true}).waitFor();
+ await page.getByText('Lunas · QRIS',{exact:true}).waitFor();
  await bell.click();
  const notices=page.locator('.order-notices a').filter({hasText:orderId.slice(-6)});
  await notices.first().waitFor();
@@ -206,7 +206,7 @@ try{
  await page.goto(receiptUrl);
  await page.waitForURL('**/#masuk');
  await confirmLogin('pelanggan');
- await page.getByText('Lunas (simulasi) · QRIS',{exact:true}).waitFor();
+ await page.getByText('Lunas · QRIS',{exact:true}).waitFor();
  await logout(page);
  await login('admin');
  await page.getByRole('heading',{name:'Mitra laundry',exact:true}).waitFor();
@@ -285,17 +285,17 @@ try{
  await login('pelanggan');
  await page.goto(pickupReceipt);
  await page.getByRole('button',{name:/QRIS/}).click();
- const pickupQr=page.getByRole('img',{name:'Kode QR simulasi pesanan'});
+ const pickupQr=page.getByRole('img',{name:'Kode QR pesanan'});
  const png=PNG.sync.read(await pickupQr.screenshot());
  const pickupLink=jsQR(new Uint8ClampedArray(png.data),png.width,png.height);
  const secondPhone=await browser.newContext();await sandboxOnPhone(secondPhone);
  const scanPage=await secondPhone.newPage();await scanPage.goto(pickupLink.data);
  const pickupPopup=scanPage.waitForEvent('popup');
- await scanPage.getByRole('button',{name:'Bayar (simulasi)'}).click();
+ await scanPage.getByRole('button',{name:'Bayar'}).click();
  await (await pickupPopup).getByRole('button',{name:'Konfirmasi di sandbox'}).click();
  await scanPage.getByRole('heading',{name:'Selamat, pembayaran berhasil!'}).waitFor();
  await scanPage.getByRole('link',{name:'Lihat nota pesanan'}).click();
- await scanPage.getByText('Lunas (simulasi)').waitFor();await secondPhone.close();
+ await scanPage.getByText('Lunas').waitFor();await secondPhone.close();
  await liveReceipt.getByText('Ajukan perubahan jadwal jemput',{exact:true}).click();
  await liveReceipt.getByLabel('Tanggal jemput baru').fill(slot);
  await liveReceipt.getByLabel('Jam kunjungan (WIB)').selectOption('11:00');

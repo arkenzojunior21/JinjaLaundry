@@ -83,7 +83,7 @@ try {
   await page.getByRole('button',{name:'Simpan kata sandi'}).click();
   const login=page.getByRole('form',{name:'Formulir masuk'});
   await login.waitFor();
-  assert.equal(await login.getByText('Coba akun demo').count(),0);
+  assert.equal(await login.getByText('Gunakan akun tersedia').count(),0);
   await login.getByLabel('Nama pengguna').fill('ayu_baru');
   await login.locator('#account-password').fill('Frasa pengganti pengguna Ayu');
   await login.getByRole('button',{name:'Masuk',exact:true}).click();

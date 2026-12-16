@@ -374,7 +374,7 @@ function OrderCard({ order, admin, busy, save }: { order: Order; admin: boolean;
     }}><label>Alasan jika transfer belum cocok<input name="note" required maxLength={240}/></label><button disabled={busy}>Minta pemeriksaan ulang</button></form>}
     {order.balance&&<section><strong>{order.balance.amount<0?'Pengembalian dana':'Tambahan pembayaran'} · {rupiah(Math.abs(order.balance.amount))}</strong>
       {order.balance.progress?.map((s,i)=><p key={i}>{s.phase} · {s.note}</p>)}
-      {order.balance.amount<0&&!order.balance.closedAt&&admin&&<form className="staff-form" onSubmit={e=>{e.preventDefault();void action('refund-progress','Status refund disimpan.',{amount:order.balance!.amount,...Object.fromEntries(new FormData(e.currentTarget))})}}><label>Tahap refund simulasi<select name="phase"><option>Diproses</option><option>Gagal</option></select></label><label>Catatan untuk pelanggan<input name="note" required maxLength={200}/></label><button disabled={busy}>Perbarui status refund</button></form>}
+      {order.balance.amount<0&&!order.balance.closedAt&&admin&&<form className="staff-form" onSubmit={e=>{e.preventDefault();void action('refund-progress','Status refund disimpan.',{amount:order.balance!.amount,...Object.fromEntries(new FormData(e.currentTarget))})}}><label>Tahap pengembalian dana<select name="phase"><option>Diproses</option><option>Gagal</option></select></label><label>Catatan untuk pelanggan<input name="note" required maxLength={200}/></label><button disabled={busy}>Perbarui status refund</button></form>}
       {order.balance.closedAt?<p>Diselesaikan · {order.balance.reference}</p>:<><p>Menunggu penyelesaian</p>
       {admin===(order.payment?.provider==='midtrans' && order.balance.amount<0)&&<form className="staff-form" onSubmit={e=>{
         e.preventDefault();void action('record-settlement','Penyelesaian tercatat.',{amount:order.balance!.amount,note:new FormData(e.currentTarget).get('note')});
@@ -391,7 +391,7 @@ function OrderCard({ order, admin, busy, save }: { order: Order; admin: boolean;
       {admin&&payoutState(order)==='Siap dicairkan'&&<form className="staff-form" onSubmit={e=>{
         e.preventDefault();const form=new FormData(e.currentTarget);void action('record-payout','Pencairan tercatat.',{amount:Number(form.get('amount')),note:form.get('note')});
       }}><label>Nominal yang sudah ditransfer<input required name="amount" type="number" readOnly value={order.availableAmount}/></label>
-      {order.payment.sandbox?<p>Pencairan simulasi memakai referensi pesanan.</p>:<label>Referensi transfer<input required name="note" maxLength={120}/></label>}<button disabled={busy}>{order.payment.sandbox?'Catat pencairan simulasi':'Catat pencairan'}</button></form>}</section>}
+      {order.payment.sandbox?<p>Pencatatan pencairan memakai referensi pesanan.</p>:<label>Referensi transfer<input required name="note" maxLength={120}/></label>}<button disabled={busy}>Catat pencairan</button></form>}</section>}
     {!admin&&['Siap diambil','Dalam pengantaran'].includes(order.status)&&<form className="staff-form" onSubmit={e=>{
       e.preventDefault();
       const fields=new FormData(e.currentTarget);

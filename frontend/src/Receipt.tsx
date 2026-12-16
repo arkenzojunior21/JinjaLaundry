@@ -18,7 +18,7 @@ function BalanceHistory({order}:{order:ReceiptOrder}){
  const when=(at:string)=>new Date(at).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})+' WIB';
  return <section className="balance-history">
    <h2>Riwayat selisih dan refund</h2>
-   {order.payment?.sandbox&&<p>Simulasi · Pencatatan penyelesaian tidak memindahkan uang.</p>}
+   {order.payment?.sandbox&&<p>Pencatatan penyelesaian tidak memindahkan uang.</p>}
    <ol>{rows.map((entry,i)=><li key={i}>
      <strong>{entry.amount<0?'Pengembalian dana':'Tambahan pembayaran'} · {rupiah(Math.abs(entry.amount))}</strong>
      <p>{entry.reason||((order.status==='Ditolak'||order.status==='Dibatalkan')?'Pesanan '+order.status.toLowerCase():'Penyesuaian hasil timbang')}
@@ -88,7 +88,7 @@ export function Receipt({id,shops}:{demoMode:boolean;id:string;shops:Shop[]}){
  const expired=automatic&&payment?.status==='Kedaluwarsa'&&!['Ditolak','Dibatalkan'].includes(order.status);
  if(checkout && payment?.status==='Lunas' && !['Dibatalkan','Ditolak','Selesai','Sudah diserahkan'].includes(order.status))return <section className="receipt panel payment-success">{back}
    <h1>Selamat, pembayaran berhasil!</h1>
-   <p>{order.shopName} · {rupiah(payment.amount)} melalui {payment.bank}{payment.sandbox||payment.demo?' (simulasi)':''}.</p>
+   <p>{order.shopName} · {rupiah(payment.amount)} melalui {payment.bank}.</p>
    <button className="primary" onClick={showReceipt}>Lihat nota pesanan</button>
  </section>;
  return <section className="receipt panel invoice-sheet">{back}
@@ -104,11 +104,11 @@ export function Receipt({id,shops}:{demoMode:boolean;id:string;shops:Shop[]}){
    const qty=order.weightStatus==='approved'?(order.actualQuantities[item.serviceId]??item.quantity):item.quantity;
    return <tr key={item.serviceId}><th scope="row">{item.name}</th><td>{rupiah(item.price)}</td><td>{qty.toLocaleString('id-ID')} {item.unit}</td><td>{rupiah(Math.round(qty*item.price))}</td></tr>;
  })}</tbody></table>
- {order.voucher&&<p>Tarif layanan sudah termasuk potongan simulasi {order.voucher}.</p>}
+ {order.voucher&&<p>Tarif layanan sudah termasuk potongan {order.voucher}.</p>}
  <dl className="invoice-totals">{order.delivery&&<><div><dt>Subtotal cucian</dt><dd>{rupiah(order.total-order.delivery.fee)}</dd></div><div><dt>Ongkir pulang-pergi</dt><dd>{rupiah(order.delivery.fee)}</dd></div></>}
  <div><dt>{order.items.some(i=>i.unit==='kg')&&order.weightStatus!=='approved'?'Estimasi total':'Total pesanan'}</dt><dd>{rupiah(order.total)}</dd></div></dl>
  <dl className="invoice-status">
- <div><dt>Pembayaran</dt><dd>{payment?.status==='Lunas'?(payment.sandbox||payment.demo?'Lunas (simulasi)':'Lunas'):payment?.status??'Belum dibayar'}{payment&&' · '+payment.bank}</dd></div>
+ <div><dt>Pembayaran</dt><dd>{payment?.status??'Belum dibayar'}{payment&&' · '+payment.bank}</dd></div>
  {paid>0&&<div><dt>Jumlah dibayar</dt><dd>{rupiah(paid)}</dd></div>}
  <div><dt>Serah terima</dt><dd>{order.delivery?'Jemput & antar':'Antar sendiri'}</dd></div>
  <div><dt>Status pesanan</dt><dd role="status" className="order-progress">{statusLabel[order.status]??order.status}</dd></div>
@@ -138,10 +138,10 @@ export function Receipt({id,shops}:{demoMode:boolean;id:string;shops:Shop[]}){
  {automatic&&payment?.status==='Menunggu transfer'&&<p>Setelah membayar, kembali ke halaman ini. Nota diperbarui otomatis setelah pembayaran terverifikasi.</p>}
  {((paying&&!payment)||expired)&&<section className="payment-picker">
    {expired&&<p role="status">Tagihan {payment.bank} kedaluwarsa. Pilih metode untuk membuat tagihan baru.</p>}
-   <h2>Pilih metode pembayaran</h2><p>Pembayaran ini simulasi. Untuk virtual account, gunakan simulator bank. Jangan kirim uang sungguhan.</p>
+   <h2>Pilih metode pembayaran</h2><p>Gunakan tautan pembayaran pada nota. Jangan transfer dari rekening pribadi.</p>
    <div className="receipt-methods">{methods.map(bank=><button disabled={busy} key={bank} onClick={()=>act('invoice',bank)}><PaymentLogo method={bank}/>{['BNI','BCA','BRI','Mandiri'].includes(bank)&&<small>{bank==='Mandiri'?'Mandiri Bill':'Virtual account'}</small>}</button>)}</div>
    {methods.length>0&&order.total<10000&&<p>Virtual account BCA tersedia mulai Rp10.000.</p>}
-   {!methods.length&&<p>Midtrans Sandbox belum tersedia.</p>}
+   {!methods.length&&<p>Metode pembayaran belum tersedia.</p>}
  </section>}
  {order.payment&&!order.payment.sandbox&&order.payment.status==='Menunggu transfer'&&<p>Tagihan lama. Hubungi mitra untuk memeriksa atau menutup tagihan.</p>}
  {order.payment?.reviewNote&&<p role="status"><strong>Periksa kembali transfermu</strong><br/>{order.payment.reviewNote}</p>}

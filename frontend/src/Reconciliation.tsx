@@ -5,7 +5,7 @@ type Result={matched:number;differences:{reference:string;statement:number|null;
 
 export function Reconciliation(){
   const [result,setResult]=useState<Result>(),[busy,setBusy]=useState(false),[error,setError]=useState('');
-  return <details className="staff-card"><summary>Rekonsiliasi transaksi Sandbox</summary>
+  return <details className="staff-card"><summary>Rekonsiliasi transaksi</summary>
     <p>Unggah daftar lengkap transaksi settlement untuk satu tanggal WIB. Gunakan CSV dua kolom dengan header <code>order_id,gross_amount</code> dan nominal rupiah tanpa pemisah ribuan. Tanggal pembanding di JINJA adalah tanggal verifikasi pembayaran.</p>
     <form onChange={()=>{setResult(undefined);setError('')}} onSubmit={async e=>{
       e.preventDefault();

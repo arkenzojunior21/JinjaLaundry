@@ -9,7 +9,7 @@ export function renderReceipt(order){
   const fee=order.delivery?.fee??0;
   const estimated=order.items.some(item=>item.unit==='kg')&&order.weightStatus!=='approved';
   const paid=order.payment?.status==='Lunas';
-  const paymentStatus=paid&&order.payment.sandbox?'Lunas (simulasi)':order.payment?.status??'Belum dibayar';
+  const paymentStatus=order.payment?.status??'Belum dibayar';
   const quantity=new Intl.NumberFormat('id-ID',{maximumFractionDigits:2});
   const rows=order.items.map(item=>{
     const qty=order.weightStatus==='approved'?(order.actualQuantities?.[item.serviceId]??item.quantity):item.quantity;
@@ -38,7 +38,7 @@ export function renderReceipt(order){
     <header><h1 aria-label="Nota pesanan">NOTA</h1><div class="issuer"><strong>${escape(order.shopName)}</strong><img src="/images/jinja-logo.png" width="90" alt="JINJA Laundry"></div></header>
     <dl class="meta"><div><dt>Nomor nota</dt><dd>${escape(order.id)}</dd></div><div><dt>Tanggal pesanan</dt><dd>${date.format(new Date(order.createdAt))} WIB</dd></div></dl>
     <table aria-label="Rincian layanan"><thead><tr><th scope="col">Layanan</th><th scope="col">Harga</th><th scope="col">Jumlah</th><th scope="col">Total</th></tr></thead><tbody>${rows}</tbody></table>
-    ${order.voucher?'<p>Tarif promo '+escape(order.voucher)+' (simulasi)</p>':''}
+    ${order.voucher?'<p>Tarif promo '+escape(order.voucher)+'</p>':''}
     <section class="settlement"><div><p class="label">Pembayaran</p><strong>${escape(paymentStatus)}</strong>${paid?'<p>Dibayar '+money.format(order.payment.amount)+'</p>':''}</div>
     <dl class="totals">${order.delivery?'<div><dt>Subtotal cucian</dt><dd>'+money.format(total-fee)+'</dd></div><div><dt>Ongkir pulang-pergi</dt><dd>'+money.format(fee)+'</dd></div>':''}
     <div class="total"><dt>${estimated?'Estimasi total':'Total pesanan'}</dt><dd>${money.format(total)}</dd></div>
@@ -50,17 +50,17 @@ export function renderReceipt(order){
 export function renderPaymentSuccess(order){
   return `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pembayaran berhasil · JINJA Laundry</title>
   <style>body{margin:0;padding:20px;background:#f5f4ef;color:#17232c;font:16px/1.5 system-ui}main{box-sizing:border-box;max-width:500px;margin:10vh auto;padding:32px;background:white;border:1px solid #d6d9da}h1{line-height:1.15}a{display:inline-block;margin-top:10px;padding:12px 18px;background:#152d52;color:white;border-radius:5px;text-decoration:none;font-weight:650}</style></head>
-  <body><main><h1>Selamat, pembayaran berhasil!</h1><p>${escape(order.shopName)} · ${money.format(order.payment.amount)} melalui ${escape(order.payment.bank)} (simulasi).</p><a href="?nota=1">Lihat nota pesanan</a></main></body></html>`;
+  <body><main><h1>Selamat, pembayaran berhasil!</h1><p>${escape(order.shopName)} · ${money.format(order.payment.amount)} melalui ${escape(order.payment.bank)}.</p><a href="?nota=1">Lihat nota pesanan</a></main></body></html>`;
 }
 
 // Simulator menampilkan langkah pembayaran demo di perangkat yang memindai kode.
 export function renderSimulator(order,message='',refresh=false){
   const waiting=order.payment.status==='Menunggu transfer';
-  return `<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${refresh&&waiting?'<meta http-equiv="refresh" content="5">':''}<title>Simulasi QRIS · JINJA Laundry</title>
+  return `<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${refresh&&waiting?'<meta http-equiv="refresh" content="5">':''}<title>Pembayaran QRIS · JINJA Laundry</title>
   <style>*{box-sizing:border-box}body{background:#eef2f6;color:#152d52;font:16px/1.5 system-ui;margin:0;padding:20px}main{margin:6vh auto;background:white;border-top:4px solid #152d52;max-width:440px;padding:26px}header{letter-spacing:.18em;font-weight:700}h1{font-size:1.5rem}small{color:#536479}strong{display:block;font-size:2rem;margin:12px 0}button{width:100%;font:inherit;font-weight:650;background:#152d52;color:white;border:0;padding:14px;cursor:pointer}</style>
-  <main><header><img src="/images/jinja-logo.png" width="112" alt="JINJA Laundry"></header><h1>Simulasi pembayaran QRIS</h1><p>${escape(order.shopName)}<br><small>${escape(order.id)}</small></p><strong>${money.format(order.payment.amount)}</strong>
-  <p>Midtrans Sandbox · simulasi tanpa uang sungguhan.</p><p role="status">${escape(message)}</p>
-  ${waiting?'<form id="pay" method="post" enctype="text/plain"><button>Bayar (simulasi)</button></form>':'<p>'+escape(order.payment.status)+'. Buka pesanan untuk membuat tagihan baru.</p>'}</main>
+  <main><header><img src="/images/jinja-logo.png" width="112" alt="JINJA Laundry"></header><h1>Pembayaran QRIS</h1><p>${escape(order.shopName)}<br><small>${escape(order.id)}</small></p><strong>${money.format(order.payment.amount)}</strong>
+  <p>Gunakan tombol di bawah. Jangan transfer dari rekening pribadi.</p><p role="status">${escape(message)}</p>
+  ${waiting?'<form id="pay" method="post" enctype="text/plain"><button>Bayar</button></form>':'<p>'+escape(order.payment.status)+'. Buka pesanan untuk membuat tagihan baru.</p>'}</main>
   <script>
     const form=document.getElementById('pay');
     if(form) form.addEventListener('submit',function(){
@@ -69,7 +69,7 @@ export function renderSimulator(order,message='',refresh=false){
       if(!simulator)return;
       form.target=windowName;
       form.querySelector('button').disabled=true;
-      document.querySelector('[role=status]').textContent='Konfirmasikan pembayaran di Midtrans Sandbox. Nota akan tampil di HP ini.';
+      document.querySelector('[role=status]').textContent='Konfirmasikan pembayaran di Midtrans. Nota akan tampil di HP ini.';
       const receipt=new URL(location.pathname,location.origin);
       receipt.searchParams.set('kembali','1');
       let checking=false;
