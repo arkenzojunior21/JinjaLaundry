@@ -39,7 +39,8 @@ main>.orders.customer-orders {max-width:none;width:100%;color:#152d52;font-famil
 .ordered-shop {display:grid;grid-template-columns:76px minmax(0,1fr);gap:12px;align-items:center}
 .ordered-photo {display:grid;place-items:center;background:#edf3f8;aspect-ratio:1;border-radius:9px;overflow:hidden}
 .ordered-photo img {width:100%;height:100%;object-fit:cover}
-.customer-orders .ordered-shop h2 {font-size:1.12rem;margin:0 0 4px}
+.order-heading {display:grid;gap:4px;min-width:0}
+.customer-orders .order-heading h2 {margin:0;font-size:clamp(1.25rem,1.8vw,1.55rem);line-height:1.15;letter-spacing:-.025em;font-weight:700}
 .ordered-shop>div+div>div {display:flex;gap:6px;color:#455c75;font-size:.86rem;line-height:1.35;margin-top:3px}
 .ordered-shop svg {flex:none;margin-top:2px}
 .ordered-services {display:grid;align-content:center;gap:4px}

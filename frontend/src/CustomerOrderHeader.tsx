@@ -16,10 +16,13 @@ export function CustomerOrderHeader({order}:{order:Order}){
    catch{setCopyState('failed')}
  }
  return <header className="ordered-head">
-   <div className="order-stage"><span>Status pesanan saat ini</span>
+   <div className="order-heading">
+    <h2 id={'order-title-'+id}>{order.shopName}</h2>
+    <div className="order-stage"><span>Status pesanan saat ini</span>
      <strong className="ordered-status pill" data-tone={closed?'cancelled':status==='Selesai'?'done':waiting?'payment':'active'}>
        <Icon size={18} aria-hidden="true"/>{status}
      </strong>
+    </div>
    </div>
    <div className="ordered-reference">
      <time dateTime={order.createdAt}>Dibuat {createdDate.format(new Date(order.createdAt))} WIB</time>

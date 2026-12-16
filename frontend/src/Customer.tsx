@@ -11,7 +11,7 @@ import {api,rupiah,errorText,type Shop,type User,type Order} from './api';
 
 const orderDate=new Intl.DateTimeFormat('id-ID',{timeZone:'Asia/Jakarta',dateStyle:'long',timeStyle:'short'});
 
-function OrderShop({shop,name}:{shop?:Shop;name:string}){
+function OrderShop({shop}:{shop?:Shop}){
  const [failed,setFailed]=useState('');
  const photo=shop?.photo;
  return <div className="ordered-shop">
@@ -19,7 +19,6 @@ function OrderShop({shop,name}:{shop?:Shop;name:string}){
      {photo&&photo!==failed?<img src={photo} alt="" loading="lazy" onError={()=>setFailed(photo)}/>:<Store size={34} aria-hidden="true"/>}
    </div>
    <div>
-     <h2>{name}</h2>
      {shop&&<>
        <div><MapPin size={16} aria-hidden="true"/>{shop.address||shop.area}</div>
        {shop.hours&&<div><Clock3 size={16} aria-hidden="true"/>{shop.hours}</div>}
@@ -135,10 +134,10 @@ export function CustomerOrders({user,login,orderId,repeat,shops}:{repeat:(shop:S
      <p>Estimasi {rupiah(o.estimatedTotal)} · Total aktual {rupiah(o.proposedTotal)} · Selisih {rupiah(o.proposedTotal-o.estimatedTotal)}</p>
      {pending?<><button className="primary" disabled={busy} onClick={()=>decision(o.id,'approve',undefined,o.proposedTotal)}>Setujui total</button> <button disabled={busy} onClick={()=>decision(o.id,'decline',undefined,o.proposedTotal)}>Tolak perubahan</button></>:<small>{o.weightStatus==='declined'?'Perubahan ditolak':'Berat dikonfirmasi'}</small>}
    </div>;
-   return <article className="panel order" key={o.id}>
+   return <article className="panel order" key={o.id} aria-labelledby={'order-title-'+o.id}>
      <CustomerOrderHeader order={o}/>
      <div className="ordered-body">
-       <OrderShop shop={shop} name={o.shopName}/>
+       <OrderShop shop={shop}/>
        <div className="ordered-services">
          <strong>{o.delivery?'Antar-jemput oleh toko':'Antar sendiri ke toko'}</strong>
          {services(o.items.slice(0,2))}
