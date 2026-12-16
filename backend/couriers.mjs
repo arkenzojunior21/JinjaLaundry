@@ -26,6 +26,8 @@ export async function couriers(db,user,method,id,body,recordActivity){
       const result=await db.query("UPDATE accounts SET suspended=true WHERE id=$1 AND shop_id=$2 AND role='courier'",[id,shop]);
       if(!result.rowCount)fail(404,'Kurir tidak ditemukan.');
       await db.query('DELETE FROM sessions WHERE account_id=$1',[id]);
+      await db.query(`UPDATE orders SET doc=doc #- '{delivery,position}' #- '{delivery,arrivedAt}' #- '{delivery,assignedId}'
+        WHERE shop_id=$1 AND doc->'delivery'->>'assignedId'=$2`,[shop,id]);
       await recordActivity(shop,'Akses kurir dinonaktifkan · '+id);
       return {ok:true};
     }
@@ -34,6 +36,7 @@ export async function couriers(db,user,method,id,body,recordActivity){
     const result=await db.query("SELECT doc FROM orders WHERE shop_id=$1 AND doc->'delivery'->>'assignedId'=$2 AND doc->>'status'=ANY($3::text[])",[shop,user.id,Object.keys(visits)]);
     return result.rows.map(({doc:o})=>({
       id:o.id,arrivedAt:o.delivery.arrivedAt,status:o.status,address:o.delivery.address,pin:o.delivery.pin,
+      position:Date.parse(o.delivery.position?.at)>Date.now()-900000?o.delivery.position:undefined,
       contact:o.reservation?.contact,phone:o.reservation?.phone,bags:o.intake?.bags,
       time:o.status.includes('jemput')?o.delivery.pickupAt:o.delivery.returnAt,
       action:visits[o.status]
@@ -47,6 +50,10 @@ export async function couriers(db,user,method,id,body,recordActivity){
   if(user.role==='partner'){
     const {rows:[driver]}=await db.query("SELECT id,name FROM accounts WHERE id=$1 AND role='courier' AND NOT suspended AND shop_id=$2 FOR SHARE",[body.courierId,shop]);
     if(!driver)fail(404,'Kurir aktif tidak ditemukan.');
+    if(o.delivery.assignedId!==driver.id){
+      delete o.delivery.arrivedAt;
+      delete o.delivery.position;
+    }
     o.delivery.assignedId=driver.id;
     o.delivery[o.status.includes('jemput')?'pickupCourier':'returnCourier']=driver.name;
     description='Penugasan kurir · '+driver.name;
@@ -54,14 +61,21 @@ export async function couriers(db,user,method,id,body,recordActivity){
     if(user.role!=='courier'||o.delivery.assignedId!==user.id)fail(403,'Akses ditolak.');
     if(o.payment?.status!=='Lunas')fail(409,'Periksa pembayaran di toko.');
     const travelling=['Dalam pengantaran','Dalam penjemputan'].includes(o.status);
-    if(body.action==='location'&&travelling){
+    if(body.action==='stop-location'&&travelling){
+      if(!o.delivery.position)return {ok:true};
+      delete o.delivery.position;
+      description='Kurir berhenti membagikan lokasi';
+    }else if(body.action==='location'&&travelling){
+      if(o.delivery.arrivedAt)fail(409,'Kunjungan sudah tiba.');
       const {lat,lng}=body;
       if(!Number.isFinite(lat)||!Number.isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180)fail(422,'Lokasi tidak valid.');
-      o.delivery.position={lat,lng,at:new Date().toISOString()};
-      description='Kurir membagikan titik perjalanan';
+      const live=body.live===true;
+      if(!live||!o.delivery.position?.live)description=live?'Kurir mulai membagikan lokasi perjalanan':'Kurir membagikan titik perjalanan';
+      o.delivery.position={lat,lng,at:new Date().toISOString(),live};
     }else if(body.action==='arrive'&&travelling){
       if(o.delivery.arrivedAt)fail(409,'Kedatangan sudah dicatat.');
       o.delivery.arrivedAt=new Date().toISOString();
+      delete o.delivery.position;
       description='Kurir tiba di alamat';
     }else{
       if(body.action!==visits[o.status]&&body.action!=='delivery-failed')fail(409,'Periksa kembali tahap kunjungan.');
@@ -76,6 +90,6 @@ export async function couriers(db,user,method,id,body,recordActivity){
     }
   }
   await db.query('UPDATE orders SET doc=$1 WHERE id=$2',[updateCommission(o),id]);
-  await db.query('INSERT INTO order_events(order_id,actor,description) VALUES($1,$2,$3)',[id,user.name,description]);
+  if(description)await db.query('INSERT INTO order_events(order_id,actor,description) VALUES($1,$2,$3)',[id,user.name,description]);
   return {ok:true};
 }

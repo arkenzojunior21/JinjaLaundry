@@ -110,6 +110,40 @@ export function makeOrder(user, shop, body) {
     weightStatus: 'none', proposedTotal: null };
 }
 
+// Jadwal semula tetap memakai slot sampai pihak lain menyetujui pengganti yang masih tersedia.
+export async function changeVisit(order,user,body,check){
+  const d=order.delivery;
+  if(!d||order.payment?.status!=='Lunas'||!['Siap dijemput','Terjadwal diantar'].includes(order.status))
+    fail(409,'Jadwal hanya dapat diubah setelah lunas dan sebelum kurir berangkat.');
+  const key=order.status==='Siap dijemput'?'pickupAt':'returnAt';
+  const label=key==='pickupAt'?'jemput':'antar';
+  const stamp=value=>new Date(value).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})+' WIB';
+  const proposal=d.proposal;
+  if(body.action==='propose-visit'){
+    if(proposal||body.previous!==d[key])fail(409,'Jadwal telah berubah. Perbarui pesanan.');
+    const at=scheduledTime(body.scheduledAt);
+    if(Date.parse(at)===Date.parse(d[key]))fail(422,'Pilih jam yang berbeda.');
+    await check(at);
+    d.proposal={id:randomUUID(),by:user.role,at};
+    return 'Usulan jadwal '+label+' · '+stamp(d[key])+' → '+stamp(at);
+  }
+  if(!proposal||proposal.id!==body.proposalId)fail(409,'Usulan jadwal sudah berubah.');
+  if(body.action==='withdraw-visit'){
+    if(proposal.by!==user.role)fail(403,'Hanya pengusul yang dapat menarik jadwal baru.');
+  }else if(proposal.by===user.role)fail(403,'Tunggu keputusan pihak lain atas usulan ini.');
+  if(body.action==='approve-visit'){
+    await check(proposal.at);
+    d[key]=proposal.at;
+    if(d.assignedId)delete d[key==='pickupAt'?'pickupCourier':'returnCourier'];
+    delete d.assignedId;
+    delete d.arrivedAt;
+    delete d.position;
+  }
+  delete d.proposal;
+  const decision=body.action==='approve-visit'?'disetujui':body.action==='withdraw-visit'?'ditarik':'ditolak';
+  return 'Usulan jadwal '+label+' '+decision+' · '+stamp(proposal.at);
+}
+
 // Setiap case mengatur perpindahan status yang sah dan mengubah objek order yang nanti disimpan API.
 export function changeOrder(order, user, body) {
   // Periksa peran sekaligus kepemilikan. Mitra A tidak boleh memproses pesanan milik toko B.
@@ -132,7 +166,7 @@ export function changeOrder(order, user, body) {
       order.status=order.status==='Dalam pengantaran'?'Siap diantar':'Siap dijemput';
       break;
     case 'reschedule-pickup':
-      if(!order.delivery||!['Siap dijemput','Menunggu pembayaran'].includes(order.status))invalid();
+      if(!order.delivery||order.status!=='Menunggu pembayaran')invalid();
       order.delivery.pickupAt=scheduledTime(body.scheduledAt);
       order.delivery.pickupCourier=cleanText(body.courier,'nama kurir',80);
       break;
@@ -144,6 +178,7 @@ export function changeOrder(order, user, body) {
       order.status='Menunggu pembayaran';
       break;
     case 'pickup-dispatch':
+      if(order.delivery?.proposal)fail(409,'Selesaikan usulan jadwal sebelum berangkat.');
       if (!order.delivery || order.status!=='Siap dijemput') invalid();
       order.status='Dalam penjemputan';
       break;
@@ -159,11 +194,17 @@ export function changeOrder(order, user, body) {
       order.status='Terjadwal diantar';
       break;
     case 'return-dispatch':
+      if(order.delivery?.proposal)fail(409,'Selesaikan usulan jadwal sebelum berangkat.');
       if (!order.delivery || order.status!=='Terjadwal diantar') invalid();
       order.status='Dalam pengantaran';
       break;
     case 'accept':
       if (order.status !== 'Menunggu konfirmasi') invalid();
+      if(order.prepaid&&!order.delivery&&!order.payment){
+        order.acceptedAt=new Date().toISOString();
+        order.status='Menunggu pembayaran';
+        break;
+      }
       order.status = 'Diterima';
       break;
     case 'reject':
@@ -223,6 +264,16 @@ export function changeOrder(order, user, body) {
     case 'handover':
       if (order.status !== (order.delivery?'Dalam pengantaran':'Siap diambil')) invalid();
       if(order.intake&&body.bags!==order.intake.bags)fail(409,'Jumlah kantong belum sesuai penerimaan.');
+      if(order.intake){
+        const {bagCodes}=body;
+        if(!Array.isArray(bagCodes)||bagCodes.length!==order.intake.bags)
+          fail(409,'Periksa semua QR kantong sebelum serah terima.');
+        const codes=new Set(bagCodes);
+        for(let i=1;i<=order.intake.bags;i++){
+          if(!codes.has(order.id+'-'+i))fail(409,'Kode kantong tidak lengkap atau bukan milik pesanan ini.');
+        }
+        order.bagsVerified=bagCodes.length;
+      }
       order.disputeUntil=new Date(Date.now()+86400000).toISOString();
       order.status='Sudah diserahkan';
       order.handedAt=new Date().toISOString();

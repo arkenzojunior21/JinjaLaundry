@@ -33,7 +33,8 @@ export async function maintainOrders(pool,gateway,logger){
       await db.query("INSERT INTO order_events(order_id,actor,description) VALUES($1,'Sistem','Selesai otomatis setelah masa sanggah 24 jam')",[id]);
     }
     const result=await db.query(`WITH candidates AS (
-      SELECT id FROM orders WHERE doc->>'status' IN ('Menunggu jadwal','Menunggu pembayaran')
+      SELECT id FROM orders WHERE (doc->>'status' IN ('Menunggu jadwal','Menunggu pembayaran')
+        OR (doc->>'status'='Menunggu konfirmasi' AND doc->>'prepaid'='true'))
       AND doc->'payment' IS NULL AND coalesce(doc->'delivery'->>'holdAt',doc->>'createdAt')::timestamptz<now()-interval '24 hours'
       ORDER BY sequence LIMIT 100 FOR UPDATE SKIP LOCKED
     ) UPDATE orders SET doc=doc || jsonb_build_object('status','Dibatalkan','grossAmount',0,'reason','Permintaan tanpa tagihan kedaluwarsa setelah 24 jam.')

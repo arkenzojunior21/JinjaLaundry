@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {connect,transaction} from './postgres.mjs';
-import {checkVisit,visitSlots} from './slots.mjs';
+import {checkVisit,estimateQueue,visitSlots} from './slots.mjs';
 import {createApi} from './api.mjs';
 import {testDatabase} from './test-database.mjs';
 import {DEMO_PASSWORD} from './demo-fixtures.mjs';
@@ -9,6 +9,24 @@ import {DEMO_PASSWORD} from './demo-fixtures.mjs';
 const shop={id:'a',delivery:{start:0,end:2,capacity:2,holidays:'2099-01-02'}};
 const date='2099-01-01';
 const instant=date+'T00:10:00+07:00';
+
+test('Antrean mengikuti mesin paralel, target berjalan, jam toko, dan usulan jemput',()=>{
+  const now=Date.parse(date+'T08:00:00+07:00');
+  const items=[{eta:'2 jam'}],calendar={start:8,end:12};
+  const idle={status:'Tersedia'},repair={status:'Perawatan'};
+  const busy={status:'Dipakai',assignment:'job'};
+  const waiting={id:'wait',status:'Diterima',items};
+  const processing={id:'job',status:'Diproses',due:'2099-01-01T09:00:00+07:00',items};
+  const predict=(machines,jobs=[],arrival=now)=>estimateQueue(machines,jobs,items,calendar,arrival,now);
+  assert.equal(predict([]).reason,'unconfigured');
+  assert.equal(predict([repair,busy]).reason,'unavailable');
+  assert.equal(predict([idle,repair],[waiting]).readyAt,'2099-01-01T05:00:00.000Z');
+  assert.equal(predict([idle,idle],[waiting]).readyAt,'2099-01-01T03:00:00.000Z');
+  assert.equal(predict([busy],[processing]).readyAt,'2099-01-01T04:00:00.000Z');
+  assert.equal(predict([idle,busy],[processing,waiting]).readyAt,'2099-01-01T04:00:00.000Z');
+  assert.equal(predict([idle],[waiting,waiting]).readyAt,'2099-01-02T03:00:00.000Z');
+  assert.equal(predict([idle],[],now+86400000).readyAt,'2099-01-02T03:00:00.000Z');
+});
 
 test('Dua pelanggan memesan slot terakhir bersamaan, hanya mitra dapat mengecualikan pesanan sendiri',async t=>{
   const db=await testDatabase();
@@ -24,6 +42,15 @@ test('Dua pelanggan memesan slot terakhir bersamaan, hanya mitra dapat mengecual
   const updated=await request('PATCH','/shops/1',partner,{delivery:{area:'Gubeng',fee:5000,start:0,end:2,capacity:1}});
   assert.equal(updated.statusCode,200);
   const service=updated.json().services.find(s=>s.available);
+  const estimatePath='/shops/1/estimate?services='+encodeURIComponent(service.id);
+  assert.equal((await request('GET',estimatePath)).json().reason,'unconfigured');
+  assert.equal((await request('GET',estimatePath+',bad-id')).statusCode,422);
+  const machine=await request('POST','/resources',partner,{name:'Mesin privat',kind:'machine',status:'Tersedia'});
+  assert.equal(machine.statusCode,200);
+  const estimate=(await request('GET',estimatePath)).json();
+  assert.equal(estimate.available,1);
+  assert.ok(Date.parse(estimate.readyAt)>Date.now());
+  assert.deepEqual(Object.keys(estimate).sort(),['available','machines','queue','readyAt']);
   const cart={shopId:'1',method:'pickup',address:'Jalan Gubeng',area:'Gubeng',pickupAt:instant,
     reservation:{contact:'Ayu',phone:'08123456789'},items:[{serviceId:service.id,quantity:1}]};
   const responses=await Promise.all(customers.map((customer,i)=>request('POST','/orders',customer,{...cart,requestId:'visit-'+i})));

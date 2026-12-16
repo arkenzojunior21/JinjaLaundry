@@ -77,7 +77,7 @@ export function midtrans(serverKey = '', live = false, send = fetch) {
       p.transactionId=result.transaction_id;
       if (result.transaction_status==='settlement' && (!result.fraud_status || result.fraud_status==='accept')) {
         p.status='Lunas';p.verifiedBy='midtrans';p.verifiedAt=new Date().toISOString();
-        if (order.prepaid) order.status=order.delivery?'Siap dijemput':'Menunggu konfirmasi';
+        if (order.prepaid) order.status=order.delivery?'Siap dijemput':order.acceptedAt?'Diterima':'Menunggu konfirmasi';
         delete p.qr;delete p.qrPayload;delete p.checkoutUrl;
       } else if (['expire','deny','cancel','failure'].includes(result.transaction_status)) {
         p.status='Kedaluwarsa';delete p.qr;delete p.qrPayload;delete p.checkoutUrl;

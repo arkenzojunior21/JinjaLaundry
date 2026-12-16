@@ -1,3 +1,4 @@
+import {VisitChange} from './VisitChange';
 import {VisitTime} from './ScheduleFields';
 import {ArrowLeft} from 'lucide-react';
 import {confirmAction} from './confirmAction';
@@ -112,10 +113,13 @@ export function Receipt({id,shops}:{demoMode:boolean;id:string;shops:Shop[]}){
  <div><dt>Serah terima</dt><dd>{order.delivery?'Jemput & antar':'Antar sendiri'}</dd></div>
  <div><dt>Status pesanan</dt><dd role="status" className="order-progress">{statusLabel[order.status]??order.status}</dd></div>
  </dl>
+ {order.status==='Menunggu konfirmasi'&&!payment&&<p role="status">Menunggu persetujuan toko. Pilihan pembayaran muncul setelah pesanan diterima.</p>}
  {order.delivery&&<DeliveryInfo delivery={order.delivery}/>}
- {order.delivery?.arrivedAt&&<p>Kurir tiba · {new Date(order.delivery.arrivedAt).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})} WIB</p>}
- {order.delivery?.position&&Date.parse(order.delivery.position.at)>Date.now()-900000&&
-   <a href={'https://www.google.com/maps?q='+order.delivery.position.lat+','+order.delivery.position.lng} target="_blank" rel="noreferrer">Lokasi kurir dibagikan pukul {new Date(order.delivery.position.at).toLocaleTimeString('id-ID',{timeZone:'Asia/Jakarta'})} WIB ↗</a>}
+ <VisitChange role="customer" order={order} config={shop?.delivery} busy={busy} submit={async(action,fields)=>{
+   setBusy(true);setError('');
+   try{setOrder(await api<ReceiptOrder>(path+'/action','POST',{action,...fields}))}
+   catch(e){setError(errorText(e))}finally{setBusy(false)}
+ }}/>
  {order.delivery&&(!payment||expired)&&['Menunggu jadwal','Menunggu pembayaran'].includes(order.status)&&<details>
    <summary>Ajukan perubahan jadwal jemput</summary>
    <form onSubmit={async e=>{
@@ -146,7 +150,7 @@ export function Receipt({id,shops}:{demoMode:boolean;id:string;shops:Shop[]}){
    <div className="cost-total"><strong>{order.proposedTotal>=order.estimatedTotal?'Tambahan':'Pengurangan'}</strong><strong>{rupiah(Math.abs(order.proposedTotal-order.estimatedTotal))}</strong></div>
    <div className="receipt-actions"><button disabled={busy} onClick={()=>act('approve',undefined,order.proposedTotal)}>Setujui total baru</button><button disabled={busy} onClick={()=>act('decline',undefined,order.proposedTotal)}>Tolak perubahan</button></div></section>}
  <BalanceHistory order={order}/>
- {(!payment||payment.status==='Kedaluwarsa')&&['Menunggu jadwal','Menunggu pembayaran'].includes(order.status)&&
+ {(!payment||payment.status==='Kedaluwarsa')&&['Menunggu jadwal','Menunggu pembayaran','Menunggu konfirmasi'].includes(order.status)&&
    <form className="cancel-order" onSubmit={async e=>{
      e.preventDefault();
      if(await confirmAction('Batalkan pesanan '+order.id+'?', 'Toko tidak akan melanjutkan pesanan ini.', 'Ya, batalkan pesanan'))void act('cancel');
@@ -159,7 +163,7 @@ export function Receipt({id,shops}:{demoMode:boolean;id:string;shops:Shop[]}){
      </label>
      <button className="receipt-cancel" disabled={busy}>Batalkan pesanan</button>
    </form>}
- <OrderDetails id={id} revision={order.status}/>
+ <OrderDetails id={id} revision={order.status+(order.delivery?.proposal?.id??'')}/>
  {error&&<p role="alert">{error}</p>}
  {paying?<div className="receipt-actions">{back}</div>:<div className="receipt-actions"><button onClick={()=>window.print()}>Cetak nota</button><a href="#pesanan">Lihat status pesanan</a></div>}
  </section>

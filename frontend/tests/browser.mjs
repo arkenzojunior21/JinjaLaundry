@@ -84,8 +84,21 @@ try{
  await page.getByRole('button',{name:'Lanjut ke identitas'}).click();
  await page.getByLabel('Nomor telepon').fill('081234567890');
  await page.getByRole('button',{name:'Periksa pesanan'}).click();
- await page.getByRole('button',{name:'Lanjut ke pembayaran'}).click();
+ await page.getByRole('button',{name:'Ajukan pesanan'}).click();
+ await page.getByText(/Menunggu persetujuan toko/).waitFor();
+ assert.equal(await page.getByRole('heading',{name:'Pilih metode pembayaran'}).count(),0);
+ const approval=await browser.newPage({viewport:{width:390,height:844}});
+ await approval.goto(url+'#masuk');
+ const approvalForm=approval.locator('.auth-page form');
+ await approvalForm.locator('details summary').click();
+ await approvalForm.getByRole('combobox').selectOption('mitra1');
+ await approvalForm.getByRole('button',{name:'Masuk',exact:true}).click();
+ await approval.getByLabel('Menu mitra',{exact:true}).selectOption('Pesanan');
+ const awaiting=approval.locator('.work-entry').filter({hasText:new URL(page.url()).hash.split('/').pop()});
+ if(await awaiting.getAttribute('open')===null)await awaiting.locator(':scope > summary').click();
+ await awaiting.getByRole('button',{name:'Terima pesanan'}).click();
  await page.getByRole('heading',{name:'Pilih metode pembayaran'}).waitFor();
+ await approval.close();
  assert.equal(await page.locator('.receipt .handoff-scene').count(),0);
  // Ikuti interaksi browser seperti pengguna dan periksa hasilnya lewat kondisi halaman.
  await page.getByRole('button',{name:/QRIS/}).click();
@@ -131,7 +144,7 @@ try{
  const receiptUrl=page.url();
  await page.getByRole('link',{name:'Kembali ke pesanan saya'}).click();
  await page.getByRole('heading',{name:'Pesanan saya',exact:true}).waitFor();
- await page.locator('article.order').filter({hasText:orderId}).locator('.pill').filter({hasText:'Menunggu konfirmasi'}).waitFor();
+ await page.locator('article.order').filter({hasText:orderId}).locator('.pill').filter({hasText:'Diterima'}).waitFor();
  await logout(page);
  async function login(account){
  await page.getByRole('button',{name:'Masuk',exact:true}).click();
@@ -258,9 +271,15 @@ try{
  await scanPage.getByRole('heading',{name:'Selamat, pembayaran berhasil!'}).waitFor();
  await scanPage.getByRole('link',{name:'Lihat nota pesanan'}).click();
  await scanPage.getByText('Lunas (simulasi)').waitFor();await secondPhone.close();
+ await liveReceipt.getByText('Ajukan perubahan jadwal jemput',{exact:true}).click();
+ await liveReceipt.getByLabel('Tanggal jemput baru').fill(slot);
+ await liveReceipt.getByLabel('Jam kunjungan (WIB)').selectOption('11:00');
+ await liveReceipt.getByRole('button',{name:'Kirim usulan jadwal'}).click();
+ await liveReceipt.getByRole('button',{name:'Tarik usulan jadwal'}).waitFor();
  await logout(page);
  await login('mitra1');
  entry=await openQueue('Penjemputan');
+ await entry.getByRole('button',{name:'Setujui jadwal baru'}).click();
  await entry.getByRole('button',{name:'Mulai penjemputan'}).click();
  await liveReceipt.locator('.invoice-status').getByText('Kurir berangkat menjemput').waitFor();
  await entry.getByRole('button',{name:'Cucian tiba di toko'}).click();
@@ -295,6 +314,11 @@ try{
  await entry.getByRole('button',{name:'Mulai pengantaran'}).click();
  page.once('dialog',dialog=>dialog.accept());
  await liveReceipt.locator('.invoice-status').getByText('Sedang diantar').waitFor();
+ await entry.getByText('Periksa QR kantong',{exact:false}).click();
+ for(const number of [1,2]){
+   await entry.getByLabel('Kode pada label').fill(pickupId+'-'+number);
+   await entry.getByRole('button',{name:'Cocokkan kode'}).click();
+ }
  await entry.getByLabel('Jumlah kantong diserahkan').fill('2');
  await entry.getByRole('button',{name:'Catat serah terima'}).click();
  await liveReceipt.locator('.invoice-status').getByText('Sudah diserahkan').waitFor();

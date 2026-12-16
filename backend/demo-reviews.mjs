@@ -69,6 +69,7 @@ export async function recordReviewVisit(db,{shop,username,name,key,serviceId,qua
     act('weigh',4,'Berat aktual sesuai estimasi',{actualQuantities:{[serviceId]:quantity}});
     order.weighedAt=at(4);
   }
+  act('intake',4,'Kantong diterima',{bags:1,label:order.id,condition:'Baik'});
   act('process',5,'Cucian diproses');
   const days=parseInt(order.items[0].eta,10);order.dueAt=at(5+24*days);
   act('finish',48,'Cucian selesai');order.readyAt=at(48);
@@ -76,7 +77,7 @@ export async function recordReviewVisit(db,{shop,username,name,key,serviceId,qua
     act('schedule-return',49,'Jadwal pengantaran dikonfirmasi',{courier:'Rina',scheduledAt:new Date(Date.now()+86400000).toISOString()});
     order.delivery.returnAt=at(50);act('return-dispatch',50,'Kurir berangkat mengantar');
   }
-  act('handover',51,'Cucian diserahkan kepada pelanggan');order.handedAt=at(51);
+  act('handover',51,'Cucian diserahkan kepada pelanggan',{bags:1,bagCodes:[order.id+'-1']});order.handedAt=at(51);
   changeOrder(order,user,{action:'confirm-completion'});order.confirmedAt=at(52);
   events.push([52,name,'Pelanggan mengonfirmasi pesanan selesai']);
   await snapshotCommission(db, order);

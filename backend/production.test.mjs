@@ -73,6 +73,8 @@ test('akun dan sesi produksi pada database kosong',async t=>{
   await maintainOrders(pool,{enabled:false},console);
   assert.equal((await get('orders/'+stale.id)).status,'Dibatalkan');
   const shopState=active=>api.inject({method:'PATCH',url:shopUrl+'/active',headers:{cookie:cookie(adminAccount),origin},payload:{active}});
+  assert.equal((await get('orders/'+order.id)).paymentMethods,undefined);
+  await post('orders/'+order.id+'/action',{action:'accept'},cookie(store));
   await shopState(false);
   assert.deepEqual((await get('orders/'+order.id)).paymentMethods,['QRIS','GoPay','BNI','BCA','BRI','Mandiri']);
   await shopState(true);
@@ -88,7 +90,7 @@ test('akun dan sesi produksi pada database kosong',async t=>{
   await action('finish',cookie(store));
   const reviewPath='orders/'+order.id+'/review', feedback={rating:4,comment:'Rapi dan tepat waktu.'};
   await post(reviewPath,feedback,session,409);
-  assert.equal((await action('handover',cookie(store),200,{bags:1})).json().status,'Sudah diserahkan');
+  assert.equal((await action('handover',cookie(store),200,{bags:1,bagCodes:[order.id+'-1']})).json().status,'Sudah diserahkan');
   await post(reviewPath,feedback,cookie(store),403);
   await post(reviewPath,feedback,session,409);
   assert.equal((await action('confirm-completion',session)).json().status,'Selesai');
@@ -119,6 +121,7 @@ test('akun dan sesi produksi pada database kosong',async t=>{
   assert.equal((await api.inject({url:link.path})).statusCode,404);
   assert.ok((await get('orders/'+order.id+'/history')).length>=7);
   const oldTransfer=(await post('orders',{...cart,requestId:'manual-lama'},session)).json();
+  await post('orders/'+oldTransfer.id+'/action',{action:'accept'},cookie(store));
   await db.legacyInvoice(oldTransfer.id,'BNI');
   const oldPath='orders/'+oldTransfer.id+'/action';
   await post(oldPath,{action:'transferred'},session);

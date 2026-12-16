@@ -43,6 +43,34 @@ export function repeatReservation(shop:Shop,order:Order & {reservation?:{note?:s
  return draft;
 }
 type Props={demoMode:boolean;storefront?:boolean;shops:Shop[];user:User|null;login:()=>void;draft:Draft;update:(draft:Draft)=>void};
+type ProductionEstimate={machines:number;available:number;queue:number;readyAt:string|null;reason?:string};
+function QueueEstimate({store,services,pickupAt}:{store:string;services:string;pickupAt:string}){
+ const [estimate,setEstimate]=useState<ProductionEstimate>();
+ const [failed,setFailed]=useState(false);
+ const [retry,setRetry]=useState(0);
+ useEffect(()=>{
+   let active=true;
+   const params=new URLSearchParams({services});
+   if(pickupAt)params.set('pickupAt',pickupAt+'+07:00');
+   setFailed(false);setEstimate(undefined);
+   const timer=window.setTimeout(()=>{
+     api<ProductionEstimate>('/api/shops/'+encodeURIComponent(store)+'/estimate?'+params)
+       .then(data=>{if(active)setEstimate(data)})
+       .catch(()=>{if(active)setFailed(true)});
+   },200);
+   return ()=>{active=false;window.clearTimeout(timer)};
+ },[store,services,pickupAt,retry]);
+ if(failed)return <p>Estimasi belum tersedia. <button type="button" onClick={()=>setRetry(n=>n+1)}>Coba lagi</button></p>;
+ if(!estimate)return <p role="status">Memeriksa antrean toko…</p>;
+ const date=estimate.readyAt&&new Date(estimate.readyAt).toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Jakarta'});
+ return <p role="status">
+   <strong>{date?'Perkiraan selesai di toko · '+date+' WIB':'Waktu selesai perlu dikonfirmasi toko'}</strong><br/>
+   <small>{estimate.queue} pesanan dalam antrean dan proses · {estimate.machines?estimate.available+' dari '+estimate.machines+' mesin berstatus tersedia':'Kapasitas mesin belum dicatat'}.
+   {date&&(pickupAt?' Perhitungan dimulai saat usulan jemput, tanpa waktu perjalanan.':' Perhitungan mengasumsikan cucian diterima sekarang.')}
+   {date&&' Target dapat berubah setelah penerimaan.'}</small>
+ </p>;
+}
+
 function catalogOrder(name:string) {
   const index=catalog.findIndex(item=>item.name===name);
   return index<0?catalog.length:index;
@@ -211,11 +239,12 @@ export function Reservation({demoMode,storefront,shops,user,login,draft,update}:
      {cart.map(s=><div key={s.id}><span>{s.name}<small>{draft.amounts[s.id]} {serviceUnit(s)} × {rupiah(price(s.price))}</small></span><b>{rupiah(Math.round(price(s.price)*draft.amounts[s.id]))}</b></div>)}
      <div><span>{pickup?'Ongkir pulang-pergi':'Ongkir · antar sendiri'}</span><b>{rupiah(fee)}</b></div>
      <div className="cost-total"><strong>Estimasi total</strong><strong>{rupiah(total)}</strong></div>
+     {shop&&(!pickup||draft.pickupAt)&&<QueueEstimate key={draft.step} store={shop.id} services={cart.map(s=>s.id).join(',')} pickupAt={pickup?draft.pickupAt:''}/>}
      {draft.step===3&&cart.some(s=>s.unit==='kg')&&<p>Jika total berubah setelah ditimbang, kamu bisa meninjau dan menyetujuinya.</p>}
    </section>}
-   {draft.step===3&&pickup&&<p>Bayar setelah toko mengonfirmasi jadwal.</p>}
+   {draft.step===3&&<p>{pickup?'Bayar setelah toko mengonfirmasi jadwal.':'Pembayaran dibuka setelah toko menerima pesanan.'}</p>}
    {/* Tombol kembali mengubah langkah. Tombol submit memicu onSubmit pada form di atas. */}
-   <div className="booking-actions">{draft.step>1&&<button type="button" disabled={busy} onClick={()=>edit({step:draft.step-1})}>Kembali</button>}<button disabled={busy||!methodChosen||!acceptsPayment||staff} className="jp-button">{['Lanjut ke identitas','Periksa pesanan',pickup?'Ajukan penjemputan':'Lanjut ke pembayaran'][draft.step-1]}</button></div>
+   <div className="booking-actions">{draft.step>1&&<button type="button" disabled={busy} onClick={()=>edit({step:draft.step-1})}>Kembali</button>}<button disabled={busy||!methodChosen||!acceptsPayment||staff} className="jp-button">{['Lanjut ke identitas','Periksa pesanan',pickup?'Ajukan penjemputan':'Ajukan pesanan'][draft.step-1]}</button></div>
  </form>;
  return <section className={storefront?"booking-section booking-workspace shop-booking":"booking-section booking-workspace"}>
    <header className="booking-mast">

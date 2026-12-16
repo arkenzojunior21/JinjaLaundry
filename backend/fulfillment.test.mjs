@@ -25,7 +25,10 @@ test('Kantong lengkap sebelum penyerahan dan masa sanggah sebelum pencairan',()=
  act('stage',{step:'Pencucian'});
  act('finish');
  assert.throws(()=>act('handover',{bags:1}),{status:409});
- act('handover',{bags:2});
+ for(const bagCodes of [undefined,['JL-X-1','JL-X-1'],['JL-X-1','JL-Y-2'],['JL-X-1']])
+   assert.throws(()=>act('handover',{bags:2,bagCodes}),{status:409});
+ act('handover',{bags:2,bagCodes:['JL-X-2','JL-X-1']});
+ assert.equal(o.bagsVerified,2);
  assert.equal(commissionDetails(o).availableAmount,0);
  assert.equal(autoComplete(o),false);
  o.support={open:true};

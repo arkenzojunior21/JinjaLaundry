@@ -19,7 +19,8 @@ export function BagCheck({id,count}:{id:string;count:number}){
  }
  return <details className="jl-driver">
    <summary>Periksa QR kantong · {seen.length}/{count}</summary>
-   <p>Periksa setiap kantong sebelum menyerahkan. Daftar pemeriksaan ini hanya berlaku selama halaman terbuka.</p>
+   <p>Periksa semua label. Server mencocokkan setiap kode saat serah terima.</p>
+   {seen.map(index=><input key={index} type="hidden" name="bagCodes" value={id+'-'+index}/>)}
    <label>Kode pada label<input value={value} onChange={e=>setValue(e.target.value)}
      onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();check(value)}}}/></label>
    <button type="button" onClick={()=>check(value)}>Cocokkan kode</button>

@@ -62,6 +62,10 @@ export function Resources(){
      <div className="staff-row"><h3>{editing?'Ubah':'Tambah'} {title.toLowerCase()}</h3>
        <button type="button" disabled={busy} onClick={()=>{reset();setBusy(true);setRefresh(n=>n+1)}}>Muat ulang</button></div>
      {kind==='team'&&<small>Catat nama dan tugas anggota tim di sini. Pencatatan ini tidak membuat akun masuk.</small>}
+     {kind==='machine'&&<div>
+       <strong>{list.filter(row=>row.status==='Tersedia').length} tersedia · {list.filter(row=>row.status==='Dipakai').length} dipakai · {list.filter(row=>row.status==='Perawatan').length} dalam perawatan</strong>
+       <p>Estimasi pelanggan memakai satu mesin per pesanan. Untuk mesin yang dipakai, isi nomor pesanan lengkap agar mesin dihitung kembali setelah target selesai. Mesin dalam perawatan tidak dihitung.</p>
+     </div>}
      <div className="staff-grid">
        <label>Nama {kind==='team'?'anggota':kind==='stock'?'bahan':title.toLowerCase()}<input name="name" autoFocus={!!editing} required maxLength={80} defaultValue={editing?.name}/></label>
        {kind==='stock'?<>

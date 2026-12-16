@@ -6,7 +6,8 @@ import {loyalty} from './loyalty.mjs';
 import {couriers} from './couriers.mjs';
 import {metrics} from './metrics.mjs';
 import {resources} from './resources.mjs';
-import {visitSlots,checkVisit} from './slots.mjs';
+import {visitSlots,checkVisit,productionEstimate} from './slots.mjs';
+import {reconcileStatement} from './reconciliation.mjs';
 import {changeSupport,settleSupportRefund} from './support.mjs';
 import {settings, snapshotCommission, updateCommission, publicOrder} from './commission.mjs';
 // Alur HTTP JINJA. Cari createApi untuk pintu masuk, route untuk memilih fitur, lalu domain.mjs untuk aturan pesanan.
@@ -20,7 +21,7 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import {limitAuth,matchesPassword,passwordFields} from './auth.mjs';
 import Fastify from 'fastify';
 import { transaction } from './postgres.mjs';
-import { changeOrder, checkedService, cleanText, fail, makeOrder, readPhoto } from './domain.mjs';
+import { changeOrder, changeVisit, checkedService, cleanText, fail, makeOrder, readPhoto } from './domain.mjs';
 
 const sessionName = 'jinja_session';
 const lifetime = 7 * 24 * 60 * 60;
@@ -31,7 +32,7 @@ const digest = value => createHash('sha256').update(value).digest('hex');
 // Susun pemberitahuan dari riwayat pesanan. Tugas yang masih relevan berbeda bagi pelanggan dan mitra.
 function orderNotices(rows, partner) {
   const seen = new Set();
-  return rows.map(({payment,weight,supportOpen,...event})=>{
+  return rows.map(({payment,weight,supportOpen,proposer,...event})=>{
     const {orderStatus:status,description,orderId}=event;
     const support=/^(Laporan pelanggan|Tanggapan) · /.test(description);
     const key=orderId+(support?'/support':'/order');
@@ -51,6 +52,7 @@ function orderNotices(rows, partner) {
           (status==='Diterima' && weight==='pending') || ['Siap diambil','Sudah diserahkan'].includes(status);
       }
     }
+    if(!support&&proposer)needsAttention=proposer===(partner?'customer':'partner');
     return {...event,needsAttention:latest && !!needsAttention};
   });
 }
@@ -213,6 +215,10 @@ async function route(client, req, reply, segments, body, demo, gateway) {
     }
     if(required.length&&!required.some(scope=>user.scopes.includes(scope)))fail(403,'Wewenang admin tidak mencakup tindakan ini.');
   }
+  if(collection==='reports'&&id==='reconciliation'&&segments.length===2&&method==='POST'){
+    ensureRole(user,'admin');
+    return reconcileStatement(client,body);
+  }
   if(collection==='reports'&&id==='metrics'&&segments.length===2&&method==='GET'){
     ensureRole(user);
     return metrics(client,user,req.query);
@@ -247,7 +253,7 @@ async function route(client, req, reply, segments, body, demo, gateway) {
   }
   function orderView(order){
     updateCommission(order);
-    if(order.delivery?.position && Date.parse(order.delivery.position.at)<Date.now()-900000)delete order.delivery.position;
+    if(order.delivery?.position && (!['Dalam penjemputan','Dalam pengantaran'].includes(order.status) || Date.parse(order.delivery.position.at)<Date.now()-900000))delete order.delivery.position;
     if (user.role === 'customer') {
       const view=publicOrder(order);
       if(order.status==='Menunggu pembayaran' && (!order.payment||order.payment.status==='Kedaluwarsa'))
@@ -379,7 +385,7 @@ async function route(client, req, reply, segments, body, demo, gateway) {
     const owner = partner ? 'o.shop_id' : 'o.customer_id';
     const events=await all(`SELECT e.id,e.order_id AS "orderId",e.at,e.description,o.doc->>'status' AS "orderStatus",
         o.doc->'payment'->>'status' AS payment, o.doc->>'weightStatus' AS weight,
-        (o.doc->'support'->>'open')='true' AS "supportOpen"
+        (o.doc->'support'->>'open')='true' AS "supportOpen",o.doc->'delivery'->'proposal'->>'by' AS proposer
       FROM order_events e JOIN orders o ON o.id=e.order_id
       WHERE ${owner}=$1 AND notification_enabled($2,e.description) ORDER BY e.id DESC LIMIT 20`,partner ? user.shopId : user.id,user.id);
     return orderNotices(events,partner);
@@ -488,6 +494,7 @@ async function route(client, req, reply, segments, body, demo, gateway) {
       const shop = await getShop(id);
       if (method === 'GET' && !shop.active && user?.shopId !== id && user?.role !== 'admin') fail(404, 'Toko tidak ditemukan.');
       if(segments.length===3 && resource==='slots' && method==='GET')return visitSlots(client,shop,req.query.date,user?.shopId===id?req.query.order:undefined);
+      if(segments.length===3 && resource==='estimate' && method==='GET')return productionEstimate(client,shop,req.query);
       if (segments.length === 2 && method === 'GET') return shopView(shop,user,gateway);
       if (segments.length === 3 && resource === 'photo' && method === 'GET') {
         const photo = await one('SELECT * FROM photos WHERE shop_id=$1', id);
@@ -733,7 +740,7 @@ async function route(client, req, reply, segments, body, demo, gateway) {
       if (body.expectedTotal !== undefined && body.expectedTotal !== order.total)
         fail(409,'Harga berubah. Muat ulang untuk memeriksa total terbaru.');
       order.prepaid = true;
-      order.status = order.delivery?'Menunggu jadwal':'Menunggu pembayaran';
+      order.status = order.delivery?'Menunggu jadwal':'Menunggu konfirmasi';
       if(order.delivery)order.delivery.requestedAt=order.delivery.pickupAt;
       await query('INSERT INTO orders(id,shop_id,customer_id,request_id,doc) VALUES ($1,$2,$3,$4,$5)', order.id, order.shopId, user.id, key, JSON.stringify(order));
       // Catat peristiwa awal di transaksi yang sama dengan pesanan agar riwayat dan data utama konsisten.
@@ -798,7 +805,13 @@ async function route(client, req, reply, segments, body, demo, gateway) {
       // Setiap tombol aksi mengirim nama tindakan. Periksa keadaan pesanan sebelum memilih perubahan yang berlaku.
       if (segments.length === 3 && resource === 'action' && method === 'POST') {
         const before=[order.status,order.payment?.status,order.weightStatus].join('|');
-        if(body.action==='request-reschedule'){
+        if(['propose-visit','approve-visit','decline-visit','withdraw-visit'].includes(body.action)){
+          if(!['customer','partner'].includes(user.role))fail(403,'Akses ditolak.');
+          const description=await changeVisit(order,user,body,async value=>{
+            await checkVisit(client,await getShop(order.shopId),value,order.id);
+          });
+          await query('INSERT INTO order_events(order_id,actor,description) VALUES($1,$2,$3)',id,user.name,description);
+        }else if(body.action==='request-reschedule'){
           ensureRole(user,'customer');
           if(!order.delivery||!['Menunggu jadwal','Menunggu pembayaran'].includes(order.status)||
              (order.payment&&order.payment.status!=='Kedaluwarsa'))fail(409,'Jadwal ini tidak bisa diubah langsung. Hubungi toko.');
@@ -819,7 +832,7 @@ async function route(client, req, reply, segments, body, demo, gateway) {
           await query('INSERT INTO order_events(order_id,actor,description) VALUES($1,$2,$3)',id,user.name,'Usulan jadwal jemput · '+previous+' → '+next);
         }else if(body.action==='cancel'){
           ensureRole(user,'customer');
-          if((order.payment && order.payment.status!=='Kedaluwarsa') || !['Menunggu jadwal','Menunggu pembayaran'].includes(order.status)) fail(409,'Hubungi toko untuk membatalkan pesanan yang sudah memiliki tagihan.');
+          if((order.payment && order.payment.status!=='Kedaluwarsa') || !['Menunggu jadwal','Menunggu pembayaran','Menunggu konfirmasi'].includes(order.status)) fail(409,'Hubungi toko untuk membatalkan pesanan yang sudah memiliki tagihan.');
           order.status='Dibatalkan';
           order.reason=body.reason?cleanText(body.reason,'alasan pembatalan',240):'Dibatalkan oleh pelanggan sebelum pembayaran.';
         } else if (body.action==='close-unpaid'){
@@ -908,7 +921,8 @@ async function route(client, req, reply, segments, body, demo, gateway) {
         } else {
           const scheduling=order.delivery && order.status==='Menunggu jadwal' && ['confirm-pickup','reject'].includes(body.action);
           const rescheduling=order.delivery && order.status==='Menunggu pembayaran' && body.action==='reschedule-pickup';
-          if(!scheduling && !rescheduling && order.prepaid && order.payment?.status!=='Lunas') fail(409,'Verifikasi pembayaran terlebih dahulu.');
+          const dropoffDecision=!order.delivery&&!order.payment&&order.status==='Menunggu konfirmasi'&&['accept','reject'].includes(body.action);
+          if(!dropoffDecision && !scheduling && !rescheduling && order.prepaid && order.payment?.status!=='Lunas') fail(409,'Verifikasi pembayaran terlebih dahulu.');
           // Jadwal penjemputan maupun pengantaran harus sesuai aturan operasional toko.
           if(['confirm-pickup','schedule-return','reschedule-pickup'].includes(body.action)){
             ensureRole(user,'partner');

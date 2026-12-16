@@ -63,6 +63,8 @@ test('QRIS merchant pusat: notifikasi, nota pelanggan, dan pencairan per toko', 
   await request('orders/'+fresh.id+'/action',buyer,{action:'cancel'});
   assert.equal((await request('orders/'+fresh.id,partner)).commissionAmount,0);
   const act = (cookie,action,fields={},expected=200)=>request(path+'/action',cookie,{action,...fields},expected);
+  await act(buyer,'invoice',{bank:'QRIS'},409);
+  await act(partner,'accept');
   const invoice = await act(buyer,'invoice',{bank:'QRIS'});
   assert.equal(invoice.payment.provider,'midtrans');
   await act(other,'sync-qris',{},404);
@@ -84,8 +86,7 @@ test('QRIS merchant pusat: notifikasi, nota pelanggan, dan pencairan per toko', 
   const receipt=await request(path,buyer);
   assert.equal(receipt.payment.status,'Lunas');
   assert.equal(receipt.payment.qrPayload,undefined);
-  assert.equal(receipt.status,'Menunggu konfirmasi');
-  await act(partner,'accept');
+  assert.equal(receipt.status,'Diterima');
   const ledger=await request('reports/sales?days=7&basis=paid',partner);
   assert.equal(ledger.reduce((sum,row)=>sum+row.amount,0),order.total);
   await act(partner,'intake',{bags:1,label:'JL-TEST',condition:'Baik'});
@@ -93,7 +94,7 @@ test('QRIS merchant pusat: notifikasi, nota pelanggan, dan pencairan per toko', 
   await request('midtrans/notification','',notification);
   assert.equal((await request(path,buyer)).status,'Diproses');
   await act(partner,'finish');
-  await act(partner,'handover',{bags:1});
+  await act(partner,'handover',{bags:1,bagCodes:[order.id+'-1']});
   const fee = Math.round(order.total * 0.05);
   const payout={amount:order.total-fee,note:'DEMO-REF'};
   await act(partner,'record-payout',payout,403);

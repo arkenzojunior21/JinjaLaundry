@@ -3,7 +3,7 @@ import type {Destination,Payment} from './Banks';
 export type User = { id:string; name:string; role:'customer'|'partner'|'admin'|'courier'; shopId:string|null; username:string; scopes?:string[] };
 export type Service = {id:string;name:string;unit:'kg'|'pcs';price:number;eta:string;available:boolean};
 export type DeliveryOption = {area:string;fee:number;start?:number;end?:number;capacity?:number;holidays?:string};
-export type Delivery = DeliveryOption & {position?:{lat:number;lng:number;at:string};arrivedAt?:string;address:string;pin?:{lat:number;lng:number};pickupAt:string;pickupCourier?:string;returnAt?:string;returnCourier?:string};
+export type Delivery = DeliveryOption & {proposal?:{id:string;at:string;by:'partner'|'customer'};position?:{lat:number;lng:number;at:string};arrivedAt?:string;address:string;pin?:{lat:number;lng:number};pickupAt:string;pickupCourier?:string;returnAt?:string;returnCourier?:string};
 export type Shop = {delivery?:DeliveryOption;automaticQris?:boolean;qris?:string|boolean;accounts?:(Pick<Destination,'bank'>&Partial<Destination>)[];id:string;name:string;area:string;address:string;lat:number;lng:number;photo:string;active:boolean;hours:string;services:Service[]};
 // Item mencatat pilihan per layanan, sedangkan Order merangkum seluruh transaksi.
 export type Item = {serviceId:string;name:string;unit:string;price:number;quantity:number};
