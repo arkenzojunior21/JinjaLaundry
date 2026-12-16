@@ -1,4 +1,7 @@
-html body main:has(>.customer-orders) {width:94%;max-width:none}
+html body main:has(>.customer-orders) {width:94%;max-width:84rem;margin-inline:auto}
+@media(min-width:1100px){
+ html body main:has(>.customer-orders) {width:86%}
+}
 main>.orders.customer-orders {max-width:none;width:100%;color:#152d52;font-family:var(--body,inherit)}
 .customer-orders>.sectionhead {align-items:center}
 .customer-orders>.sectionhead button {display:inline-flex;gap:8px;align-items:center;min-height:44px}

@@ -1,5 +1,6 @@
 import {useSyncExternalStore} from 'react';
 import {motionPaused,observeMotion,setMotionPaused} from './motion';
+import darkStyles from './dark-appearance.css?raw';
 
 type Theme='light'|'dark'|'system';
 const storageKey='jinja-theme';
@@ -24,7 +25,7 @@ async function apply(){
     try{
       palette??=await import('darkreader');
       if(wantsDark())palette.enable({darkSchemeBackgroundColor:'#171c22',darkSchemeTextColor:'#e7ebef'},
-        {invert:['.jinja-logo']});
+        {invert:['.jinja-logo'],ignoreImageAnalysis:['.garment-sample'],css:darkStyles});
     }catch{problem='Tema gelap gagal dimuat. Coba lagi.'}
   }else palette?.disable();
   inform();
