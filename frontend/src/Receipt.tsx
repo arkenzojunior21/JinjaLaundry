@@ -114,7 +114,7 @@ export function Receipt({id,shops}:{demoMode:boolean;id:string;shops:Shop[]}){
  <div><dt>Status pesanan</dt><dd role="status" className="order-progress">{statusLabel[order.status]??order.status}</dd></div>
  </dl>
  {order.status==='Menunggu konfirmasi'&&!payment&&<p role="status">Menunggu persetujuan toko. Pilihan pembayaran muncul setelah pesanan diterima.</p>}
- {order.delivery&&<DeliveryInfo delivery={order.delivery}/>}
+ {order.delivery&&<DeliveryInfo delivery={order.delivery} status={order.status}/>}
  <VisitChange role="customer" order={order} config={shop?.delivery} busy={busy} submit={async(action,fields)=>{
    setBusy(true);setError('');
    try{setOrder(await api<ReceiptOrder>(path+'/action','POST',{action,...fields}))}

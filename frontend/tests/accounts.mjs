@@ -116,7 +116,7 @@ try {
   await page.goto(new URL('#pengaturan',url).href);
   await page.getByText('Email pemulihan · ratna_mitra_uji@example.test',{exact:true}).waitFor();
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-  await page.getByRole('main').getByRole('link',{name:'Profil saya'}).click();
+  await page.getByRole('main').getByRole('link',{name:'Akun login',exact:true}).click();
   await page.getByRole('heading',{name:'Ratna Sari'}).waitFor();
   assert.equal(await page.locator('#akun-alamat').count(),0);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));

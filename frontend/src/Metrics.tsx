@@ -14,15 +14,18 @@ const styles=`
 .ops-metrics .ops-controls {display:flex;gap:.8rem;align-items:end;flex-wrap:wrap;margin:1rem 0}
 .ops-metrics .ops-controls label {display:grid;gap:.35rem;min-width:0}
 .ops-metrics .ops-controls select {background:white;color:inherit;font:inherit;border:1px solid #a7bacb;border-radius:5px;padding:.55rem;min-width:0;max-width:100%}
-.ops-metrics .ops-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:.85rem}
-.ops-metrics .ops-grid section {border-top:2px solid #507474;break-inside:avoid;padding:.8rem 0}
+.ops-summary-meta {margin:0 0 1rem;display:flex;align-items:baseline;gap:.25rem .75rem;flex-wrap:wrap}
+.ops-metrics .ops-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));gap:1rem}
+.ops-metrics .ops-grid section {min-width:0;border:1px solid #cdd8e4;border-radius:10px;break-inside:avoid;padding:.95rem}
 .ops-grid dl {margin:0}
-.ops-grid dl div,.ops-grid li {display:flex;gap:.8rem;align-items:baseline;justify-content:space-between;padding:.4rem 0}
+.ops-grid dl div,.ops-grid li {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.75rem;align-items:baseline;padding:.45rem 0;line-height:1.45}
+.ops-grid :is(dd,li strong) {text-align:right;max-width:10ch;overflow-wrap:anywhere}
 .ops-grid dd {margin:0;font-weight:700;font-variant-numeric:tabular-nums}
 .ops-grid ol {padding:0;list-style:none;margin:0}
 .ops-grid .ops-action {color:#a6321c}
-.ops-grid h3 {font-size:1.1rem;margin:0 0 .6rem}
-.ops-grid small {display:block;margin-top:.6rem}
+.ops-grid h4 {font-size:1rem;line-height:1.35;margin:0 0 .6rem}
+.ops-grid small {display:block;margin-top:.6rem;line-height:1.5}
+.ops-metrics .ops-period-title {margin:1.4rem 0 .75rem;line-height:1.35}
 .ops-paper {display:none}
 @media print {
   body:has(> .ops-paper)>:not(.ops-paper){display:none!important}
@@ -33,10 +36,10 @@ const styles=`
 
 function Summary({row:r,days,scope}:{row:Report;days:number;scope:string}){
   return <>
-    <p><strong>{scope}</strong> · {new Date(r.at).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})} WIB</p>
+    <p className="ops-summary-meta"><strong>{scope}</strong><time dateTime={r.at}>{new Date(r.at).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})} WIB</time></p>
     <div className="ops-grid">
       <section>
-        <h3>Produksi aktif</h3>
+        <h4>Produksi aktif</h4>
         <dl>
           <div><dt>Sedang dikerjakan</dt><dd>{r.production}</dd></div>
           <div><dt>Melewati batas waktu</dt><dd className={r.overdue?'ops-action':''}>{r.overdue}</dd></div>
@@ -45,7 +48,7 @@ function Summary({row:r,days,scope}:{row:Report;days:number;scope:string}){
         <small>Sejak penerimaan kantong sampai cucian siap. Termasuk pesanan lama.</small>
       </section>
       <section>
-        <h3>Pengaduan terbuka</h3>
+        <h4>Pengaduan terbuka</h4>
         <dl>
           <div><dt>Total tiket</dt><dd>{r.tickets}</dd></div>
           <div><dt>Melewati target</dt><dd className={r.late?'ops-action':''}>{r.late}</dd></div>
@@ -53,7 +56,7 @@ function Summary({row:r,days,scope}:{row:Report;days:number;scope:string}){
         </dl>
       </section>
       <section>
-        <h3>Pembayaran dan refund aktif</h3>
+        <h4>Pembayaran dan refund aktif</h4>
         <dl>
           <div><dt>Menunggu transfer atau verifikasi</dt><dd>{r.pending}</dd></div>
           <div><dt>Tagihan kedaluwarsa</dt><dd>{r.expired}</dd></div>
@@ -62,10 +65,10 @@ function Summary({row:r,days,scope}:{row:Report;days:number;scope:string}){
         </dl>
       </section>
     </div>
-    <h3>Pesanan yang dibuat dalam {days} hari terakhir</h3>
+    <h3 className="ops-period-title">Pesanan yang dibuat dalam {days} hari terakhir</h3>
     <div className="ops-grid">
       <section>
-        <h3>Perkembangan pesanan</h3>
+        <h4>Perkembangan pesanan</h4>
         <dl>
           <div><dt>Pesanan masuk</dt><dd>{r.orders}</dd></div>
           <div><dt>Pembayaran lunas</dt><dd>{r.paid}</dd></div>
@@ -75,7 +78,7 @@ function Summary({row:r,days,scope}:{row:Report;days:number;scope:string}){
         <small>Ketepatan waktu dihitung jika waktu siap dan batas produksi tercatat.</small>
       </section>
       <section>
-        <h3>Pelanggan</h3>
+        <h4>Pelanggan</h4>
         <dl>
           <div><dt>Pelanggan unik</dt><dd>{r.customers}</dd></div>
           <div><dt>Pesan dua kali atau lebih</dt><dd>{r.repeat}</dd></div>
@@ -83,7 +86,7 @@ function Summary({row:r,days,scope}:{row:Report;days:number;scope:string}){
         <small>Pelanggan dan layanan dihitung dari pesanan yang sudah diserahkan atau selesai.</small>
       </section>
       <section>
-        <h3>Layanan terpopuler</h3>
+        <h4>Layanan terpopuler</h4>
         {r.services.length?<ol>{r.services.map(s=><li key={s.name}><span>{s.name}</span><strong>{s.orders}</strong></li>)}</ol>:<p>Belum ada pesanan yang diserahkan.</p>}
         {!!r.services.length&&<small>Maksimal lima layanan berdasarkan jumlah pesanan.</small>}
       </section>

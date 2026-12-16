@@ -355,6 +355,7 @@ try{
  await entry.getByRole('button',{name:'Mulai pengantaran'}).click();
  page.once('dialog',dialog=>dialog.accept());
  await liveReceipt.locator('.invoice-status').getByText('Sedang diantar').waitFor();
+ await liveReceipt.getByRole('link',{name:'081234567890',exact:true}).waitFor();
  await entry.getByText('Periksa QR kantong',{exact:false}).click();
  for(const number of [1,2]){
    await entry.getByLabel('Kode pada label').fill(pickupId+'-'+number);
@@ -363,6 +364,7 @@ try{
  await entry.getByLabel('Jumlah kantong diserahkan').fill('2');
  await entry.getByRole('button',{name:'Catat serah terima'}).click();
  await liveReceipt.locator('.invoice-status').getByText('Sudah diserahkan').waitFor();
+ await liveReceipt.getByRole('link',{name:'081234567890',exact:true}).waitFor({state:'detached'});
  await viewer.close();
  await entry.waitFor({state:'detached'});
  await page.getByLabel('Menu mitra',{exact:true}).selectOption('Pesanan');

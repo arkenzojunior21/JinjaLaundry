@@ -164,7 +164,7 @@ export function CustomerOrders({user,login,orderId,repeat,shops}:{repeat:(shop:S
      {more&&<details className="ordered-extra" open={!!orderId}>
        <summary>Rincian pesanan{o.status==='Selesai'?' dan ulasan':o.delivery?' dan pengantaran':o.reason?' dan alasan':''}</summary>
        {o.items.length>2&&<div className="ordered-services">{services(o.items.slice(2))}</div>}
-       {o.delivery&&<DeliveryInfo delivery={o.delivery}/>}
+       {o.delivery&&<DeliveryInfo delivery={o.delivery} status={o.status}/>}
        {o.reason&&<p>Alasan · {o.reason}</p>}
        {!pending&&adjustment}
        {(o.status==='Selesai'||o.review)&&<OrderReview id={o.id} review={o.review} onSaved={refresh}/>}

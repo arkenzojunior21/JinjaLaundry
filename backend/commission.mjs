@@ -38,6 +38,8 @@ export function publicOrder(order) {
     view.delivery={...view.delivery};
     delete view.delivery.assignedId;
     delete view.delivery.proofs;
+    delete view.delivery.pickupCourierPhone;
+    if(view.status!=='Dalam pengantaran')delete view.delivery.returnCourierPhone;
   }
   delete view.intake;
   if(view.production)view.production=view.production.map(({step,at})=>({step,at}));
