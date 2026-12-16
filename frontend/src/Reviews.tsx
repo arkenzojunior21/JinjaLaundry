@@ -87,15 +87,15 @@ export function ReviewList({shop}:{shop?:string}){
    }catch(e){setError(errorText(e))}finally{setBusy(false)}
  }
  if(!shop&&!page?.reviews.length&&!error)return null;
- return <section id={shop?undefined:'ulasan'} className="explore-info reviews"><h2>{shop?'Ulasan toko':'Ulasan pelanggan'}</h2>
+ return <section id={shop?undefined:'ulasan'} className={shop?'explore-info reviews shop-reviews':'explore-info reviews'}><h2>{shop?'Ulasan toko':'Ulasan pelanggan'}</h2>
    {shop&&rating&&<p>{ratingText(rating)}</p>}
    {!page&&!error&&<p role="status">Memuat ulasan…</p>}
-   {page&&!page.reviews.length&&<p>Belum ada ulasan.</p>}
-   <div ref={track} className={shop?undefined:'review-track'} tabIndex={shop?undefined:0} aria-label={shop?undefined:'Daftar ulasan pelanggan'}>{page?.reviews.map(r=><blockquote key={r.id}>
+   {page&&!page.reviews.length&&<p className="review-empty">Belum ada ulasan untuk toko ini.</p>}
+   {Boolean(page?.reviews.length)&&<div ref={track} className={shop?'shop-review-grid':'review-track'} tabIndex={shop?undefined:0} aria-label={shop?undefined:'Daftar ulasan pelanggan'}>{page?.reviews.map(r=><blockquote key={r.id}>
      <strong>{r.author}</strong><span aria-label={r.rating+' dari 5 bintang'}>{stars(r.rating)}</span>
      {r.comment&&<p>{r.comment}</p>}
      <p className="review-meta"><small>{!shop&&<><a href={'#toko/'+r.shopId}>{r.shop}</a> · {r.area}<br/></>}{r.services.join(', ')} · {day.format(new Date(r.created_at))}{r.demo&&' · Ulasan demo'}</small></p>
-   </blockquote>)}</div>
+   </blockquote>)}</div>}
    {!shop&&page&&page.reviews.length>1&&<nav className="review-controls" aria-label="Geser ulasan"><button onClick={()=>slide(-1)} aria-label="Ulasan sebelumnya">←</button><button onClick={()=>slide(1)} aria-label="Ulasan selanjutnya">→</button></nav>}
    {error&&<p role="alert">{error} {!page&&<button onClick={()=>setRetry(n=>n+1)}>Coba lagi</button>}</p>}
    {page?.next&&<button disabled={busy} onClick={more}>Lihat ulasan berikutnya</button>}

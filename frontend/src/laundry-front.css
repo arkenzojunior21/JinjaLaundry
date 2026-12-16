@@ -342,6 +342,17 @@ body:has(.booking-dialog[open]) {overflow:hidden}
 html body main :is(#keunggulan, [id]) {scroll-margin-block-start:calc(var(--nav-height,64px) + 4px)}
 
 .resort-menu-grid .menu-motion {display:flex;align-items:center;justify-content:space-between;width:100%;min-height:44px;margin-top:4px;padding:8px 10px;border:0;border-top:1px solid #d9e1eb;border-radius:0;background:transparent;color:#203654;text-align:left;font:600 .88rem/1.3 var(--body)}
+html body .shop-booking .shop-reviews {margin-top:24px;padding:clamp(22px,3vw,36px);background:white;color:#192b44;border:1px solid #d5dce5;border-radius:6px;text-align:left}
+html body .shop-booking .shop-reviews h2 {margin:0 0 8px;font:600 clamp(1.5rem,2vw,2rem)/1.2 var(--body);letter-spacing:-.025em}
+.shop-reviews > p {margin:0;color:#53647a}
+.shop-reviews .review-empty {padding:18px 0 2px}
+html body .shop-booking .shop-reviews .shop-review-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px;margin-top:22px}
+html body .shop-booking .shop-reviews blockquote {min-height:0;margin:0;padding:18px;background:#f7f9fc;border:1px solid #e1e7ef;border-radius:4px;box-shadow:none}
+.shop-reviews blockquote > strong {color:#192b44}
+.shop-reviews blockquote > span {margin:5px 0;font-size:.95rem}
+.shop-reviews blockquote > p:not(.review-meta) {margin:8px 0;color:#384b63;line-height:1.55}
+.shop-reviews .review-meta {padding-top:14px;font-size:.85rem}
+.shop-reviews > button {margin-top:20px}
 .menu-motion span {display:block;width:30px;height:18px;padding:3px;border-radius:12px;background:#657387}
 .menu-motion span::before {content:'';display:block;width:12px;height:12px;border-radius:50%;background:white;transition:transform .16s}
 .menu-motion[aria-checked=true] span {background:#152d52}
