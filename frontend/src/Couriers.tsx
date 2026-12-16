@@ -4,11 +4,32 @@ import {useState,useEffect} from 'react';
 import {api,errorText} from './api';
 import './couriers.css';
 
-type Driver={id:string;name:string;username:string};
+type Driver={id:string;name:string;phone:string};
 type Task={id:string;status:string;action:string;address:string;contact:string;phone:string;time:string;pin?:Point;position?:Point&{at:string;live?:boolean};arrivedAt?:string;bags?:number};
 const labels:Record<string,string>={'pickup-dispatch':'Berangkat menjemput','pickup-received':'Cucian tiba di toko','return-dispatch':'Berangkat mengantar',handover:'Serahkan cucian'};
 
-export function DriverList({order}:{order?:string}){
+export function CourierFields({initialName='',initialPhone=''}:{initialName?:string;initialPhone?:string}){
+ const [contacts,setContacts]=useState<Driver[]>([]);
+ const [name,setName]=useState(initialName),[phone,setPhone]=useState(initialPhone);
+ const [listError,setListError]=useState('');
+ useEffect(()=>{
+   let active=true;
+   api<Driver[]>('/api/couriers').then(rows=>{if(active)setContacts(rows)})
+     .catch(e=>{if(active)setListError(errorText(e))});
+   return ()=>{active=false};
+ },[]);
+ return <>
+   {contacts.length>0&&<label>Kontak tersimpan<select value="" onChange={e=>{
+     const selected=contacts.find(contact=>contact.id===e.target.value);
+     if(selected){setName(selected.name);setPhone(selected.phone)}
+   }}><option value="">Pilih kontak kurir</option>{contacts.map(contact=><option key={contact.id} value={contact.id}>{contact.name}</option>)}</select></label>}
+   {listError&&<small>Kontak tersimpan belum bisa dimuat. Isi nama dan nomor secara manual.</small>}
+   <label>Nama kurir<input required maxLength={80} name="courier" value={name} onChange={e=>setName(e.target.value)}/></label>
+   <label>Nomor HP kurir<input type="tel" required maxLength={24} name="courierPhone" value={phone} onChange={e=>setPhone(e.target.value)}/></label>
+ </>;
+}
+
+export function DriverList({order,assign}:{order?:string;assign?:(id:string)=>Promise<boolean>}){
  const [people,set]=useState<Driver[]>([]),[message,notify]=useState(''),[busy,wait]=useState(false);
  async function load(){set(await api<Driver[]>('/api/couriers'))}
  useEffect(()=>{if(!order)load().catch(e=>notify(errorText(e)))},[order]);
@@ -16,24 +37,23 @@ export function DriverList({order}:{order?:string}){
    wait(true);notify('');
    try{
      await api('/api/couriers'+url,method,data);
-     await load();notify(order?'Tugas diberikan.':'Daftar kurir diperbarui.');
+     await load();notify(order?'Kurir ditetapkan.':'Daftar kurir diperbarui.');
      return true;
    }catch(e){notify(errorText(e));return false}finally{wait(false)}
  }
  return <details className="jl-driver" open={!order} onToggle={e=>{if(order&&e.currentTarget.open)load().catch(e=>notify(errorText(e)))}}>
-   <summary>{order?'Tugaskan ke akun kurir':'Kelola akses kurir'}</summary>
-   {people.map(p=><div key={p.id}><strong>{p.name}</strong> · {p.username} {order?
-   <button disabled={busy} onClick={()=>send('/'+order,'POST',{courierId:p.id})}>Tugaskan {p.name}</button>:
-   <button disabled={busy} onClick={()=>{if(confirm('Nonaktifkan akses dan tugaskan ulang kunjungan yang tersisa?'))void send('/'+p.id,'DELETE',{})}}>Nonaktifkan</button>}</div>)}
-   {order&&!people.length&&<p>Buat akun kurir di menu Kurir toko.</p>}
+   <summary>{order?'Pilih kurir toko':'Daftar kontak kurir'}</summary>
+   {people.map(p=><div key={p.id}><strong>{p.name}</strong> · {p.phone} {order?
+   <button disabled={busy} onClick={()=>void assign?.(p.id)}>Tugaskan {p.name}</button>:
+   <button disabled={busy} onClick={()=>{if(confirm('Hapus kontak kurir ini dari daftar toko?'))void send('/'+p.id,'DELETE',{})}}>Hapus</button>}</div>)}
+   {order&&!people.length&&<p>Tambahkan nama dan nomor HP di menu Kurir toko.</p>}
    {!order&&<form onSubmit={async e=>{
      e.preventDefault();const form=e.currentTarget;
      if(await send('','POST',Object.fromEntries(new FormData(form))))form.reset()
    }}>
      <label>Nama kurir<input required name="name" maxLength={80}/></label>
-     <label>Nama pengguna<input name="username" required minLength={3} maxLength={40} autoComplete="off"/></label>
-     <label>Kata sandi awal<input name="password" type="password" minLength={8} maxLength={128} autoComplete="new-password" required/></label>
-     <button disabled={busy}>Buat akun kurir</button>
+     <label>Nomor HP<input name="phone" type="tel" required maxLength={24} autoComplete="tel"/></label>
+     <button disabled={busy}>Simpan kontak kurir</button>
    </form>}
    <p role="status">{message}</p>
  </details>;

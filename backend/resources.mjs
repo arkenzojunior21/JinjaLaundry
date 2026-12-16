@@ -37,14 +37,14 @@ function describe({kind,name,doc}){
 export async function resources(client,shopId,method,id,body,recordActivity){
   if(!shopId)fail(403,'Toko mitra diperlukan.');
   if(method==='GET'&&!id){
-    const {rows}=await client.query('SELECT id,kind,name,doc,revision FROM shop_resources WHERE shop_id=$1 ORDER BY kind,lower(name)',[shopId]);
+    const {rows}=await client.query("SELECT id,kind,name,doc,revision FROM shop_resources WHERE shop_id=$1 AND kind<>'courier' ORDER BY kind,lower(name)",[shopId]);
     return rows.map(({doc,...row})=>({...row,...doc}));
   }
   if(id?!['PATCH','DELETE'].includes(method):method!=='POST')fail(405,'Metode tidak tersedia.');
   let previous;
   if(id){
     if(!/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id))fail(404,'Data tidak ditemukan.');
-    previous=(await client.query('SELECT kind,name,doc,revision FROM shop_resources WHERE id=$1 AND shop_id=$2 FOR UPDATE',[id,shopId])).rows[0];
+    previous=(await client.query("SELECT kind,name,doc,revision FROM shop_resources WHERE id=$1 AND shop_id=$2 AND kind<>'courier' FOR UPDATE",[id,shopId])).rows[0];
     if(!previous)fail(404,'Data tidak ditemukan.');
     if(body.revision!==previous.revision)fail(409,'Data telah berubah. Muat ulang sebelum menyimpan.');
     if(method==='DELETE'){

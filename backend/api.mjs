@@ -842,6 +842,7 @@ async function route(client, req, reply, segments, body, demo, gateway) {
             delete order.payment;
           }
           delete order.delivery.pickupCourier;
+          delete order.delivery.pickupCourierPhone;
           delete order.delivery.assignedId;
           order.status='Menunggu jadwal';
           await query('INSERT INTO order_events(order_id,actor,description) VALUES($1,$2,$3)',id,user.name,'Usulan jadwal jemput · '+previous+' → '+next);

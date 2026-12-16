@@ -1,6 +1,5 @@
 import {randomUUID} from 'node:crypto';
-import {passwordFields} from './auth.mjs';
-import {cleanText,fail,changeOrder} from './domain.mjs';
+import {cleanText,courierPhone,fail,changeOrder} from './domain.mjs';
 import {updateCommission} from './commission.mjs';
 
 const visits={
@@ -10,25 +9,21 @@ const visits={
 export async function couriers(db,user,method,id,body,recordActivity){
   const shop=user.shopId;
   if(user.role==='partner'){
-    if(!id&&method==='GET')return (await db.query("SELECT id,name,username FROM accounts WHERE role='courier' AND shop_id=$1 AND NOT suspended ORDER BY name",[shop])).rows;
+    if(!id&&method==='GET')return (await db.query(
+      "SELECT id,name,doc->>'phone' AS phone FROM shop_resources WHERE kind='courier' AND shop_id=$1 ORDER BY lower(name),id",[shop])).rows;
     if(!id&&method==='POST'){
       const name=cleanText(body.name,'nama kurir',80);
-      const username=cleanText(body.username,'nama pengguna',40).toLowerCase();
-      if(!/^[a-z0-9_]{3,40}$/.test(username)||typeof body.password!=='string'||body.password.trim().length<8||body.password.length>128)
-        fail(422,'Gunakan nama pengguna yang valid dan kata sandi 8–128 karakter.');
-      const {hash,salt}=await passwordFields(body.password);
-      const result=await db.query("INSERT INTO accounts(id,name,username,role,shop_id,hash,salt) VALUES($1,$2,$3,'courier',$4,$5,$6) ON CONFLICT(username) DO NOTHING RETURNING id,name,username",[randomUUID(),name,username,shop,hash,salt]);
-      if(!result.rowCount)fail(409,'Nama pengguna sudah digunakan.');
-      await recordActivity(shop,'Akun kurir dibuat · '+username);
+      const phone=courierPhone(body.phone);
+      const id=randomUUID();
+      const result=await db.query("INSERT INTO shop_resources(id,shop_id,kind,name,doc) VALUES ($1,$2,'courier',$3,$4) ON CONFLICT DO NOTHING RETURNING id,name,doc->>'phone' AS phone",[id,shop,name,{phone}]);
+      if(!result.rowCount)fail(409,'Nama kurir sudah digunakan di toko ini.');
+      await recordActivity(shop,'Kontak kurir ditambahkan · '+name);
       return result.rows[0];
     }
     if(method==='DELETE'&&id){
-      const result=await db.query("UPDATE accounts SET suspended=true WHERE id=$1 AND shop_id=$2 AND role='courier'",[id,shop]);
+      const result=await db.query("DELETE FROM shop_resources WHERE id::text=$1 AND shop_id=$2 AND kind='courier' RETURNING name",[id,shop]);
       if(!result.rowCount)fail(404,'Kurir tidak ditemukan.');
-      await db.query('DELETE FROM sessions WHERE account_id=$1',[id]);
-      await db.query(`UPDATE orders SET doc=doc #- '{delivery,position}' #- '{delivery,arrivedAt}' #- '{delivery,assignedId}'
-        WHERE shop_id=$1 AND doc->'delivery'->>'assignedId'=$2`,[shop,id]);
-      await recordActivity(shop,'Akses kurir dinonaktifkan · '+id);
+      await recordActivity(shop,'Kontak kurir dihapus · '+result.rows[0].name);
       return {ok:true};
     }
   }
@@ -48,14 +43,14 @@ export async function couriers(db,user,method,id,body,recordActivity){
   if(!o?.delivery||!Object.hasOwn(visits,o.status))fail(409,'Kunjungan tidak aktif.');
   let description;
   if(user.role==='partner'){
-    const {rows:[driver]}=await db.query("SELECT id,name FROM accounts WHERE id=$1 AND role='courier' AND NOT suspended AND shop_id=$2 FOR SHARE",[body.courierId,shop]);
-    if(!driver)fail(404,'Kurir aktif tidak ditemukan.');
-    if(o.delivery.assignedId!==driver.id){
-      delete o.delivery.arrivedAt;
-      delete o.delivery.position;
-    }
-    o.delivery.assignedId=driver.id;
-    o.delivery[o.status.includes('jemput')?'pickupCourier':'returnCourier']=driver.name;
+    const {rows:[driver]}=await db.query("SELECT name,doc->>'phone' AS phone FROM shop_resources WHERE id::text=$1 AND kind='courier' AND shop_id=$2 FOR SHARE",[body.courierId,shop]);
+    if(!driver)fail(404,'Kontak kurir tidak ditemukan.');
+    delete o.delivery.assignedId;
+    delete o.delivery.arrivedAt;
+    delete o.delivery.position;
+    const visit=o.status.includes('jemput')?'pickup':'return';
+    o.delivery[visit+'Courier']=driver.name;
+    o.delivery[visit+'CourierPhone']=driver.phone;
     description='Penugasan kurir · '+driver.name;
   }else{
     if(user.role!=='courier'||o.delivery.assignedId!==user.id)fail(403,'Akses ditolak.');

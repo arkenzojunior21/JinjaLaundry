@@ -278,6 +278,7 @@ try{
  let entry=await openQueue('Penjemputan');
  assert.match(await entry.locator(':scope > summary').innerText(),/Usulan.*WIB.*Belum ada kurir/s);
  await entry.getByLabel('Nama kurir').fill('Rina');
+ await entry.getByLabel('Nomor HP kurir').fill('+1 202 555 0100');
  await entry.getByLabel('Jam kunjungan (WIB)').selectOption('10:00');
  await entry.getByRole('button',{name:'Konfirmasi jadwal jemput'}).click();
  await entry.locator(':scope > summary').getByText('Menunggu pembayaran').waitFor();
@@ -337,6 +338,7 @@ try{
  await liveReceipt.getByText('Cucian dikemas dalam dua kantong.',{exact:false}).first().waitFor();
  entry=await openQueue('Pengantaran');
  await entry.getByLabel('Nama kurir').fill('Dimas');
+ await entry.getByLabel('Nomor HP kurir').fill('+1 202 555 0100');
  await entry.getByLabel('Jadwal pengantaran').fill(slot);
  await entry.getByLabel('Jam kunjungan (WIB)').selectOption('12:00');
  await entry.getByRole('button',{name:'Jadwalkan pengantaran'}).click();

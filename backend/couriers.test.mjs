@@ -4,7 +4,7 @@ import {testDatabase} from './test-database.mjs';
 import {createApi} from './api.mjs';
 import {DEMO_PASSWORD} from './demo-fixtures.mjs';
 
-test('Kurir hanya menerima tugas dari toko sendiri, bukti wajib dan akses bisa dicabut',async t=>{
+test('Kontak kurir khusus toko dan tugas akun lama tetap bisa diselesaikan',async t=>{
  const db=await testDatabase(),pool=db.connect(),app=createApi({pool,demo:true,gateway:{enabled:true,sandbox:true}});
  t.after(async()=>{await app.close();await db.close()});
  async function call(path,cookie='',payload,status=200,method=payload?'POST':'GET'){
@@ -14,7 +14,15 @@ test('Kurir hanya menerima tugas dari toko sendiri, bukti wajib dan akses bisa d
  }
  const login=async username=>(await call('login','',{username,password:DEMO_PASSWORD})).headers['set-cookie'].split(';')[0];
  const partner=await login('mitra1'),other=await login('mitra2');
- const account=(await call('couriers',partner,{username:'kurir1',name:'Dian',password:DEMO_PASSWORD})).json();
+ await call('couriers',partner,{name:'Dian',phone:'invalid'},422);
+ const contact=(await call('couriers',partner,{name:'Dian',phone:'+1 202 555 0100'})).json();
+ assert.equal(contact.phone,'+1 202 555 0100');
+ assert.equal((await call('couriers',other)).json().length,0);
+ await call('couriers/'+contact.id,other,undefined,404,'DELETE');
+ assert.equal((await pool.query("SELECT 1 FROM accounts WHERE role='courier'")).rowCount,0);
+ // Data lama tetap dapat menyelesaikan tugas yang sudah ditugaskan.
+ await pool.query(`INSERT INTO accounts(id,name,username,role,shop_id,hash,salt)
+   SELECT 'kurir1','Kurir lama','kurir1','courier','1',hash,salt FROM accounts WHERE id='mitra1'`);
  const courier=await login('kurir1');
  await call('orders',courier,undefined,403);
  await call('reports/metrics',courier,undefined,403);
@@ -22,8 +30,14 @@ test('Kurir hanya menerima tugas dari toko sendiri, bukti wajib dan akses bisa d
  const order={id:'JL-test',shopId:'1',delivery:{pickupAt:new Date().toISOString(),address:'Gubeng'},status:'Siap dijemput',payment:{status:'Lunas',amount:20000},items:[]};
  await pool.query("INSERT INTO orders(id,shop_id,customer_id,request_id,doc) VALUES ('JL-test','1','pelanggan','visit',$1)",[order]);
  const path='couriers/JL-test';
- await call(path,other,{courierId:account.id},409);
- await call(path,partner,{courierId:account.id});
+ await call(path,other,{courierId:contact.id},409);
+ await pool.query("UPDATE orders SET doc=jsonb_set(doc,'{delivery,assignedId}',to_jsonb('kurir1'::text)) WHERE id='JL-test'");
+ await call(path,partner,{courierId:contact.id});
+ const assigned=(await pool.query("SELECT doc->'delivery' AS delivery FROM orders WHERE id='JL-test'")).rows[0].delivery;
+ assert.equal(assigned.pickupCourier,'Dian');
+ assert.equal(assigned.pickupCourierPhone,contact.phone);
+ assert.equal(assigned.assignedId,undefined);
+ await pool.query("UPDATE orders SET doc=jsonb_set(doc,'{delivery,assignedId}',to_jsonb('kurir1'::text)) WHERE id='JL-test'");
  const tasks=(await call('couriers',courier)).json();
  assert.equal(tasks[0].address,'Gubeng');assert.equal(tasks[0].payment,undefined);
  await call(path,courier,{action:'pickup-dispatch'});
@@ -45,7 +59,7 @@ test('Kurir hanya menerima tugas dari toko sendiri, bukti wajib dan akses bisa d
  assert.equal((await pool.query("SELECT doc->'delivery' AS delivery FROM orders WHERE id='JL-test'")).rows[0].delivery.position,undefined);
  order.status='Terjadwal diantar';order.intake={bags:1};order.delivery.returnAt=new Date().toISOString();
  await pool.query("UPDATE orders SET doc=$1 WHERE id='JL-test'",[order]);
- await call(path,partner,{courierId:account.id});
+ await pool.query("UPDATE orders SET doc=jsonb_set(doc,'{delivery,assignedId}',to_jsonb('kurir1'::text)) WHERE id='JL-test'");
  await call(path,courier,{action:'return-dispatch'});
  await call(path,courier,{action:'arrive'});
  const handover={action:'handover',bags:1,proof:'Ayu'};
@@ -53,6 +67,6 @@ test('Kurir hanya menerima tugas dari toko sendiri, bukti wajib dan akses bisa d
  await call(path,courier,{...handover,bagCodes:['JL-other-1']},409);
  await call(path,courier,{...handover,bagCodes:['JL-test-1']});
  assert.deepEqual((await call('couriers',courier)).json(),[]);
- await call('couriers/'+account.id,partner,undefined,200,'DELETE');
- await call('couriers',courier,undefined,401);
+ await call('couriers/'+contact.id,partner,undefined,200,'DELETE');
+ assert.deepEqual((await call('couriers',partner)).json(),[]);
 });

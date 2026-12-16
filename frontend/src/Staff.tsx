@@ -4,7 +4,7 @@ import {ConversionReport} from './ConversionReport';
 import {Reconciliation} from './Reconciliation';
 import {BagCheck} from './BagCheck';
 import {Evidence} from './Evidence';
-import {DriverList} from './Couriers';
+import {CourierFields,DriverList} from './Couriers';
 import {Metrics} from './Metrics';
 import {Resources} from './Resources';
 import {BagLabels} from './BagLabels';
@@ -333,7 +333,7 @@ function OrderCard({ order, admin, busy, save }: { order: Order; admin: boolean;
       <p>Tarif komisi {order.commissionRate.toLocaleString('id-ID')}% · Potongan {rupiah(order.commissionAmount)} · Bersih mitra {rupiah(order.netAmount)}</p>}
     {order.reservation&&<p>{order.reservation.contact} · {order.reservation.phone}<br/>{order.reservation.note}</p>}
     {order.delivery&&<DeliveryInfo delivery={order.delivery}/>}
-    {!admin&&order.delivery&&["Siap dijemput","Dalam penjemputan","Terjadwal diantar","Dalam pengantaran"].includes(order.status)&&<DriverList order={order.id}/>}
+    {!admin&&order.delivery&&["Siap dijemput","Dalam penjemputan","Terjadwal diantar","Dalam pengantaran"].includes(order.status)&&<DriverList order={order.id} assign={id=>save("/couriers/"+order.id,"POST",{courierId:id},"Kurir ditetapkan.")}/>}
     {!admin&&order.intake&&['Diterima','Diproses'].includes(order.status)&&<details>
       <summary>Perbarui estimasi selesai</summary>
       <form className="staff-form" onSubmit={e=>{
@@ -356,9 +356,10 @@ function OrderCard({ order, admin, busy, save }: { order: Order; admin: boolean;
         event.preventDefault();
         const values=new FormData(event.currentTarget);
         void action(order.status==='Menunggu jadwal'?'confirm-pickup':order.status!=='Siap diantar'?'reschedule-pickup':'schedule-return','Jadwal tersimpan.',
-          {courier:values.get('courier'),scheduledAt:String(values.get('time'))+'+07:00'});
+          {courier:values.get('courier'),courierPhone:values.get('courierPhone'),scheduledAt:String(values.get('time'))+'+07:00'});
       }}><div className="staff-grid">
-        <Field label="Nama kurir"><input required maxLength={80} name="courier" defaultValue={order.delivery.pickupCourier}/></Field>
+        <CourierFields initialName={order.status==='Siap diantar'?order.delivery.returnCourier:order.delivery.pickupCourier}
+          initialPhone={order.status==='Siap diantar'?order.delivery.returnCourierPhone:order.delivery.pickupCourierPhone}/>
         <VisitTime shopId={order.shopId} orderId={order.id} config={visitConfig} label={order.status!=='Siap diantar'?'Jadwal penjemputan (WIB)':'Jadwal pengantaran (WIB)'} initial={order.status==='Menunggu jadwal'?wibInput(new Date(order.delivery.pickupAt)):''}/>
       </div><button disabled={busy}>{order.status==='Menunggu jadwal'?'Konfirmasi jadwal jemput':order.status!=='Siap diantar'?'Ubah jadwal jemput':'Jadwalkan pengantaran'}</button></form>}
     {!admin&&<VisitChange role="partner" order={order} config={visitConfig} busy={busy} submit={(value,fields)=>void action(value,'Usulan jadwal diperbarui.',fields)}/>}

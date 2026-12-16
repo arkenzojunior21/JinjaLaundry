@@ -8,6 +8,12 @@ export function fail(status, message) {
 }
 
 // Pastikan masukan berupa teks berisi setelah spasi tepi dibuang.
+export function courierPhone(value){
+  const phone=cleanText(value,'nomor HP kurir',24);
+  if(!/^\+?[0-9 ()-]+$/.test(phone)||!/^\d{7,15}$/.test(phone.replace(/\D/g,'')))fail(422,'Periksa nomor HP kurir.');
+  return phone;
+}
+
 export function cleanText(value, field, max = 100) {
   if (typeof value !== 'string' || !value.trim() || value.trim().length > max) {
     fail(422, 'Periksa isian ' + field + '.');
@@ -134,7 +140,11 @@ export async function changeVisit(order,user,body,check){
   if(body.action==='approve-visit'){
     await check(proposal.at);
     d[key]=proposal.at;
-    if(d.assignedId)delete d[key==='pickupAt'?'pickupCourier':'returnCourier'];
+    if(d.assignedId){
+      const visit=key==='pickupAt'?'pickup':'return';
+      delete d[visit+'Courier'];
+      delete d[visit+'CourierPhone'];
+    }
     delete d.assignedId;
     delete d.arrivedAt;
     delete d.position;
@@ -169,12 +179,16 @@ export function changeOrder(order, user, body) {
       if(!order.delivery||order.status!=='Menunggu pembayaran')invalid();
       order.delivery.pickupAt=scheduledTime(body.scheduledAt);
       order.delivery.pickupCourier=cleanText(body.courier,'nama kurir',80);
+      if(body.courierPhone!==undefined)order.delivery.pickupCourierPhone=courierPhone(body.courierPhone);
+      else delete order.delivery.pickupCourierPhone;
       break;
     // Konfirmasi jadwal mendahului keberangkatan petugas dan penerimaan cucian.
     case 'confirm-pickup':
       if (!order.delivery || order.status!=='Menunggu jadwal') invalid();
       order.delivery.pickupAt=scheduledTime(body.scheduledAt);
       order.delivery.pickupCourier=cleanText(body.courier,'nama kurir',80);
+      if(body.courierPhone!==undefined)order.delivery.pickupCourierPhone=courierPhone(body.courierPhone);
+      else delete order.delivery.pickupCourierPhone;
       order.status='Menunggu pembayaran';
       break;
     case 'pickup-dispatch':
@@ -190,6 +204,8 @@ export function changeOrder(order, user, body) {
     case 'schedule-return':
       if (!order.delivery || order.status!=='Siap diantar') invalid();
       order.delivery.returnCourier=cleanText(body.courier,'nama kurir',80);
+      if(body.courierPhone!==undefined)order.delivery.returnCourierPhone=courierPhone(body.courierPhone);
+      else delete order.delivery.returnCourierPhone;
       order.delivery.returnAt=scheduledTime(body.scheduledAt);
       order.status='Terjadwal diantar';
       break;
