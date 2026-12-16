@@ -365,7 +365,7 @@ function OrderCard({ order, admin, busy, save }: { order: Order; admin: boolean;
         e.preventDefault();const form=new FormData(e.currentTarget);void action('record-payout','Pencairan tercatat.',{amount:Number(form.get('amount')),note:form.get('note')});
       }}><label>Nominal yang sudah ditransfer<input required name="amount" type="number" readOnly value={order.availableAmount}/></label>
       {order.payment.sandbox?<p>Pencairan simulasi memakai referensi pesanan.</p>:<label>Referensi transfer<input required name="note" maxLength={120}/></label>}<button disabled={busy}>{order.payment.sandbox?'Catat pencairan simulasi':'Catat pencairan'}</button></form>}</section>}
-    {!admin&&['Siap diambil','Dalam pengantaran'].includes(order.status)&&<button disabled={busy} onClick={()=>{if(confirm('Cucian sudah diserahkan kepada pelanggan?'))void action('handover','Serah terima tercatat.')}}>Catat serah terima</button>}
+    {!admin&&['Siap diambil','Dalam pengantaran'].includes(order.status)&&<button className="staff-primary" disabled={busy} onClick={()=>{if(confirm('Cucian sudah diserahkan kepada pelanggan?'))void action('handover','Serah terima tercatat.')}}>Catat serah terima</button>}
     <OrderDetails id={order.id} revision={order.status} staff admin={admin}/>
     <ul className="staff-order-items">
       {order.items.map(item => <li key={item.serviceId}>
