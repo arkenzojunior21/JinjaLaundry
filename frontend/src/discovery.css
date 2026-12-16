@@ -63,3 +63,8 @@ main:has(.discovery){width:100%;padding-top:0}
 .directory-pages {display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:6px;margin:24px auto 0}
 .directory-pages button {min-width:44px;min-height:44px}
 .directory-pages button[aria-current=page] {background:#152d52;color:white}
+
+.garment-filter {display:flex;flex-wrap:wrap;gap:6px 18px;margin:12px 0;padding:0;border:0;color:#192b44}
+.garment-filter legend {font-weight:650;margin-bottom:4px}
+.garment-filter label {display:inline-flex;align-items:center;gap:7px;min-height:36px;cursor:pointer}
+.garment-filter input {accent-color:#075cc6}

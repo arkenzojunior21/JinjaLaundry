@@ -1,7 +1,7 @@
 import {useState} from 'react';
 
 // Tambah kategori cucian di daftar ini beserta ilustrasi dan tip penanganannya.
-const garments = [
+export const garments = [
   {name:'Baju', tip:'Kosongkan saku dan beri tahu mitra jika ada noda pada kerah atau lengan.'},
   {name:'Celana', tip:'Periksa saku depan dan belakang, lalu lepaskan ikat pinggang sebelum diserahkan.'},
   {name:'Sepatu', tip:'Sebutkan bahan sepatu saat menghubungi mitra. Kanvas, kulit, dan suede membutuhkan perawatan berbeda.'},

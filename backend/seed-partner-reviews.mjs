@@ -18,14 +18,17 @@ try{
     const shops=(await db.query("SELECT id,doc FROM shops WHERE doc->>'active'='true' ORDER BY id")).rows;
     let added=0;
     for(const {id,doc:shop} of shops){
-      const service=shop.services?.find(s=>s.available&&s.unit==='kg')||shop.services?.find(s=>s.available);
-      if(!service)throw Error('Toko tidak memiliki layanan aktif: '+shop.name);
+      const available=shop.services.filter(service=>service.available);
+      const garments=available.filter(service=>['Baju','Celana','Sepatu','Tas','Handuk','Selimut'].includes(service.name));
+      const choices=garments.length?garments:available;
+      if(!choices.length)throw Error('Toko tidak memiliki layanan aktif: '+shop.name);
       const count=Number((await db.query('SELECT count(*) FROM order_reviews r JOIN orders o ON o.id=r.order_id WHERE o.shop_id=$1 AND r.demo=true',[id])).rows[0].count);
       for(let n=count;n<3;n++){
         const [username,name]=customers[n%customers.length];
         const key='local-demo-partner-review-'+id+'-'+n;
         if((await db.query('SELECT 1 FROM orders WHERE customer_id=$1 AND request_id=$2',[username,key])).rowCount)continue;
-        await recordReviewVisit(db,{shop,username,name,key,serviceId:service.id,quantity:2,rating:n===1?4:5,comment:comments[n],start:Date.now()-(n+5)*86400000});
+        const service=choices[n%choices.length];
+        await recordReviewVisit(db,{shop,username,name,key,serviceId:service.id,quantity:service.unit==='kg'?2:1,rating:n===1?4:5,comment:comments[n],start:Date.now()-(n+5)*86400000});
         added++;
       }
     }
