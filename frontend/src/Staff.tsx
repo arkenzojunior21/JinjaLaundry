@@ -13,7 +13,10 @@ import { createContext,useContext,Fragment, useCallback, useEffect, useRef, useS
 import type { ChangeEvent, FormEvent, ReactNode } from "react";
 import "./staff.css";
 
-type User = { role: string;scopes?:string[]; shopId?: string | null; name?: string; id?: string };
+import type {User} from './api';
+import {ShopAccountSettings} from './AccountSettings';
+
+type WorkspaceProps={user:User;showShop:boolean;onChange?:()=>void};
 type Service = { id: string; name: string; unit: "kg" | "pcs"; price: number; eta: string; available: boolean };
 type Shop = { pendingReview?:boolean; delivery?:DeliveryOption; automaticQris?:boolean; qris?:string; accounts?:Destination[];
   id: string; name: string; area: string; address: string; hours: string; photo: string;
@@ -467,14 +470,14 @@ function Partners({ shops, busy, save }: { shops: Shop[]; busy: boolean; save: M
   </section>;
 }
 
-export default function Staff({ user, onChange }: { user: User; onChange?: () => void }) {
+export default function Staff({ user, showShop, onChange }: WorkspaceProps) {
   if(user.role==='admin' && user.scopes && !user.scopes.some(s=>['partners','support','finance','access'].includes(s)))
     return <section><h1>Ruang admin</h1><a href="#pengaturan">Pengaturan akun</a></section>;
-  return <Workspace key={user.id || user.role + (user.shopId || "")} user={user} onChange={onChange}/>;
+  return <Workspace key={user.id || user.role + (user.shopId || "")} user={user} showShop={showShop} onChange={onChange}/>;
 }
 
 // Pusat state ruang kerja. Telusuri sumber data di sini jika angka kartu dan daftar berbeda.
-function Workspace({ user, onChange }: { user: User; onChange?: () => void }) {
+function Workspace({ user, showShop, onChange }: WorkspaceProps) {
   const admin = user.role === "admin";
   const [orderFilter,setOrderFilter]=useState("Semua");
   const [pendingOnly,setPendingOnly]=useState(true);
@@ -483,7 +486,13 @@ function Workspace({ user, onChange }: { user: User; onChange?: () => void }) {
   const allowed=(scope:string)=>!admin||!user.scopes||user.scopes.includes(scope);
   const canSeeOrders=allowed('support')||allowed('finance');
   // Tab awal mengikuti izin staf. Bandingkan dengan visibleSections saat menambah menu admin.
-  const [tab, setTab] = useState(admin ? (allowed('partners')?'Mitra laundry':allowed('finance')?'Pencairan QRIS':allowed('support')?'Bantuan pesanan':'Akses pengguna') : 'Pesanan');
+  const [workspaceTab, setWorkspaceTab] = useState(admin ? (allowed('partners')?'Mitra laundry':allowed('finance')?'Pencairan QRIS':allowed('support')?'Bantuan pesanan':'Akses pengguna') : 'Pesanan');
+  const tab=showShop?'Toko saya':workspaceTab;
+  function setTab(name:string){
+    if(!admin && name==='Toko saya'){location.hash='pengaturan';return}
+    setWorkspaceTab(name);
+    if(showShop)location.hash='ruang';
+  }
   const [cursor,setCursor]=useState(""),[search,setSearch]=useState("");
   const [data, setData] = useState<{ shops: Shop[]; orders: Order[];next:string|null;summary:Totals[] } | null>(null);
   const [notice, setNotice] = useState<{ error: boolean; text: string } | null>(null);
@@ -679,7 +688,7 @@ function Workspace({ user, onChange }: { user: User; onChange?: () => void }) {
       {data && tab === "Pesanan" && <OrderList query={search} setQuery={searchOrders} filter={orderFilter} setFilter={value=>{setCursor("");setOrderFilter(value)}} orders={admin?data.orders:data.orders.filter(o=>!closedStatuses.includes(o.status))} admin={admin} busy={busy} save={guardedSave}/>}
       {admin && data && tab === "Mitra laundry" && <Partners shops={data.shops} busy={busy} save={guardedSave}/>}
       {admin && data && tab === "Katalog mitra" && <section className="staff-column"><h2>Katalog mitra</h2><Field label="Pilih toko"><select value={managedShop?.id || ""} onChange={e=>setCatalogShop(e.target.value)}>{data.shops.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></Field>{managedShop && <Catalog key={managedShop.id} shop={managedShop} busy={busy} save={guardedSave}/>}</section>}
-      {shop && tab === "Toko saya" && <ShopProfile key={shop.id} shop={shop} busy={busy} save={guardedSave}/>}
+      {shop && tab === "Toko saya" && <><ShopProfile key={shop.id} shop={shop} busy={busy} save={guardedSave}/><ShopAccountSettings user={user}/></>}
       {shop && tab === "Layanan dan harga" && <Catalog shop={shop} busy={busy} save={guardedSave}/>}
     </div></div>
   </section></VisitConfig.Provider>;
