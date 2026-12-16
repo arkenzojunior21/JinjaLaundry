@@ -640,6 +640,7 @@ async function route(client, req, reply, segments, body, demo, gateway) {
   }
   if(collection==='profile' && segments.length===1 && method==='GET'){
     ensureRole(user);
+    if(req.query.fields==='contact')return await one('SELECT phone FROM account_profiles WHERE account_id=$1',user.id) || {phone:''};
     return await one('SELECT phone,photo FROM account_profiles WHERE account_id=$1',user.id) || {phone:'',photo:''};
   }
   if(collection==='profile' && segments.length===1 && method==='PATCH'){

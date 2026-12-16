@@ -37,6 +37,8 @@ try {
   await page.getByRole('dialog').getByText('Batal').click();
   await page.getByRole('img',{name:'Foto profil'}).waitFor();
   assert.equal(await page.getByLabel('Nomor telepon').inputValue(),'081234567890');
+  await page.getByRole('navigation',{name:'Bagian pengaturan akun'}).getByRole('button',{name:'Alamat'}).click();
+  assert.equal(await page.evaluate(()=>document.activeElement?.id),'akun-alamat');
   await page.getByText('Tambah alamat',{exact:true}).click();
   await page.getByLabel('Kecamatan').fill('Gubeng');
   await page.getByLabel('Alamat lengkap').fill('Jalan Raya Gubeng 12');

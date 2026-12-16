@@ -78,10 +78,16 @@ try{
  }
  await confirmLogin('pelanggan');
  await page.getByLabel('Nomor telepon').waitFor();
+ const account=(await (await page.request.get(new URL('/api/me',url).href)).json()).user;
+ assert.ok((await page.request.patch(new URL('/api/profile',url).href,{data:{name:account.name,phone:'+62 812-3456-7890'}})).ok());
+ const contact=await page.request.get(new URL('/api/profile?fields=contact',url).href);
+ assert.deepEqual(await contact.json(),{phone:'+62 812-3456-7890'});
  await page.getByRole('button',{name:'Kembali',exact:true}).click();
  await page.locator('.booking-extras summary').click();
  assert.equal(await page.getByLabel('Catatan (opsional)').inputValue(),'Tanpa parfum');
  await page.getByRole('button',{name:'Lanjut ke identitas'}).click();
+ await page.getByRole('button',{name:'Gunakan kontak profil'}).click();
+ assert.equal(await page.getByLabel('Nomor telepon').inputValue(),'+6281234567890');
  await page.getByLabel('Nomor telepon').fill('081234567890');
  await page.getByRole('button',{name:'Periksa pesanan'}).click();
  await page.getByRole('button',{name:'Ajukan pesanan'}).click();

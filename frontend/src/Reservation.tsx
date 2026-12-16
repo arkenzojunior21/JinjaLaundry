@@ -81,6 +81,17 @@ export function Reservation({demoMode,storefront,shops,user,login,draft,update}:
  const [expanded,expand]=useState(false),[category,setCategory]=useState('kg'),[error,setError]=useState(''),[busy,setBusy]=useState(false);
  const sheet=useRef<HTMLDivElement>(null);
  const [addresses,setAddresses]=useState<SavedAddress[]>([]);
+ const [savedContact,setSavedContact]=useState<{id:string;phone:string}>();
+ useEffect(()=>{
+   if(draft.step!==2||user?.role!=='customer')return;
+   let active=true;
+   setSavedContact(undefined);
+   api<{phone:string}>('/api/profile?fields=contact').then(({phone})=>{
+     const normalized=phone.replace(/[ ()-]/g,'');
+     if(active&&/^[+]?\d{8,18}$/.test(normalized))setSavedContact({id:user.id,phone:normalized});
+   }).catch(()=>{}); // Kontak manual tetap tersedia jika profil gagal dimuat.
+   return ()=>{active=false};
+ },[draft.step,user?.id,user?.role]);
  const [mapOpen,setMapOpen]=useState(false);
  // Abaikan respons alamat yang terlambat bila akun atau langkah sudah berganti.
  useEffect(()=>{
@@ -219,7 +230,7 @@ export function Reservation({demoMode,storefront,shops,user,login,draft,update}:
      <small>Catatan dan instruksi · {instructions.length}/500 karakter</small></details>}
    </>}
    {/* Langkah 2 mengikat input ke draft. onChange memanggil edit agar nilai baru tetap ada saat kembali. */}
-   {draft.step===2&&<><label>Nama pemesan<input autoComplete="name" required maxLength={80} value={draft.contact} onChange={e=>edit({contact:e.target.value})}/></label><label>Nomor telepon<input required type="tel" autoComplete="tel" pattern="[+]?[0-9]{8,18}" placeholder="08…" maxLength={24} value={draft.phone} onChange={e=>edit({phone:e.target.value})}/></label></>}
+   {draft.step===2&&<>{savedContact&&savedContact.id===user?.id&&<button type="button" onClick={()=>edit({contact:user.name,phone:savedContact.phone})}>Gunakan kontak profil</button>}<label>Nama pemesan<input autoComplete="name" required maxLength={80} value={draft.contact} onChange={e=>edit({contact:e.target.value})}/></label><label>Nomor telepon<input required type="tel" autoComplete="tel" pattern="[+]?[0-9]{8,18}" placeholder="08…" maxLength={24} value={draft.phone} onChange={e=>edit({phone:e.target.value})}/></label></>}
    {/* Langkah 3 menampilkan data yang akan dikirim. Pesanan belum tersimpan sampai submit berhasil. */}
    {draft.step===3&&<section className="order-review">
      <h3>{shop?.name}</h3>

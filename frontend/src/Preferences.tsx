@@ -62,7 +62,7 @@ export function NotificationPreferences(){
     }catch(e){setMessage(errorText(e))}
     finally{setBusy(false)}
   }
-  return <section>
+  return <section id="akun-notifikasi" tabIndex={-1}>
     <h2>Preferensi notifikasi</h2>
     <p>Pilih pembaruan untuk lonceng akun dan semua perangkat yang sudah diaktifkan. Riwayat lengkap tetap ada di nota.</p>
     {choices?<form onSubmit={e=>{e.preventDefault();void save()}}>

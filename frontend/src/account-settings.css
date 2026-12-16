@@ -66,3 +66,7 @@
 .profile-address small {margin-inline-start:.65rem;color:#31577c}
 .account-settings label.profile-check {display:flex;align-items:center;gap:.6rem}
 .account-settings .profile-check input {min-height:0;width:1.1rem;height:1.1rem}
+
+.account-shortcuts {display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.account-shortcuts button {min-height:44px}
+.account-settings [tabindex="-1"] {scroll-margin-top:6rem}
