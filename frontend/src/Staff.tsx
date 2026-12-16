@@ -32,7 +32,7 @@ type WorkspaceProps={user:User;onChange?:()=>void;shopPage?:boolean};
 type Service = { id: string; name: string; unit: "kg" | "pcs"; price: number; eta: string; available: boolean };
 type Shop = { pendingReview?:boolean; delivery?:DeliveryOption; payoutSandbox?:boolean; accounts?:Destination[];
   id: string; name: string; area: string; address: string; hours: string; photo: string;
-  active: boolean; services: Service[]; catalogCorrections?: {id:string; note:string; response?:string}[];
+  active: boolean; services: Service[]; catalogProposals?: {id:string;kind:string;name:string;reason:string;status:string}[]; catalogCorrections?: {id:string; note:string; response?:string}[];
 };
 type Line = { serviceId: string; name: string; unit: "kg" | "pcs"; price: number; quantity: number };
 type Order = {
@@ -281,6 +281,20 @@ function Catalog({ shop, busy, save, admin = false }: { admin?: boolean; shop: S
   return <div className="staff-column"><div className="staff-heading"><h2>Layanan dan harga</h2>
     {!admin && <button className="staff-secondary" onClick={() => setEditor("new")} disabled={busy}>Tambah layanan</button>}</div>
     {!admin && editor && <ServiceForm key={editor} shopId={shop.id} service={shop.services.find(s => s.id === editor)} close={() => setEditor(null)} save={save} busy={busy}/>}
+    {!admin&&<details className="staff-details"><summary>Ajukan kategori atau jenis layanan baru</summary>
+      <form className="staff-form" onSubmit={async event=>{
+        event.preventDefault();const form=event.currentTarget;
+        if(await save('/shops/'+shop.id+'/catalog-proposals','POST',Object.fromEntries(new FormData(form)),'Pengajuan dikirim ke admin.'))form.reset();
+      }}>
+        <Field label="Jenis pengajuan"><select name="kind"><option>Kategori</option><option>Jenis layanan</option></select></Field>
+        <Field label="Nama yang diusulkan"><input name="name" required maxLength={80}/></Field>
+        <Field label="Alasan pengajuan"><textarea name="reason" required maxLength={500}/></Field>
+        <button disabled={busy}>Kirim ke admin</button>
+      </form></details>}
+    {!!shop.catalogProposals?.length&&<section className="staff-column"><h3>Pengajuan katalog</h3>
+      {shop.catalogProposals.map(p=><article className="staff-card" key={p.id}><h4>{p.kind} · {p.name}</h4><p>{p.reason}</p><strong>{p.status}</strong>
+        {admin&&p.status==='Menunggu tinjauan'&&<div className="staff-actions">{['Disetujui','Ditolak'].map(status=><button key={status} disabled={busy} onClick={()=>void save('/shops/'+shop.id+'/catalog-proposals/'+p.id,'PATCH',{status},'Keputusan tersimpan.')}>{status==='Disetujui'?'Setujui':'Tolak'}</button>)}</div>}
+      </article>)}</section>}
     {shop.services.map(service => <article key={service.id} className="staff-row staff-card">
       <div className="staff-column"><div className="staff-actions"><ServiceIcon service={service}/><h3>{service.name}</h3><Badge value={service.available ? "Tersedia" : "Nonaktif"}/></div>
         <p>{rupiah(service.price)}/{serviceUnit(service)} · {service.eta}</p></div>

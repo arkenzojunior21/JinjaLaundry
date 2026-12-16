@@ -234,3 +234,28 @@ html body main .staff .work-entry { border-radius: 10px; }
   .sales-report-dialog .sales-scroll .sales-table :is(td,th):not(:first-child) {padding:4px 2px}
   .sales-report-dialog tr {break-inside:avoid}
 }
+
+html body main .staff[data-role] .staff-hero {
+  min-height:0; padding:16px 0 22px; margin-bottom:16px;
+  background:transparent; color:#172d49; border:0; border-bottom:1px solid #b3c3d3; border-radius:0; box-shadow:none;
+}
+html body main .staff[data-role] .staff-hero h1 {color:#162c48;font-family:"Cormorant Garamond",Georgia,serif;font-size:clamp(2rem,3vw,3rem);line-height:1.08}
+html body main .staff .staff-hero .staff-role,.staff .workspace-stats dt {color:#526780}
+.staff .workspace-stats div {border-color:#bbc9d7}
+.staff .workspace-stats dd {color:#172d49}
+.staff .work-priorities {display:flex;flex-wrap:wrap;gap:8px;background:transparent;border:0}
+.staff .work-priorities button {display:flex;align-items:center;gap:12px;border:1px solid #cbd6e2;border-radius:5px;padding:8px 14px}
+.staff .work-priorities strong {font-size:1.1rem}
+.staff .work-priorities svg {position:static}
+.staff .driver-contact {display:flex;align-items:center;justify-content:space-between;gap:16px;padding:8px 0;border-bottom:1px solid #dae2eb}
+.staff .driver-contact span {display:grid;min-width:0}
+.staff .driver-contact a {color:#405d78;font-variant-numeric:tabular-nums}
+.staff .driver-contact button {background:white;color:#204064;margin:0}
+.staff .jl-driver form {max-width:42rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));align-items:end;gap:12px;margin-top:20px}
+.staff .jl-driver form h3,.staff .jl-driver form button {grid-column:1/-1;justify-self:start}
+.staff .jl-driver form label {margin:0}
+.staff .resource-tabs {display:flex;flex-wrap:wrap;justify-content:flex-start;gap:6px}
+.staff .resource-tabs button[aria-pressed=true] {background:#193651;color:white}
+.staff [aria-label="Sumber daya toko"] .staff-card {padding:16px}
+.staff [aria-label="Sumber daya toko"] article.staff-card {display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px}
+.staff [aria-label="Sumber daya toko"] article .staff-row {margin-inline-start:auto;gap:8px}

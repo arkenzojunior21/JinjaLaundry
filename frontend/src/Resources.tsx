@@ -56,12 +56,18 @@ export function Resources(){
    }catch(e){setError(errorText(e))}finally{setBusy(false)}
  }
  return <section className="staff-column" aria-label="Sumber daya toko">
-   <div className="staff-row">{groups.map(([key,label])=><button type="button" key={key} disabled={busy}
+   <div className="resource-tabs">{groups.map(([key,label])=><button type="button" key={key} disabled={busy}
      aria-pressed={key===kind} onClick={()=>{if(kind!==key){reset();setKind(key)}}}>{label}</button>)}</div>
+   <p>{{
+     stock:'Pantau sisa bahan dan tentukan kapan deterjen atau pewangi perlu diisi ulang.',
+     rack:'Catat lokasi penyimpanan cucian. Saat rak terisi, masukkan nomor pesanan agar cucian mudah ditemukan saat pengambilan.',
+     machine:'Perbarui status mesin untuk menghitung kapasitas produksi toko.',
+     team:'Catat siapa yang bertugas dan pekerjaan yang ditangani hari ini.'
+   }[kind]}</p>
    <form className="staff-form staff-card" key={editing?.id??kind} onSubmit={save}>
      <div className="staff-row"><h3>{editing?'Ubah':'Tambah'} {title.toLowerCase()}</h3>
        <button type="button" disabled={busy} onClick={()=>{reset();setBusy(true);setRefresh(n=>n+1)}}>Muat ulang</button></div>
-     {kind==='team'&&<small>Catat nama dan tugas anggota tim di sini. Pencatatan ini tidak membuat akun masuk.</small>}
+
      {kind==='machine'&&<div>
        <strong>{list.filter(row=>row.status==='Tersedia').length} tersedia · {list.filter(row=>row.status==='Dipakai').length} dipakai · {list.filter(row=>row.status==='Perawatan').length} dalam perawatan</strong>
        <p>Estimasi pelanggan memakai satu mesin per pesanan. Untuk mesin yang dipakai, isi nomor pesanan lengkap agar mesin dihitung kembali setelah target selesai. Mesin dalam perawatan tidak dihitung.</p>
@@ -78,7 +84,7 @@ export function Resources(){
          <label>{kind==='team'?'Penugasan':'Nomor pesanan atau penggunaan'}<input name="assignment" maxLength={160} defaultValue={editing?.assignment}/></label>
        </>}
      </div>
-     <div className="staff-row"><button disabled={busy}>{editing?'Simpan perubahan':'Tambah'}</button>
+     <div className="staff-row"><button disabled={busy}>{editing?'Simpan perubahan':'Tambah '+title.toLowerCase()}</button>
        {editing&&<button type="button" disabled={busy} onClick={reset}>Batal</button>}</div>
      {error&&<p role="alert">{error}</p>}
      <div role="status">{busy?'Memproses…':notice}</div>

@@ -83,7 +83,7 @@ function shopView(shop,user,gateway) {
   result.payoutSandbox = Boolean(gateway.enabled && gateway.sandbox);
   if(result.address?.startsWith('Lokasi contoh, '))result.address=result.address.slice('Lokasi contoh, '.length);
   const reviewsCatalog = user?.role === 'admin' && (!user.scopes || user.scopes.includes('partners'));
-  if (!reviewsCatalog && !(user?.role === 'partner' && user.shopId === shop.id)) delete result.catalogCorrections;
+  if (!reviewsCatalog && !(user?.role === 'partner' && user.shopId === shop.id)) { delete result.catalogCorrections; delete result.catalogProposals; }
   if ((user?.role!=='admin' || (user.scopes&&!user.scopes.includes('finance'))) && user?.shopId!==shop.id) {
     if (result.accounts) result.accounts=result.accounts.map(({bank})=>({bank}));
   }
@@ -521,6 +521,26 @@ async function route(client, req, reply, segments, body, demo, gateway) {
         if (body.active && shop.pendingReview && (!shop.services.some(s=>s.available) || !(shop.accounts?.length || gateway.enabled)))
           fail(409,'Lengkapi layanan dan pengaturan pembayaran sebelum menyetujui toko.');
         return saveShop({ ...shop, pendingReview:shop.pendingReview && !body.active, active: body.active });
+      }
+      if(resource==='catalog-proposals' && segments.length===3 && method==='POST'){
+        ensureRole(user,'partner');
+        if(user.shopId!==id)fail(403,'Anda hanya dapat mengelola toko sendiri.');
+        if(!['Kategori','Jenis layanan'].includes(body.kind))fail(422,'Pilih jenis pengajuan.');
+        const proposal={id:randomUUID(),kind:body.kind,name:cleanText(body.name,'nama usulan',80),
+          reason:cleanText(body.reason,'alasan',500),status:'Menunggu tinjauan'};
+        (shop.catalogProposals??=[]).unshift(proposal);
+        await saveShop(shop);
+        return proposal;
+      }
+      if(resource==='catalog-proposals' && segments.length===4 && method==='PATCH'){
+        ensureRole(user,'admin');
+        const proposal=shop.catalogProposals?.find(item=>item.id===resourceId);
+        if(!proposal)fail(404,'Pengajuan tidak ditemukan.');
+        if(proposal.status!=='Menunggu tinjauan')fail(409,'Pengajuan sudah ditinjau.');
+        if(!['Disetujui','Ditolak'].includes(body.status))fail(422,'Pilih keputusan.');
+        proposal.status=body.status;
+        await saveShop(shop);
+        return proposal;
       }
       if (resource === 'catalog-corrections' && segments.length === 3 && method === 'POST') {
         ensureRole(user, 'admin');

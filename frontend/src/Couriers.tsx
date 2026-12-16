@@ -43,7 +43,7 @@ export function DriverList({order,assign}:{order?:string;assign?:(id:string)=>Pr
  }
  return <details className="jl-driver" open={!order} onToggle={e=>{if(order&&e.currentTarget.open)load().catch(e=>notify(errorText(e)))}}>
    <summary>{order?'Pilih kurir toko':'Daftar kontak kurir'}</summary>
-   {people.map(p=><div key={p.id}><strong>{p.name}</strong> · {p.phone} {order?
+   {people.map(p=><div key={p.id} className="driver-contact"><span><strong>{p.name}</strong><a href={'tel:'+p.phone}>{p.phone}</a></span> {order?
    <button disabled={busy} onClick={()=>void assign?.(p.id)}>Tugaskan {p.name}</button>:
    <button disabled={busy} onClick={()=>{if(confirm('Hapus kontak kurir ini dari daftar toko?'))void send('/'+p.id,'DELETE',{})}}>Hapus</button>}</div>)}
    {order&&!people.length&&<p>Tambahkan nama dan nomor HP di menu Kurir toko.</p>}
@@ -51,6 +51,7 @@ export function DriverList({order,assign}:{order?:string;assign?:(id:string)=>Pr
      e.preventDefault();const form=e.currentTarget;
      if(await send('','POST',Object.fromEntries(new FormData(form))))form.reset()
    }}>
+     <h3>Tambah kontak kurir</h3>
      <label>Nama kurir<input required name="name" maxLength={80}/></label>
      <label>Nomor HP<input name="phone" type="tel" required maxLength={24} autoComplete="tel"/></label>
      <button disabled={busy}>Simpan kontak kurir</button>

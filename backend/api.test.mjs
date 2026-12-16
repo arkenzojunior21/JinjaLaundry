@@ -57,6 +57,18 @@ test('isolasi toko, foto, transaksi pesanan, penimbangan dan penyimpanan setelah
   await request('PUT',catalogPath+'/'+item.id,partner2,item,403);
   await request('POST',catalogPath,admin,item,403);
   await request('PUT',catalogPath+'/'+item.id,admin,item,403);
+  const proposals='/shops/1/catalog-proposals';
+  for(const kind of ['Kategori','Jenis layanan']){
+    const body={kind,name:'Perawatan linen',reason:'Ada permintaan pelanggan.'};
+    await request('POST',proposals,partner2,body,403);
+    const proposal=await request('POST',proposals,partner1,body);
+    assert.equal((await request('GET','/shops/1',admin)).catalogProposals[0].reason,body.reason);
+    assert.equal((await request('GET','/shops/1',customer)).catalogProposals,undefined);
+    await request('PATCH',proposals+'/'+proposal.id,partner1,{status:'Disetujui'},403);
+    const status=kind==='Kategori'?'Disetujui':'Ditolak';
+    await request('PATCH',proposals+'/'+proposal.id,admin,{status});
+    assert.equal((await request('GET','/shops/1',partner1)).catalogProposals[0].status,status);
+  }
   const corrections = '/shops/1/catalog-corrections';
   const {id:correctionId} = await request('POST',corrections,admin,{note:'Periksa tarif setrika.'});
   const ownCatalog = await request('GET','/shops/1',partner1);
