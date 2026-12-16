@@ -79,7 +79,7 @@ export function AuthPage({demo,register,partner,merchant,logged}:{demo:boolean;r
    </header>
    <form onSubmit={submit} aria-label={register?'Formulir pendaftaran':'Formulir masuk'}>
      {register&&<label>Nama lengkap<input autoComplete="name" value={name} maxLength={80} required onChange={e=>setName(e.target.value)}/></label>}
-     {register&&<label>Email (opsional)<input type="email" name="email" autoComplete="email" maxLength={254}/><small>Gunakan email ini untuk masuk dan memulihkan kata sandi.</small></label>}
+     {register&&<label>Email (wajib)<input required type="email" name="email" autoComplete="email" maxLength={254}/><small>Gunakan email ini untuk masuk dan memulihkan kata sandi.</small></label>}
      <label>{register?'Nama pengguna':'Nama pengguna atau email'}<input autoComplete="username" autoCapitalize="none" value={username} required minLength={register?3:1} maxLength={register?40:254} pattern={register?'[a-zA-Z0-9_]{3,40}':undefined} title={register?'3–40 huruf, angka, atau garis bawah':undefined} onChange={e=>setUsername(e.target.value)}/></label>
      <label htmlFor="account-password">Kata sandi</label><div className="password-field"><input id="account-password" autoComplete={register?'new-password':'current-password'} type={visible?'text':'password'} required minLength={register?8:1} maxLength={200} placeholder={register?'Minimal 8 karakter':undefined} value={password} onChange={e=>setPassword(e.target.value)}/><button type="button" aria-label={visible?'Sembunyikan kata sandi':'Tampilkan kata sandi'} onClick={()=>setVisible(!visible)}>{visible?<EyeOff size={18}/>:<Eye size={18}/>}</button></div>
      {merchant&&<fieldset className="partner-fields"><legend>Profil toko</legend>

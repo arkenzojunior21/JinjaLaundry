@@ -348,6 +348,7 @@ async function route(client, req, reply, segments, body, demo, gateway) {
     if (collection !== 'login') {
       const name = cleanText(body.name,'nama lengkap',80);
       if (!/^[a-z0-9_]{3,40}$/.test(username) || password.trim().length < 8) fail(422,'Gunakan nama pengguna yang valid dan kata sandi minimal 8 karakter.');
+      const email = normalizeEmail(body.email);
       let shopId = null;
       // Pendaftaran mitra juga memerlukan identitas toko yang akan dihubungkan ke akunnya.
       if (collection === 'register-partner') {
@@ -360,12 +361,13 @@ async function route(client, req, reply, segments, body, demo, gateway) {
         await query('INSERT INTO shops(id,doc) VALUES ($1,$2)', shopId,JSON.stringify(shop));
       }
       const {salt,hash}=await passwordFields(password);
-      const saved = await query('INSERT INTO accounts(id,username,name,role,shop_id,salt,hash) VALUES ($1,$2,$3,$4,$5,$6,$7) ON CONFLICT(username) DO NOTHING RETURNING *', randomUUID(),username,name,shopId?'partner':'customer',shopId,salt,hash);
-      if (!saved.rowCount) fail(409,'Nama pengguna sudah digunakan.');
-      row=saved.rows[0];
-      if(body.email){
-        try{await query('UPDATE accounts SET primary_email=$1 WHERE id=$2',normalizeEmail(body.email),row.id)}
-        catch(error){if(error.constraint==='accounts_primary_email_unique')fail(409,'Email sudah digunakan.');throw error}
+      try {
+        const saved = await query('INSERT INTO accounts(id,username,name,role,shop_id,salt,hash,primary_email) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT(username) DO NOTHING RETURNING *', randomUUID(),username,name,shopId?'partner':'customer',shopId,salt,hash,email);
+        if (!saved.rowCount) fail(409,'Nama pengguna sudah digunakan.');
+        row=saved.rows[0];
+      } catch(error) {
+        if(error.constraint==='accounts_primary_email_unique') fail(409,'Email sudah digunakan.');
+        throw error;
       }
     } else {
       row=await one(username.includes('@')?'SELECT * FROM accounts WHERE lower(primary_email)=$1 FOR UPDATE':'SELECT * FROM accounts WHERE username=$1 FOR UPDATE',username);

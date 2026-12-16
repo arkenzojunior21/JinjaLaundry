@@ -30,9 +30,9 @@ test('isolasi toko, foto, transaksi pesanan, penimbangan dan penyimpanan setelah
   }
   const [customer, otherCustomer, partner1, partner2, admin] = await Promise.all(
     ['pelanggan','pelanggan2','mitra1','mitra2','admin'].map(login));
-  const registered = await request('POST','/register','',{username:'uji_baru',password:'Sandi Lokal Uji 123!',name:'Ayu Baru'});
+  const registered = await request('POST','/register','',{username:'uji_baru',email:'uji_baru@example.test',password:'Sandi Lokal Uji 123!',name:'Ayu Baru'});
   assert.equal(registered.user.role,'customer');
-  const partnerForm = {username:'mitra_baru',password:'Sandi Lokal Uji 123!',name:'Pemilik',store:'Toko Uji',area:'Surabaya',address:'Alamat uji',hours:'08–17',lat:-7.2,lng:112.7};
+  const partnerForm = {username:'mitra_baru',email:'mitra_baru@example.test',password:'Sandi Lokal Uji 123!',name:'Pemilik',store:'Toko Uji',area:'Surabaya',address:'Alamat uji',hours:'08–17',lat:-7.2,lng:112.7};
   const newPartner = await request('POST','/register-partner','',partnerForm);
   assert.equal(newPartner.user.role,'partner');
   await request('POST','/register-partner','',partnerForm,409);

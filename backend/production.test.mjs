@@ -23,9 +23,12 @@ test('akun dan sesi produksi pada database kosong',async t=>{
   }
   const cookie=res=>res.headers['set-cookie'].split(';')[0];
   const me=async token=>(await api.inject({url:'/api/me',headers:{cookie:token}})).json();
-  const account={username:'Ayu_Baru',name:'Ayu',password:'Awal1234'};
+  const account={username:'Ayu_Baru',email:'ayu@example.test',name:'Ayu',password:'Awal1234'};
   await post('register',{...account,password:'Awal123'},'',422);
   await post('register',account,'',403,'http://laundry.example');
+  for (const email of [undefined,'','   ','tanpa-domain']) {
+    await post('register',{...account,email},'',422);
+  }
   const first=await post('register',{...account,role:'admin'});
   assert.match(first.headers['set-cookie'],/HttpOnly/);
   assert.match(first.headers['set-cookie'],/SameSite=Strict/);
@@ -36,7 +39,9 @@ test('akun dan sesi produksi pada database kosong',async t=>{
   const session=cookie(second);
   assert.deepEqual(await me(original),{user:null,demo:false});
   const other=cookie(await post('login',account));
-  const partner={...account,username:'pemilik',store:'Toko',area:'Gubeng',address:'Jalan Uji',hours:'08–17',lat:-7.2,lng:112.7};
+  const partner={...account,username:'pemilik',email:'pemilik@example.test',store:'Toko',area:'Gubeng',address:'Jalan Uji',hours:'08–17',lat:-7.2,lng:112.7};
+  await post('register-partner',{...partner,email:undefined},'',422);
+  await post('register-partner',{...partner,email:' AYU@EXAMPLE.TEST '},'',409);
   const store=await post('register-partner',partner);
   await post('register-partner',partner,'',409);
   assert.equal((await pool.query('SELECT id FROM shops')).rowCount,1);
@@ -49,7 +54,7 @@ test('akun dan sesi produksi pada database kosong',async t=>{
   assert.equal((await api.inject({url:shopUrl})).statusCode,404);
   assert.deepEqual((await api.inject({url:shopUrl,headers:{cookie:cookie(store)}})).json().accounts,[accountInfo]);
   const catalog=await post('shops/'+store.json().user.shopId+'/services',{unit:'pcs',name:'Selimut',price:18000,eta:'3 hari',available:true},cookie(store));
-  const adminAccount=await post('register',{...account,username:'pengawas'});
+  const adminAccount=await post('register',{...account,username:'pengawas',email:'pengawas@example.test'});
   await pool.query("UPDATE accounts SET role='admin' WHERE id=$1",[adminAccount.json().user.id]);
   await post('login',{...account,username:'pengawas'});
   const activate=await api.inject({method:'PATCH',url:shopUrl+'/active',headers:{cookie:cookie(adminAccount),origin},payload:{active:true}});

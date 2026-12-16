@@ -13,12 +13,17 @@ try {
   await page.getByRole('link',{name:'Daftar sebagai pelanggan'}).click();
   const form=page.getByRole('form',{name:'Formulir pendaftaran'});
   await form.getByLabel('Nama lengkap').fill('Ayu Uji');
+  assert.equal(await form.locator('input[type=email]').evaluate(input=>input.validity.valueMissing),true);
+  await form.locator('input[type=email]').fill('ayu_baru@example.test');
   await form.getByLabel('Nama pengguna').fill('ayu_baru');
   await form.locator('#account-password').fill('Kata sandi pendaftaran Ayu');
   await form.getByRole('button',{name:'Daftar',exact:true}).click();
   await page.getByRole('heading',{name:'Privasi pelanggan'}).waitFor();
   await page.getByLabel('Keluar dari akun').waitFor();
   await page.getByRole('link',{name:'Profil',exact:true}).click();
+  const name=page.getByLabel('Nama lengkap');
+  await name.waitFor();
+  assert.equal(await name.evaluate(el=>getComputedStyle(el.parentElement).display),'grid');
   await page.getByLabel('Nomor telepon').fill('081234567890');
   await page.getByText('Ubah foto profil',{exact:true}).click();
   await page.locator('input[type=file]').setInputFiles('frontend/public/images/shop-1.webp');
@@ -65,6 +70,8 @@ try {
   await page.setViewportSize({width:390,height:844});
   await page.goto(new URL('#daftar-mitra',url).href);
   await form.getByLabel('Nama lengkap').fill('Ratna Sari');
+  assert.equal(await form.locator('input[type=email]').evaluate(input=>input.validity.valueMissing),true);
+  await form.locator('input[type=email]').fill('ratna_mitra_uji@example.test');
   await form.getByLabel('Nama pengguna').fill('ratna_mitra_uji');
   await form.locator('#account-password').fill('Kata sandi pendaftaran Ratna');
   await form.getByLabel('Nama toko').fill('Laundry Ratna');
@@ -83,9 +90,7 @@ try {
   const store=stores.find(s=>s.name==='Laundry Ratna');
   assert.deepEqual([store.address,store.area,store.lat,store.lng],['Jalan Raya Gubeng 12','Gubeng',-7.27,112.75]);
   await page.goto(new URL('#pengaturan',url).href);
-  const name=page.getByLabel('Nama lengkap');
-  await name.waitFor();
-  assert.equal(await name.evaluate(el=>getComputedStyle(el.parentElement).display),'grid');
+  await page.getByText('Email pemulihan · ratna_mitra_uji@example.test',{exact:true}).waitFor();
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   console.log('PASS: registrasi tanpa data demo, ganti kata sandi, login ulang dan logout.');
 } finally {await browser.close()}
