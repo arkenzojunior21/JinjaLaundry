@@ -7,7 +7,8 @@ import {Receipt} from './Receipt';
 import {Reservation,emptyReservation,repeatReservation} from './Reservation';
 import {AuthPage,ChangePassword} from './AuthPage';
 import {OrderGuide} from './LaundryArt';
-import {lazy,Suspense,useEffect,useRef,useState} from 'react';
+import {lazy,Suspense,useEffect,useLayoutEffect,useRef,useState} from 'react';
+import {motionPaused,observeMotion} from './motion';
 import {createRoot} from 'react-dom/client';
 import {WashingMachine,UserRound,X} from 'lucide-react';
 import {PublicPage,publicLinks} from './PublicPages';
@@ -111,16 +112,30 @@ function App(){
    if(ready)try{sessionStorage.setItem('jinja-reservasi',JSON.stringify({owner:user?.id??null,main:reservation,store:draft,returnRoute:returnRoute.current}))}catch{/* Form tetap berfungsi tanpa penyimpanan. */}
  },[ready,user?.id,reservation,draft,route]);
  const explore=!route||[...publicLinks,...extraLinks,['cerita-jinja'],['toko-jinja'],['putar']].some(([path])=>path===route);
- useEffect(()=>{if(!ready)return;
+ const pageKey=explore?'beranda':route;
+ const lastPage=useRef<string|null>(null);
+ useLayoutEffect(()=>{if(!ready)return;
    // Dahulukan posisi terakhir saat muat ulang sebelum mencoba menggulir ke bagian yang ditunjuk hash.
    const saved=reloadPosition.current;
    reloadPosition.current=undefined;
    if(redirect)return;
+   const samePage=lastPage.current===pageKey;
+   const navigating=lastPage.current!==null&&!samePage;
+   lastPage.current=pageKey;
    if(saved)return restorePosition(saved);
    const section=explore && route ? document.getElementById(route) : null;
-   if(section)section.scrollIntoView({block:'start',behavior:'auto'});
-   else window.scrollTo({top:0,behavior:explore?'auto':'instant'});
- },[ready,explore,route,redirect]);
+   const behavior=explore&&!navigating&&!motionPaused()?'auto':'instant';
+   if(section)section.scrollIntoView({block:'start',behavior});
+   else window.scrollTo({top:0,behavior});
+   if(!navigating||motionPaused())return;
+   const animation=document.querySelector('#root > main')?.animate?.([
+     {opacity:0.65,translate:'0 8px'},
+     {opacity:1,translate:'0 0'}
+   ],{duration:240,easing:'cubic-bezier(.2,.7,.2,1)'});
+   if(!animation)return;
+   const unsubscribe=observeMotion(()=>{if(motionPaused())animation.cancel()});
+   return ()=>{unsubscribe();animation.cancel()};
+ },[ready,explore,pageKey,route,redirect]);
  useExploreReveal(explore,ready);
  // Pelanggan dan staf memakai navbar yang sama, tetapi pintasan ke ruang kerjanya berbeda.
  if(user?.role==='courier')return <Suspense fallback={<p>Memuat tugas…</p>}><CourierDesk name={user.name}/></Suspense>;
