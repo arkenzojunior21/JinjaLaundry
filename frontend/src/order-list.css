@@ -21,9 +21,11 @@ main>.orders.customer-orders {max-width:none;width:100%;color:#152d52;font-famil
 .customer-orders article.panel.order {background:white;border:1px solid #d2dce7;border-radius:10px;padding:0 clamp(14px,1.5vw,22px) 12px;overflow-wrap:anywhere;margin-bottom:12px}
 .ordered-head,.ordered-body {display:grid;align-items:center;gap:20px}
 .ordered-head {grid-template-columns:1fr auto;padding:10px 0;border-bottom:1px solid #dbe3ee}
-.order-stage {display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px}
-.order-stage>span,.order-id-line>span {font-size:.8rem;color:#536680}
-.customer-orders .ordered-status {display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border-radius:5px;background:#e9f1fc;color:#204977;font-size:1rem;font-weight:750;line-height:1.3}
+.order-stage {display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;font-size:.9rem;line-height:1.4}
+.order-stage>span {color:#536680;font-weight:500}
+.order-id-line>span {font-size:.8rem;color:#536680}
+.customer-orders .ordered-status {display:inline-flex;align-items:center;gap:5px;padding:3px 7px;border-radius:5px;background:#e9f1fc;color:#204977;font-size:inherit;font-weight:600;line-height:inherit}
+.ordered-status svg {width:1em;height:1em;flex:none}
 .customer-orders .ordered-status[data-tone="cancelled"] {background:#fbece8;color:#832f21}
 .customer-orders .ordered-status[data-tone="done"] {background:#dff3eb;color:#125740}
 .customer-orders .ordered-status[data-tone="payment"] {background:#fff1cf;color:#784b06}
