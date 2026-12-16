@@ -21,6 +21,9 @@ try {
   await page.getByRole('heading',{name:'Privasi pelanggan'}).waitFor();
   await page.getByLabel('Keluar dari akun').waitFor();
   await page.getByRole('link',{name:'Profil',exact:true}).click();
+  await page.waitForURL('**/#profil');
+  await page.getByRole('heading',{name:'Profil saya',exact:true}).waitFor();
+  assert.equal(await page.getByRole('heading',{name:'Keamanan akun'}).count(),0);
   const name=page.getByLabel('Nama lengkap');
   await name.waitFor();
   assert.equal(await name.evaluate(el=>getComputedStyle(el.parentElement).display),'grid');
@@ -37,8 +40,7 @@ try {
   await page.getByRole('dialog').getByText('Batal').click();
   await page.getByRole('img',{name:'Foto profil'}).waitFor();
   assert.equal(await page.getByLabel('Nomor telepon').inputValue(),'081234567890');
-  await page.getByRole('navigation',{name:'Bagian pengaturan akun'}).getByRole('button',{name:'Alamat'}).click();
-  assert.equal(await page.evaluate(()=>document.activeElement?.id),'akun-alamat');
+  await page.getByRole('heading',{name:'Alamat penjemputan'}).waitFor();
   await page.getByText('Tambah alamat',{exact:true}).click();
   await page.getByLabel('Kecamatan').fill('Gubeng');
   await page.getByLabel('Alamat lengkap').fill('Jalan Raya Gubeng 12');
@@ -52,6 +54,26 @@ try {
   await remove.click();
   await page.getByRole('dialog').getByText('Ya, hapus').click();
   await page.getByText('Belum ada alamat tersimpan.').waitFor();
+  await page.getByRole('main').getByRole('link',{name:'Pengaturan akun',exact:true}).click();
+  await page.waitForURL('**/#pengaturan');
+  await page.getByRole('heading',{name:'Keamanan akun'}).waitFor();
+  assert.equal(await page.locator('#akun-biodata,#akun-alamat').count(),0);
+  await page.getByRole('heading',{name:'Preferensi notifikasi'}).waitFor();
+  await page.getByText('Bantuan akun dan privasi',{exact:true}).waitFor();
+  await page.getByText(/^Sesi aktif \(1\)/).click();
+  await page.getByRole('button',{name:'Keluar dari sesi ini'}).waitFor();
+  const appearance=page.getByLabel('Tema tampilan');
+  const lightBackground=await page.locator('body').evaluate(el=>getComputedStyle(el).backgroundColor);
+  await appearance.selectOption('dark');
+  await page.waitForFunction(light=>getComputedStyle(document.body).backgroundColor!==light,lightBackground);
+  await page.reload();
+  assert.equal(await appearance.inputValue(),'dark');
+  await appearance.selectOption('light');
+  await page.waitForFunction(light=>getComputedStyle(document.body).backgroundColor===light,lightBackground);
+  await appearance.selectOption('system');
+  await page.getByRole('main').getByRole('link',{name:'Profil saya'}).click();
+  assert.equal(await page.getByLabel('Nomor telepon').inputValue(),'081234567890');
+  await page.getByRole('main').getByRole('link',{name:'Pengaturan akun'}).click();
   await page.getByRole('main').getByRole('link',{name:'Ganti kata sandi'}).click();
   await page.getByRole('link',{name:'Lupa kata sandi'}).click();
   await page.getByRole('heading',{name:'Pulihkan akun'}).waitFor();
@@ -93,6 +115,10 @@ try {
   assert.deepEqual([store.address,store.area,store.lat,store.lng],['Jalan Raya Gubeng 12','Gubeng',-7.27,112.75]);
   await page.goto(new URL('#pengaturan',url).href);
   await page.getByText('Email pemulihan · ratna_mitra_uji@example.test',{exact:true}).waitFor();
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await page.getByRole('main').getByRole('link',{name:'Profil saya'}).click();
+  await page.getByRole('heading',{name:'Ratna Sari'}).waitFor();
+  assert.equal(await page.locator('#akun-alamat').count(),0);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   console.log('PASS: registrasi tanpa data demo, ganti kata sandi, login ulang dan logout.');
 } finally {await browser.close()}

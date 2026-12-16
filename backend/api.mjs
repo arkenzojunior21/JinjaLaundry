@@ -128,6 +128,16 @@ async function route(client, req, reply, segments, body, demo, gateway) {
 
   // Contoh URL /api/orders/123/action menghasilkan collection orders, id 123 dan resource action.
   const [collection, id, resource, resourceId] = segments;
+  // Nomor lengkap dikirim dalam badan permintaan agar tidak masuk URL atau riwayat peramban.
+  if(collection==='tracking'){
+    if(method!=='POST'||segments.length!==1)fail(404,'Halaman tidak ditemukan.');
+    if(Object.keys(body).length!==1||typeof body.id!=='string'||
+       !/^JL-[0-9A-F]{8}-[0-9A-F]{4}-4[0-9A-F]{3}-[89AB][0-9A-F]{3}-[0-9A-F]{12}$/i.test(body.id))
+      fail(422,'Masukkan nomor pesanan lengkap berawalan JL-.');
+    const result=await one("SELECT doc->>'status' AS status FROM orders WHERE id=$1",body.id.toUpperCase());
+    if(!result?.status)fail(404,'Nomor pesanan tidak ditemukan.');
+    return {status:result.status};
+  }
   const includeDemoReviews = !demo && process.env.NODE_ENV !== 'production' && process.env.JINJA_SHOW_DEMO_REVIEWS === '1';
   // Ringkasan bintang untuk kartu toko berbeda dari daftar komentar lengkap di bagian reviews.
   if(collection==='ratings' && segments.length===1 && method==='GET'){

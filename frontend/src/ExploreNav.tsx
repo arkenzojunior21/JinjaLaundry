@@ -1,6 +1,6 @@
 import {motionPaused,observeMotion,setMotionPaused} from './motion';
 import {useEffect,useRef,useState,useSyncExternalStore} from 'react';
-import {House,LogOut,ConciergeBell,Store,Handshake,PackageSearch,ClipboardList,LayoutDashboard,CircleHelp} from 'lucide-react';
+import {House,LogOut,ConciergeBell,Store,Handshake,PackageSearch,ClipboardList,LayoutDashboard,CircleHelp,Settings} from 'lucide-react';
 import './explore-nav.css';
 
 // Pintasan utama selalu terlihat. moreLinks menampung tujuan yang dibuka lewat menu tambahan.
@@ -90,6 +90,7 @@ export function ExploreNav({route,trackSections,staff,children,onLogout}:{onLogo
    };
  },[open]);
  const links=[...moreLinks,
+   ...(onLogout?[{path:'pengaturan',label:'Pengaturan',icon:Settings}]:[]),
    ...(!staff?[{path:'pesanan',label:'Pesanan saya',icon:ClipboardList}]:[]),
    {path:'faq',label:'Bantuan',icon:CircleHelp},
  ];

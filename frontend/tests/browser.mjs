@@ -151,6 +151,16 @@ try{
  await page.getByRole('link',{name:'Kembali ke pesanan saya'}).click();
  await page.getByRole('heading',{name:'Pesanan saya',exact:true}).waitFor();
  await page.locator('article.order').filter({hasText:orderId}).locator('.pill').filter({hasText:'Diterima'}).waitFor();
+ const visitor=await browser.newPage({viewport:{width:390,height:844}});
+ await visitor.goto(url);
+ await visitor.getByRole('link',{name:'Lacak cucian',exact:true}).click();
+ await visitor.waitForURL('**/#lacak');
+ const tracking=visitor.getByRole('region',{name:'Lacak cucianmu'});
+ await tracking.getByLabel('Nomor pesanan').fill(orderId);
+ await tracking.getByRole('button',{name:'Lacak pesanan'}).click();
+ await tracking.getByRole('status').getByText('Diterima',{exact:true}).waitFor();
+ assert.equal(await visitor.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+ await visitor.close();
  await logout(page);
  async function login(account){
  await page.getByRole('button',{name:'Masuk',exact:true}).click();

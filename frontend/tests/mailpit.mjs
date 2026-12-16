@@ -38,8 +38,9 @@ try{
   await page.getByRole('button',{name:'Daftar',exact:true}).click();
   await page.waitForURL('**/#pesanan');
   await page.getByRole('link',{name:'Profil',exact:true}).click();
-  await page.getByRole('main').getByRole('link',{name:'Ganti kata sandi'}).waitFor();
   await page.getByText(email,{exact:true}).waitFor();
+  await page.getByRole('main').getByRole('link',{name:'Pengaturan akun'}).click();
+  await page.getByRole('main').getByRole('link',{name:'Ganti kata sandi'}).waitFor();
   assert.equal(await page.locator('.account-settings input[type=email]').count(),0);
   assert.equal(await page.locator('.account-settings a[href*="8025"]').count(),0);
   for(const action of ['request-email','verify-email']){

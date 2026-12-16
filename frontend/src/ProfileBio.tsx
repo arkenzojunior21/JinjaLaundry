@@ -27,7 +27,7 @@ export function ProfileBio({user,onChange,email}:{user:User;email?:string|null;o
  }
  return <section id="akun-biodata" tabIndex={-1} className="profile-bio"><header className="profile-identity">
    <div className="profile-avatar">{image?<img src={image} alt="Foto profil"/>:<span aria-hidden="true">{initials}</span>}</div>
-   <div><h2>{user.name}</h2><p>@{user.username}</p><small>{user.role==='admin'?(user.scopes?'Admin':'Super Admin'):user.role==='partner'?'Mitra':'Pelanggan'}</small></div>
+   <div><h2>{user.name}</h2><p>@{user.username}</p><small>{user.role==='admin'?(user.scopes?'Admin':'Super Admin'):user.role==='partner'?'Mitra':user.role==='courier'?'Kurir':'Pelanggan'}</small></div>
  </header>
  {email&&<div className="profile-email"><strong>Email</strong><p>{email}</p></div>}
  {!profile&&(message?<button type="button" onClick={()=>setRetry(n=>n+1)}>Muat ulang biodata</button>:<p role="status">Memuat biodata…</p>)}

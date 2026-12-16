@@ -78,6 +78,15 @@ test('isolasi toko, foto, transaksi pesanan, penimbangan dan penyimpanan setelah
   await request('POST','/orders',customer,{...cart,expectedTotal:1},409);
   const [order,retry] = await Promise.all([1,2].map(()=>request('POST','/orders',customer,cart)));
   assert.equal(retry.id,order.id);
+  const track=(id,status=200)=>request('POST','/tracking','',{id},status);
+  assert.deepEqual(await track(order.id),{status:order.status});
+  assert.deepEqual(await track(order.id.toLowerCase()),{status:order.status});
+  for(const invalid of [null,1,order.id.slice(-6),order.id.slice(3),order.id+'X','JL-%','JL-1'])
+    await track(invalid,422);
+  await track('JL-00000000-0000-4000-8000-000000000000',404);
+  await request('POST','/tracking','',{id:order.id,action:'cancel'},422);
+  await request('POST','/tracking/'+order.id+'/action','',{action:'cancel'},404);
+  await request('GET','/tracking','',undefined,404);
   const day=new Date(Date.parse(order.createdAt)+7*3600000).toISOString().slice(0,10);
   const history='/orders?page=1&customerPage=1&date='+day+'&status='+encodeURIComponent(order.status);
   const first=await request('GET',history+'&method=self',customer);
@@ -113,6 +122,7 @@ test('isolasi toko, foto, transaksi pesanan, penimbangan dan penyimpanan setelah
   await action(customer,{action:'invoice',bank:'QRIS'},409);
   await action(customer,{action:'accept'},403);
   assert.equal((await action(partner1,{action:'accept'})).status,'Menunggu pembayaran');
+  assert.deepEqual(await track(order.id),{status:'Menunggu pembayaran'});
   await checkBell(customer,1);
   await checkBell(partner1,0);
   await action(partner1,{action:'accept'},409);

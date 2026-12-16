@@ -3,7 +3,7 @@ import './partner-studio.css';
 import {GarmentGallery} from './GarmentGallery';
 import {useState} from 'react';
 import {BedDouble, ClipboardList, Layers, MapPin, PackageSearch, Shirt, Store, Tickets, WashingMachine} from 'lucide-react';
-import {api,errorText,type Order,type User} from './api';
+import {api,errorText,type User} from './api';
 import './public-pages.css';
 
 // Nama rute menghubungkan tautan beranda dengan isi halaman publik.
@@ -12,11 +12,31 @@ export const publicLinks = [
  ['lacak','Cek status'],['kemitraan','Kemitraan'],['ketentuan','Ketentuan'],
 ] as const;
 
-function Tracking({user,login}:{user:User|null;login:()=>void}){
- const [id,setId]=useState(''),[order,setOrder]=useState<Order|null>(null),[err,setErr]=useState(''),[busy,setBusy]=useState(false);
- // Arahkan tamu untuk masuk lebih dahulu supaya nomor yang diketik tidak hilang ketika login.
- if(!user)return <section className="jp jp-tracking"><PackageSearch size={40}/><h2>Lacak cucianmu</h2><p>Masuk untuk melihat status pesanan dan jadwal pengantaran.</p><button className="jp-button" onClick={login}>Masuk untuk melacak</button></section>;
- return <section className="jp jp-tracking"><PackageSearch size={48}/><h2>Lacak cucianmu</h2><p>Gunakan nomor pesanan JINJA dari halaman Pesanan saya.</p><form className="jp-sheet" onSubmit={async e=>{e.preventDefault();setBusy(true);setOrder(null);setErr('');try{setOrder(await api<Order>('/api/orders/'+encodeURIComponent(id.trim().toUpperCase())))}catch(e){setErr(errorText(e))}finally{setBusy(false)}}}><label>Nomor pesanan<input placeholder="JL-…" value={id} required disabled={busy} onChange={e=>{setId(e.target.value);setOrder(null);setErr('')}}/></label><button className="jp-button" disabled={busy}>{busy?'Mencari…':'Lacak pesanan'}</button>{err&&<p role="alert">{err}</p>}{order&&<div role="status" className="jp-row"><span><strong>{order.shopName}</strong><small>{order.id}</small></span><b>{order.status}</b></div>}</form></section>
+function Tracking(){
+ const [id,setId]=useState(''),[status,setStatus]=useState(''),[err,setErr]=useState(''),[busy,setBusy]=useState(false);
+ return <section className="jp jp-tracking" aria-labelledby="tracking-title">
+   <PackageSearch size={40} aria-hidden="true"/>
+   <h2 id="tracking-title">Lacak cucianmu</h2>
+   <p id="tracking-help">Salin nomor lengkap berawalan JL- dari nota untuk melihat status pesanan tanpa masuk.</p>
+   <form className="jp-sheet" onSubmit={async event=>{
+     event.preventDefault();
+     if(busy)return;
+     setBusy(true);setStatus('');setErr('');
+     try{
+       const result=await api<{status:string}>('/api/tracking','POST',{id:id.trim()});
+       setStatus(result.status);
+     }catch(error){setErr(errorText(error))}
+     finally{setBusy(false)}
+   }}>
+     <label>Nomor pesanan
+       <input placeholder="JL-…" aria-describedby="tracking-help" autoComplete="off" spellCheck={false}
+         required readOnly={busy} value={id} onChange={event=>{setId(event.target.value);setStatus('');setErr('')}}/>
+     </label>
+     <button className="jp-button" disabled={busy}>{busy?'Mencari…':'Lacak pesanan'}</button>
+     {err&&<p role="alert">{err}</p>}
+     {status&&<p role="status">Status pesanan · <strong>{status}</strong></p>}
+   </form>
+ </section>
 }
 
 const rules = [
@@ -41,7 +61,7 @@ function IllustratedList({items}:{items:string[][]}) {
 }
 export function PublicPage({demo,route,user,login,partnerLogin}:{demo:boolean;route:string;user:User|null;login:()=>void;partnerLogin:()=>void}){
  if(route==='layanan')return <GarmentGallery/>;
- if(route==='lacak')return <Tracking key={user?.id} user={user} login={login}/>;
+ if(route==='lacak')return <Tracking key={user?.id}/>;
  if(route==='ketentuan')return <section className="terms-guide"><h2>Ketentuan pemesanan</h2><IllustratedList items={rules}/><h3>Pembatalan dan pembayaran</h3><p>Pesanan dapat dibatalkan sebelum tagihan diterbitkan. Permintaan tanpa tagihan berakhir setelah 24 jam. Untuk tagihan yang sudah terbit, laporkan kendala dari nota agar toko dapat memeriksa dana masuk.</p><h3>Selisih timbang dan barang bermasalah</h3><p>Perubahan biaya memerlukan persetujuan pelanggan. Toko menunggu persetujuan sebelum memproses cucian. Laporkan kehilangan, kerusakan, atau biaya yang keliru melalui bantuan pada nota. Pengelola memeriksa catatan penerimaan dan bukti sebelum menetapkan pengembalian atau kompensasi.</p></section>;
  if(route==='kemitraan')return <section className="partner-studio">
    <header className="studio-intro">

@@ -29,6 +29,11 @@
   padding:clamp(20px,3vw,38px);gap:clamp(24px,4vw,56px);overflow-wrap:anywhere
 }
 .profile-options {display:grid;min-width:0}
+.profile-layout.profile-single {grid-template-columns:minmax(0,1fr);max-width:44rem;margin-inline:auto}
+.profile-layout.settings-layout > :is([role="alert"],[role="status"]) {grid-column:1/-1}
+.profile-layout.settings-layout .profile-options:first-child {border-top:0;padding-top:0}
+.profile-layout.settings-layout .profile-options {align-content:start}
+.account-settings .profile-options section a {overflow-wrap:anywhere}
 .profile-options > * + * {border-top:1px solid #dbe4ed;margin-top:22px;padding-top:22px}
 .profile-layout .profile-identity {border-bottom:1px solid #dbe4ed;padding-bottom:18px}
 .profile-identity small,.profile-options p {color:#485e77}
@@ -67,6 +72,6 @@
 .account-settings label.profile-check {display:flex;align-items:center;gap:.6rem}
 .account-settings .profile-check input {min-height:0;width:1.1rem;height:1.1rem}
 
-.account-shortcuts {display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
-.account-shortcuts button {min-height:44px}
+.account-shortcuts {display:flex;flex-wrap:wrap;gap:16px}
+.account-shortcuts a {display:flex;align-items:center;min-height:44px;text-underline-offset:4px}
 .account-settings [tabindex="-1"] {scroll-margin-top:6rem}

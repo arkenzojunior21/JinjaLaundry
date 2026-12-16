@@ -28,7 +28,7 @@ import "./staff.css";
 import type {User} from './api';
 import {ShopAccountSettings} from './AccountSettings';
 
-type WorkspaceProps={user:User;showShop:boolean;onChange?:()=>void};
+type WorkspaceProps={user:User;onChange?:()=>void};
 type Service = { id: string; name: string; unit: "kg" | "pcs"; price: number; eta: string; available: boolean };
 type Shop = { pendingReview?:boolean; delivery?:DeliveryOption; automaticQris?:boolean; qris?:string; accounts?:Destination[];
   id: string; name: string; area: string; address: string; hours: string; photo: string;
@@ -545,14 +545,14 @@ function Partners({ shops, busy, save }: { shops: Shop[]; busy: boolean; save: M
   </section>;
 }
 
-export default function Staff({ user, showShop, onChange }: WorkspaceProps) {
+export default function Staff({ user, onChange }: WorkspaceProps) {
   if(user.role==='admin' && user.scopes && !user.scopes.some(s=>['partners','support','finance','access'].includes(s)))
     return <section><h1>Ruang admin</h1><a href="#pengaturan">Pengaturan akun</a></section>;
-  return <Workspace key={user.id || user.role + (user.shopId || "")} user={user} showShop={showShop} onChange={onChange}/>;
+  return <Workspace key={user.id || user.role + (user.shopId || "")} user={user} onChange={onChange}/>;
 }
 
 // Pusat state ruang kerja. Telusuri sumber data di sini jika angka kartu dan daftar berbeda.
-function Workspace({ user, showShop, onChange }: WorkspaceProps) {
+function Workspace({ user, onChange }: WorkspaceProps) {
   const admin = user.role === "admin";
   const [orderFilter,setOrderFilter]=useState("Semua");
   const [pendingOnly,setPendingOnly]=useState(true);
@@ -562,13 +562,7 @@ function Workspace({ user, showShop, onChange }: WorkspaceProps) {
   const allowed=(scope:string)=>!admin||!user.scopes||user.scopes.includes(scope);
   const canSeeOrders=allowed('support')||allowed('finance');
   // Tab awal mengikuti izin staf. Bandingkan dengan visibleSections saat menambah menu admin.
-  const [workspaceTab, setWorkspaceTab] = useState(admin ? (allowed('partners')?'Mitra laundry':allowed('finance')?'Pencairan Mitra':allowed('support')?'Bantuan pesanan':'Akses pengguna') : 'Pesanan');
-  const tab=showShop?'Toko saya':workspaceTab;
-  function setTab(name:string){
-    if(!admin && name==='Toko saya'){location.hash='pengaturan';return}
-    setWorkspaceTab(name);
-    if(showShop)location.hash='ruang';
-  }
+  const [tab, setTab] = useState(admin ? (allowed('partners')?'Mitra laundry':allowed('finance')?'Pencairan Mitra':allowed('support')?'Bantuan pesanan':'Akses pengguna') : 'Pesanan');
   const [cursor,setCursor]=useState(""),[search,setSearch]=useState("");
   const [data, setData] = useState<{ shops: Shop[]; orders: Order[];next:string|null;summary:Totals[] } | null>(null);
   const [notice, setNotice] = useState<{ error: boolean; text: string } | null>(null);
