@@ -127,7 +127,7 @@ function App(){
    const behavior=withinHome&&!motionPaused()?'auto':'instant';
    if(section)section.scrollIntoView({block:'start',behavior});
    else window.scrollTo({top:0,behavior});
-   if(!navigating||motionPaused())return;
+   if(!navigating||withinHome||motionPaused())return;
    const animation=document.querySelector('#root > main')?.animate?.([
      {opacity:0.28,translate:'clamp(-80px, -7vw, -32px) 0'},
      {opacity:1,translate:'0 0'}
