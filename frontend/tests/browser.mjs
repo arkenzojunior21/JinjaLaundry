@@ -334,11 +334,7 @@ try{
  entry=await openQueue('Pesanan');
  await entry.getByLabel('Referensi setelah dana diserahkan').fill('Pembayaran selisih demo');
  await entry.getByRole('button',{name:'Catat penyelesaian'}).click();
- assert.ok(await entry.getByRole('button',{name:'Mulai proses'}).isDisabled());
- await entry.getByText('Penerimaan kantong',{exact:true}).click();
- await entry.getByLabel('Jumlah kantong').fill('2');
- await entry.getByLabel('Kondisi awal').fill('Baik');
- await entry.getByRole('button',{name:'Catat penerimaan'}).click();
+ assert.equal(await entry.getByText('Penerimaan kantong',{exact:true}).count(),0);
  await entry.getByRole('button',{name:'Mulai proses'}).click();
  entry=await openQueue('Pesanan');
  await entry.getByText('Catatan untuk pelanggan',{exact:true}).click();
@@ -356,12 +352,6 @@ try{
  page.once('dialog',dialog=>dialog.accept());
  await liveReceipt.locator('.invoice-status').getByText('Sedang diantar').waitFor();
  await liveReceipt.getByRole('link',{name:'081234567890',exact:true}).waitFor();
- await entry.getByText('Periksa QR kantong',{exact:false}).click();
- for(const number of [1,2]){
-   await entry.getByLabel('Kode pada label').fill(pickupId+'-'+number);
-   await entry.getByRole('button',{name:'Cocokkan kode'}).click();
- }
- await entry.getByLabel('Jumlah kantong diserahkan').fill('2');
  await entry.getByRole('button',{name:'Catat serah terima'}).click();
  await liveReceipt.locator('.invoice-status').getByText('Sudah diserahkan').waitFor();
  await liveReceipt.getByRole('link',{name:'081234567890',exact:true}).waitFor({state:'detached'});

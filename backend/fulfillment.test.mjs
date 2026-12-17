@@ -12,11 +12,9 @@ test('Campuran ekspres, rentang hari, waktu tutup dan hari libur WIB',()=>{
   assert.equal(deadline([{eta:'1 jam'}],from),'2026-12-16T10:00:00.000Z');
 });
 
-test('Kantong lengkap sebelum penyerahan dan masa sanggah sebelum pencairan',()=>{
+test('Proses dan penyerahan langsung dan masa sanggah sebelum pencairan',()=>{
  const o={id:'JL-X',status:'Diterima',items:[{unit:'pcs',eta:'6 jam'}],shopId:'a',payment:{provider:'midtrans',status:'Lunas',amount:20000}};
  const act=(action,patch={})=>changeOrder(o,{role:'partner',shopId:'a',id:'p'},{action,...patch});
- assert.throws(()=>act('process'),{status:409});
- act('intake',{bags:2,label:'A1',condition:'OK'});
  act('process');assert.ok(o.dueAt);
  assert.throws(()=>act('revise-target',{dueAt:'2000-01-01',reason:'Uji'}),{status:422});
  const prior=o.dueAt;
@@ -24,11 +22,7 @@ test('Kantong lengkap sebelum penyerahan dan masa sanggah sebelum pencairan',()=
  assert.equal(o.targetHistory[0].previous,prior);
  act('stage',{step:'Pencucian'});
  act('finish');
- assert.throws(()=>act('handover',{bags:1}),{status:409});
- for(const bagCodes of [undefined,['JL-X-1','JL-X-1'],['JL-X-1','JL-Y-2'],['JL-X-1']])
-   assert.throws(()=>act('handover',{bags:2,bagCodes}),{status:409});
- act('handover',{bags:2,bagCodes:['JL-X-2','JL-X-1']});
- assert.equal(o.bagsVerified,2);
+ act('handover');
  assert.equal(commissionDetails(o).availableAmount,0);
  assert.equal(autoComplete(o),false);
  o.support={open:true};

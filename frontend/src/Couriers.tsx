@@ -1,5 +1,4 @@
 import {distanceKm,etaText,type Point} from './courierDistance';
-import {BagCheck} from './BagCheck';
 import {useState,useEffect} from 'react';
 import {api,errorText} from './api';
 import './couriers.css';
@@ -159,10 +158,8 @@ export function CourierDesk({name}:{name:string}){
      </>}
      {travelling&&<button disabled={busy||!!t.arrivedAt} onClick={()=>act(t,'arrive')}>{t.arrivedAt?'Kedatangan tercatat':'Saya tiba di alamat'}</button>}
 
-     <form onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);void act(t,t.action,{proof:f.get('proof'),bags:Number(f.get('bags')),bagCodes:f.getAll('bagCodes')})}}>
-       {t.action==='handover'&&t.bags&&<BagCheck id={t.id} count={t.bags}/>}
+     <form onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);void act(t,t.action,{proof:f.get('proof')})}}>
        {travelling&&<label>Nama pemberi atau penerima cucian<input required name="proof" maxLength={80}/></label>}
-       {t.action==='handover'&&t.bags&&<label>Jumlah kantong diserahkan<input type="number" name="bags" required min={1}/></label>}
        <button disabled={busy||(travelling&&!t.arrivedAt)}>{labels[t.action]}</button>
      </form>
      {travelling&&<details><summary>Kunjungan gagal</summary><form onSubmit={e=>{e.preventDefault();void act(t,'delivery-failed',{note:new FormData(e.currentTarget).get('note')})}}>

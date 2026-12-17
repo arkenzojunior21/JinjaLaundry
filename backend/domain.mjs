@@ -255,7 +255,7 @@ export function changeOrder(order, user, body) {
       if (order.weightStatus === 'approved') order.total = order.proposedTotal;
       break;
     case 'revise-target': {
-      if(!['Diterima','Diproses'].includes(order.status)||!order.intake)invalid();
+      if(!['Diterima','Diproses'].includes(order.status))invalid();
       const dueAt=scheduledTime(body.dueAt);
       const reason=cleanText(body.reason,'alasan perubahan estimasi',240);
       (order.targetHistory??=[]).push({previous:order.dueAt,dueAt,reason,at:new Date().toISOString()});
@@ -272,25 +272,13 @@ export function changeOrder(order, user, body) {
       break;
     }
     case 'process':
-      if(!order.intake)fail(409,'Catat penerimaan kantong terlebih dahulu.');
       if (order.status !== 'Diterima' || (kgLines.length && order.weightStatus !== 'approved')) invalid();
       order.status = 'Diproses';
-      order.dueAt??=deadline(order.items,order.intake.at,order.calendar);
+      order.dueAt??=deadline(order.items,order.intake?.at ?? new Date().toISOString(),order.calendar);
       break;
     // Pisahkan penyerahan oleh toko dari konfirmasi penerimaan oleh pelanggan.
     case 'handover':
       if (order.status !== (order.delivery?'Dalam pengantaran':'Siap diambil')) invalid();
-      if(order.intake&&body.bags!==order.intake.bags)fail(409,'Jumlah kantong belum sesuai penerimaan.');
-      if(order.intake){
-        const {bagCodes}=body;
-        if(!Array.isArray(bagCodes)||bagCodes.length!==order.intake.bags)
-          fail(409,'Periksa semua QR kantong sebelum serah terima.');
-        const codes=new Set(bagCodes);
-        for(let i=1;i<=order.intake.bags;i++){
-          if(!codes.has(order.id+'-'+i))fail(409,'Kode kantong tidak lengkap atau bukan milik pesanan ini.');
-        }
-        order.bagsVerified=bagCodes.length;
-      }
       order.disputeUntil=new Date(Date.now()+86400000).toISOString();
       order.status='Sudah diserahkan';
       order.handedAt=new Date().toISOString();

@@ -62,10 +62,8 @@ test('Kontak kurir khusus toko dan tugas akun lama tetap bisa diselesaikan',asyn
  await pool.query("UPDATE orders SET doc=jsonb_set(doc,'{delivery,assignedId}',to_jsonb('kurir1'::text)) WHERE id='JL-test'");
  await call(path,courier,{action:'return-dispatch'});
  await call(path,courier,{action:'arrive'});
- const handover={action:'handover',bags:1,proof:'Ayu'};
- await call(path,courier,handover,409);
- await call(path,courier,{...handover,bagCodes:['JL-other-1']},409);
- await call(path,courier,{...handover,bagCodes:['JL-test-1']});
+ const handover={action:'handover',proof:'Ayu'};
+ await call(path,courier,handover);
  assert.deepEqual((await call('couriers',courier)).json(),[]);
  await call('couriers/'+contact.id,partner,undefined,200,'DELETE');
  assert.deepEqual((await call('couriers',partner)).json(),[]);
