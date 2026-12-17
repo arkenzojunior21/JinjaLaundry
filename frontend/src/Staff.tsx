@@ -323,6 +323,8 @@ function OrderCard({ order, admin, busy, save }: { order: Order; admin: boolean;
   const visitConfig=useContext(VisitConfig);
   const destination=useContext(PayoutShops).find(store=>store.id===order.shopId)?.accounts?.at(-1);
   const [statusNote,setStatusNote]=useState('');
+  const [startingProcess,setStartingProcess]=useState(false);
+  const [processMessage,setProcessMessage]=useState('');
   const statusActions=['confirm-pickup','pickup-dispatch','pickup-received','schedule-return','return-dispatch','accept','reject','process','finish','handover','delivery-failed','close-unpaid','verify-transfer'];
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState("");
@@ -336,6 +338,7 @@ function OrderCard({ order, admin, busy, save }: { order: Order; admin: boolean;
     const note=statusActions.includes(value)?statusNote.trim():'';
     const saved=await save("/orders/" + order.id + "/action", "POST", { action: value, ...extra, ...(note?{statusNote:note}:{}) }, feedback);
     if(saved&&note)setStatusNote('');
+    return saved;
   };
   const needsWeighing = weighted.length > 0 && order.weightStatus !== "approved";
   const date = new Date(order.createdAt);
@@ -469,8 +472,20 @@ function OrderCard({ order, admin, busy, save }: { order: Order; admin: boolean;
           <input type="number" min="0.01" step="0.01" required value={weights[item.serviceId] ?? ""}
             onChange={event => setWeights({ ...weights, [item.serviceId]: event.target.value })}/>
         </Field>)}</div><button className="staff-secondary" disabled={busy}>Simpan timbangan</button></form>}
-      <button className="staff-primary" disabled={busy || needsWeighing}
-        onClick={() => void action("process", "Pesanan mulai diproses.")}>Mulai proses</button>
+      <button type="button" className="staff-primary" disabled={busy || startingProcess || needsWeighing}
+        onClick={async () => {
+          setStartingProcess(true);
+          setProcessMessage('');
+          try {
+            if (!await action("process", "Pesanan mulai diproses.")) {
+              setProcessMessage('Pesanan belum diproses. Lihat pesan di bagian atas ruang kerja.');
+            }
+          } finally {
+            setStartingProcess(false);
+          }
+        }}>{startingProcess ? 'Memproses…' : 'Mulai proses'}</button>
+      {processMessage && <p role="alert">{processMessage}</p>}
+      {needsWeighing && order.weightStatus !== 'pending' && <small>Simpan hasil timbangan untuk mulai memproses.</small>}
     </>}
     {order.production?.map((p,i)=><p key={i}>{p.step} · {dateFormat.format(new Date(p.at))} WIB {p.machine} {p.rack}</p>)}
     {!admin&&order.status==='Diproses'&&<details><summary>Catat tahap produksi</summary>
