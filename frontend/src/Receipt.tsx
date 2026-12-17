@@ -1,6 +1,6 @@
 import {VisitChange} from './VisitChange';
 import {VisitTime} from './ScheduleFields';
-import {ArrowLeft} from 'lucide-react';
+import {ArrowLeft,Banknote,ChevronRight} from 'lucide-react';
 import {confirmAction} from './confirmAction';
 import {OrderDetails} from './OrderDetails';
 import {DeliveryInfo} from './DeliveryInfo';
@@ -85,6 +85,21 @@ export function Receipt({id,shops}:{demoMode:boolean;id:string;shops:Shop[]}){
  const paid=order.payment?.status==='Lunas'?order.payment.amount:0;
  const statusLabel:Record<string,string>={'Menunggu jadwal':'Menunggu konfirmasi jadwal dari toko','Dalam penjemputan':'Kurir berangkat menjemput','Dalam pengantaran':'Sedang diantar'};
  const payment=order.payment;
+ const cashMethod='Bayar di tempat';
+ const cashTiming=order.delivery?'saat kurir mengantarkan cucian':'saat mengambil cucian di toko';
+ const groups=[
+   {title:'Tunai',options:methods.filter(m=>m===cashMethod)},
+   {title:'QR dan dompet digital',options:methods.filter(m=>['QRIS','GoPay'].includes(m))},
+   {title:'Pembayaran bank',options:methods.filter(m=>![cashMethod,'QRIS','GoPay'].includes(m))}
+ ];
+ async function chooseMethod(method:string){
+   if(!order)return;
+   const instructions=method===cashMethod
+     ? 'Bayar tunai '+cashTiming+'. Periksa total akhir pada nota sebelum menyerahkan uang.'
+     : (method==='QRIS'?'Pindai kode QR pada nota.':method==='GoPay'?'Buka GoPay melalui tautan pada nota.':'Gunakan nomor pembayaran '+method+' yang muncul pada nota.')+' Pembayaran online ini menggunakan simulasi. Jangan kirim uang dari rekening atau dompet pribadi.';
+   const detail='Total pada nota saat ini '+rupiah(order.total)+'. '+instructions;
+   if(await confirmAction('Gunakan '+method+'?',detail,'Konfirmasi pilihan','primary'))await act('invoice',method);
+ }
  const expired=automatic&&payment?.status==='Kedaluwarsa'&&!['Ditolak','Dibatalkan'].includes(order.status);
  if(checkout && payment?.status==='Lunas' && !['Dibatalkan','Ditolak','Selesai','Sudah diserahkan'].includes(order.status))return <section className="receipt panel payment-success">{back}
    <h1>Selamat, pembayaran berhasil!</h1>
@@ -134,12 +149,20 @@ export function Receipt({id,shops}:{demoMode:boolean;id:string;shops:Shop[]}){
      <button disabled={busy}>Kirim jadwal baru</button>
    </form></details>}
  {order.reason&&<p>{order.reason}</p>}
+ {payment?.status==='Menunggu pembayaran tunai'&&!['Ditolak','Dibatalkan'].includes(order.status)&&<p className="receipt-payment-notice" role="status"><strong>Bayar di tempat sudah dipilih.</strong> Bayar sesuai total akhir {cashTiming}. Petugas akan mencatat pembayaran setelah menerima uang.</p>}
  {payment&&payment.status!=='Lunas'&&payment.status!=='Kedaluwarsa'&&<TransferDetails simulator orderId={order.id} payment={payment}/>}
  {automatic&&payment?.status==='Menunggu transfer'&&<p>Setelah membayar, kembali ke halaman ini. Nota diperbarui otomatis setelah pembayaran terverifikasi.</p>}
  {((paying&&!payment)||expired)&&<section className="payment-picker">
    {expired&&<p role="status">Tagihan {payment.bank} kedaluwarsa. Pilih metode untuk membuat tagihan baru.</p>}
-   <h2>Pilih metode pembayaran</h2><p>Bayar tunai saat cucian diserahkan atau pilih metode online yang tersedia.</p>
-   <div className="receipt-methods">{methods.map(bank=><button disabled={busy} key={bank} onClick={()=>act('invoice',bank)}><PaymentLogo method={bank}/>{['BNI','BCA','BRI','Mandiri'].includes(bank)&&<small>{bank==='Mandiri'?'Mandiri Bill':'Virtual account'}</small>}</button>)}</div>
+   <h2>Pilih metode pembayaran</h2><p>Pilih metode untuk melihat petunjuk dan mengonfirmasi pilihanmu.</p>
+   {groups.filter(group=>group.options.length).map(group=><section key={group.title} className="receipt-method-group" aria-label={group.title}>
+     <h3>{group.title}</h3>
+     <div className="receipt-methods">{group.options.map(method=><button type="button" aria-label={method} disabled={busy} key={method} onClick={()=>void chooseMethod(method)}>
+       {method===cashMethod?<><Banknote aria-hidden="true"/><span>Bayar di tempat</span></>:<PaymentLogo method={method}/>}
+       <small>{method===cashMethod?'Saat serah terima':method==='QRIS'?'Pindai QR':method==='GoPay'?'Dompet digital':method==='Mandiri'?'Mandiri Bill':'Virtual account'}</small>
+       <ChevronRight aria-hidden="true" size={16}/>
+     </button>)}</div>
+   </section>)}
    {methods.includes('BNI')&&order.total<10000&&<p>Virtual account BCA tersedia mulai Rp10.000.</p>}
    {!methods.length&&<p>Metode pembayaran belum tersedia.</p>}
  </section>}

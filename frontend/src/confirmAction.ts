@@ -3,9 +3,10 @@ import './confirm-action.css';
 
 // A separate modal also works inside the expanded reservation dialog.
 // Pemanggil menunggu hasil konfirmasi sebelum menghapus data. Uji tombol Batal dan Escape saat mengubah dialog.
-export function confirmAction(title:string, detail:string, action='Ya, hapus'){
+export function confirmAction(title:string, detail:string, action='Ya, hapus', tone:'danger'|'primary'='danger'){
   const dialog=document.createElement('dialog');
   dialog.className='confirm-action';
+  dialog.dataset.tone=tone;
   dialog.setAttribute('aria-labelledby','confirm-title');
   dialog.setAttribute('aria-describedby','confirm-detail');
   const heading=document.createElement('h2');

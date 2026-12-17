@@ -61,11 +61,21 @@ html body .receipt.panel.invoice-sheet h1{font:700 clamp(26px,5vw,45px)/1.05 Ari
 .invoice-sheet .payment-picker {margin-block:1.75rem}
 html body .invoice-sheet .payment-picker h2 {font:700 1.3rem/1.3 var(--body);letter-spacing:-.02em;margin:0 0 .6rem}
 .payment-picker p {font-size:.94rem;line-height:1.6;color:#465b78;margin:.75rem 0}
-.invoice-sheet .receipt-methods {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem;margin-top:1.25rem}
+.receipt-method-group {margin-top:1.25rem}
+.payment-picker .receipt-method-group h3 {margin:0 0 .5rem;font:600 .94rem/1.4 var(--body);color:#354961}
+.invoice-sheet .receipt-methods {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem}
+.invoice-sheet .receipt-methods button:only-child {grid-column:1/-1}
 .invoice-sheet .receipt-methods button {
-  display:flex;flex-direction:column;align-items:center;justify-content:center;
-  gap:.65rem;min-height:6.25rem;padding:.9rem .4rem;min-width:0;
+  display:grid;grid-template-columns:1fr auto;align-content:center;align-items:center;text-align:left;
+  gap:.3rem .65rem;min-height:4.7rem;padding:.75rem 1rem;min-width:0;
+  background:white;color:#213c5c;border:1px solid #b9c8d8;border-radius:.75rem;
 }
+.receipt-methods button>svg:last-child {grid-column:2;grid-row:1/3}
+.receipt-methods button:has(.lucide-banknote) {grid-template-columns:auto 1fr auto}
+.receipt-methods button>.lucide-banknote {grid-row:1/3}
+.receipt-methods button:has(.lucide-banknote)>svg:last-child {grid-column:3}
+.invoice-sheet .receipt-methods button:focus-visible {outline:3px solid #2467ae;outline-offset:2px}
+.receipt-payment-notice {padding:1rem;border-left:3px solid #2b6953;background:#eef6f1;color:#204b3b}
 .receipt-methods small {font-size:.82rem;line-height:1.25;color:#405371}
 .receipt-methods .payment-logo {max-width:90%}
 .invoice-sheet .receipt-cancel {display:block;margin:1.5rem 0;color:#a32e25}
@@ -75,7 +85,7 @@ html body .invoice-sheet .payment-picker h2 {font:700 1.3rem/1.3 var(--body);let
 .invoice-sheet>details :is(label,textarea,input) {display:block;width:100%;min-width:0}
 .invoice-sheet>.transfer-details {margin-block:1.75rem}
 @media(max-width:600px){
-  .invoice-sheet .receipt-methods {grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem}
+  .invoice-sheet .receipt-methods {grid-template-columns:1fr}
 }
 @media print {.receipt-back,.payment-picker {display:none}}
 .transfer-details .sandbox-warning {margin:12px 0;padding:.75rem 1rem;border-left:3px solid #ab721d;background:#fff4d9;color:#653d0e}

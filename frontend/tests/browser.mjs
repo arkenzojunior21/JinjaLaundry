@@ -107,7 +107,12 @@ try{
  await approval.close();
  assert.equal(await page.locator('.receipt .handoff-scene').count(),0);
  // Ikuti interaksi browser seperti pengguna dan periksa hasilnya lewat kondisi halaman.
+ await page.getByRole('button',{name:'Bayar di tempat',exact:true}).click();
+ const cashDialog=page.getByRole('dialog',{name:'Gunakan Bayar di tempat?'});
+ await cashDialog.getByText(/saat mengambil cucian di toko/).waitFor();
+ await cashDialog.getByRole('button',{name:'Batal'}).click();
  await page.getByRole('button',{name:/QRIS/}).click();
+ await page.getByRole('dialog',{name:'Gunakan QRIS?'}).getByRole('button',{name:'Konfirmasi pilihan'}).click();
  const scan=page.getByRole('img',{name:'Kode QR pesanan'});
  await scan.waitFor();
  const pixels=PNG.sync.read(await scan.screenshot());
@@ -295,6 +300,7 @@ try{
  await login('pelanggan');
  await page.goto(pickupReceipt);
  await page.getByRole('button',{name:/QRIS/}).click();
+ await page.getByRole('dialog',{name:'Gunakan QRIS?'}).getByRole('button',{name:'Konfirmasi pilihan'}).click();
  const pickupQr=page.getByRole('img',{name:'Kode QR pesanan'});
  const png=PNG.sync.read(await pickupQr.screenshot());
  const pickupLink=jsQR(new Uint8ClampedArray(png.data),png.width,png.height);

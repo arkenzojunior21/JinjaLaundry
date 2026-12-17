@@ -17,3 +17,4 @@ dialog.confirm-action {
 .confirm-action button { min-height: 44px; padding: .6rem 1rem; border: 1px solid #bdcadd; border-radius: .55rem; background: white; color: inherit; }
 .confirm-action button:last-child { background: #ae3026; border-color: #ae3026; color: white; }
 .confirm-action button:focus-visible { outline: 2px solid #2163bc; outline-offset: 3px; }
+.confirm-action[data-tone=primary] button:last-child {background:#234d83;border-color:#234d83}
