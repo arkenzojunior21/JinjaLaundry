@@ -102,3 +102,36 @@ export function Resources(){
    </article>)}
  </section>;
 }
+
+const productionFields=[
+  ['machine','machine','Mesin cuci','Tersedia'],
+  ['employee','team','Pegawai','Bertugas'],
+  ['rack','rack','Rak','Kosong']
+] as const;
+
+export function ProductionResources({orderId}:{orderId:string}){
+  const [entries,setEntries]=useState<Entry[]>([]);
+  const [error,setError]=useState('');
+  const [loading,setLoading]=useState(false);
+  function load(){
+    setLoading(true);
+    setError('');
+    api<Entry[]>('/api/resources').then(setEntries)
+      .catch(e=>setError(errorText(e))).finally(()=>setLoading(false));
+  }
+  useEffect(load,[]);
+  return <fieldset className="staff-grid" style={{border:0,padding:0,minWidth:0}}>
+    {productionFields.map(([field,kind,label,status])=>{
+      const options=entries.filter(entry=>entry.kind===kind && (entry.status===status ||
+        (entry.assignment===orderId && ['Dipakai','Terisi'].includes(entry.status??''))));
+      return <label key={field}>{label}
+        <select name={field}>
+          <option value="">{loading?'Memuat…':options.length?'Tidak digunakan':'Belum tersedia'}</option>
+          {options.map(entry=><option key={entry.id} value={entry.name}>{entry.name}{entry.role&&' · '+entry.role}</option>)}
+        </select>
+      </label>;
+    })}
+    {error&&<p role="alert">{error}</p>}
+    <button type="button" disabled={loading} onClick={load}>Perbarui pilihan</button>
+  </fieldset>;
+}

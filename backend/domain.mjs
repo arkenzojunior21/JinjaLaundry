@@ -267,8 +267,9 @@ export function changeOrder(order, user, body) {
       const history=order.production??=[];
       if(history.at(-1)?.step===body.step)invalid();
       history.push({step:body.step,at:new Date().toISOString(),by:user.id,
-        rack:body.rack?cleanText(body.rack,'rak',60):undefined,
-        machine:body.machine?cleanText(body.machine,'mesin',60):undefined});
+        employee:body.employee?cleanText(body.employee,'pegawai',80):undefined,
+        rack:body.rack?cleanText(body.rack,'rak',80):undefined,
+        machine:body.machine?cleanText(body.machine,'mesin',80):undefined});
       break;
     }
     case 'process':

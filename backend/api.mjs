@@ -995,6 +995,16 @@ async function route(client, req, reply, segments, body, demo, gateway) {
             await checkVisit(client,await getShop(order.shopId),body.scheduledAt,order.id);
           }
           // Aturan perpindahan status pesanan ada di changeOrder dalam domain.mjs.
+          if(body.action==='stage'){
+            ensureRole(user,'partner');
+            const choices=await resources(client,user.shopId,'GET');
+            for(const [field,kind,status] of [['machine','machine','Tersedia'],['employee','team','Bertugas'],['rack','rack','Kosong']]){
+              if(!body[field])continue;
+              const entry=choices.find(row=>row.kind===kind && row.name===body[field]);
+              const assigned=entry?.assignment===order.id && ['Dipakai','Terisi'].includes(entry.status);
+              if(!entry || (entry.status!==status && !assigned))fail(409,'Sumber daya tidak tersedia. Perbarui pilihan.');
+            }
+          }
           changeOrder(order, user, body);
           if(order.delivery&&['reschedule-pickup','schedule-return','delivery-failed','pickup-received','handover'].includes(body.action)){
             delete order.delivery.assignedId;

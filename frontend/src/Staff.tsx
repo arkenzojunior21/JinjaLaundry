@@ -5,7 +5,7 @@ import {Reconciliation} from './Reconciliation';
 import {Evidence} from './Evidence';
 import {CourierFields,DriverList} from './Couriers';
 import {Metrics} from './Metrics';
-import {Resources} from './Resources';
+import {Resources,ProductionResources} from './Resources';
 import catalog from '../../shared/catalog.json';
 import {ServiceIcon, serviceUnit} from './ServiceIcon';
 import {CommissionSettings, FinanceTotals, type Finance} from './Commission';
@@ -37,7 +37,7 @@ type Order = {
   task?:string;
   commissionRate?:number; grossAmount:number; commissionAmount:number; netAmount:number;
   adjustmentAmount:number; availableAmount:number; recoveryAmount:number;
-  production?:{step:string;at:string;rack?:string;machine?:string}[];disputeUntil?:string;dueAt?:string;intake?:{bags:number;label:string;condition:string}; support?:{open:boolean}; delivery?:Delivery; balance?:Balance;payout?:Payout; prepaid?:boolean; payment?:Payment;reservation?:{contact:string;phone:string;note:string};
+  production?:{step:string;at:string;rack?:string;machine?:string;employee?:string}[];disputeUntil?:string;dueAt?:string;intake?:{bags:number;label:string;condition:string}; support?:{open:boolean}; delivery?:Delivery; balance?:Balance;payout?:Payout; prepaid?:boolean; payment?:Payment;reservation?:{contact:string;phone:string;note:string};
   id: string; shopId: string; shopName: string; customerName: string; customerPhoto?: string; status: string; createdAt: string;
   items: Line[]; estimatedTotal: number; total: number; reason: string;
   weightStatus: "none" | "pending" | "approved" | "declined"; actualQuantities: Record<string, number>;
@@ -321,6 +321,7 @@ const PayoutShops=createContext<Shop[]>([]);
 const VisitConfig=createContext<DeliveryOption|undefined>(undefined);
 // Tombol bergantung pada status pesanan dan peran. Cocokkan setiap aksi dengan pemeriksaan di backend/api.mjs.
 function OrderCard({ order, admin, busy, save }: { order: Order; admin: boolean; busy: boolean; save: Mutation }) {
+  const [stageOpen,setStageOpen]=useState(false);
   const visitConfig=useContext(VisitConfig);
   const destination=useContext(PayoutShops).find(store=>store.id===order.shopId)?.accounts?.at(-1);
   const [statusNote,setStatusNote]=useState('');
@@ -486,11 +487,11 @@ function OrderCard({ order, admin, busy, save }: { order: Order; admin: boolean;
       {processMessage && <p role="alert">{processMessage}</p>}
       {needsWeighing && order.weightStatus !== 'pending' && <small>Simpan hasil timbangan untuk mulai memproses.</small>}
     </>}
-    {order.production?.map((p,i)=><p key={i}>{p.step} · {dateFormat.format(new Date(p.at))} WIB {p.machine} {p.rack}</p>)}
-    {!admin&&order.status==='Diproses'&&<details><summary>Catat tahap produksi</summary>
+    {order.production?.map((p,i)=><p key={i}>{p.step} · {dateFormat.format(new Date(p.at))} WIB{[p.machine,p.employee,p.rack].filter(Boolean).map((name,index)=><span key={index}> · {name}</span>)}</p>)}
+    {!admin&&order.status==='Diproses'&&<details onToggle={event=>setStageOpen(event.currentTarget.open)}><summary>Catat tahap produksi</summary>
       <form className="staff-form" onSubmit={e=>{e.preventDefault();void action('stage','Tahap dicatat.',Object.fromEntries(new FormData(e.currentTarget)))}}>
         <label>Tahap<select name="step">{['Pemilahan','Pencucian','Pengeringan','Penyetrikaan','Pengemasan','Pemeriksaan kualitas','Cuci ulang'].map(s=><option key={s}>{s}</option>)}</select></label>
-        <label>Mesin<input name="machine" maxLength={60}/></label><label>Rak<input name="rack" maxLength={60}/></label>
+        {stageOpen&&<ProductionResources orderId={order.id}/>}
         <button disabled={busy}>Simpan tahap</button>
       </form></details>}
     {!admin && order.status === "Diproses" && <button className="staff-primary" disabled={busy}
