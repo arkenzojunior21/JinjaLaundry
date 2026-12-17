@@ -43,7 +43,7 @@ type Order = {
   proposedTotal: number | null;
 };
 type Totals=Finance & {adjustments:number;shop_id:string;total:number;completed:number;waiting:number;confirmation:number;weighing:number;payable:number;gross:number;paid:number};
-type Mutation = (path: string, method: "POST" | "PATCH" | "PUT", data: object, message: string) => Promise<boolean>;
+type Mutation = (path: string, method: "POST" | "PATCH" | "PUT", data: object, message: string, onError?: (reason: string) => void) => Promise<boolean>;
 const rupiah = (value: number) => new Intl.NumberFormat("id-ID", {
   style: "currency", currency: "IDR", maximumFractionDigits: 0
 }).format(value);
@@ -334,9 +334,9 @@ function OrderCard({ order, admin, busy, save }: { order: Order; admin: boolean;
     weighted.map(item => [item.serviceId, String(order.actualQuantities?.[item.serviceId] ?? item.quantity)])
   ));
   // Contoh penimbangan mengirim aksi weigh beserta rincian berat melalui extra.
-  const action = async (value: string, feedback: string, extra: object = {}) => {
+  const action = async (value: string, feedback: string, extra: object = {}, onError?: (reason: string) => void) => {
     const note=statusActions.includes(value)?statusNote.trim():'';
-    const saved=await save("/orders/" + order.id + "/action", "POST", { action: value, ...extra, ...(note?{statusNote:note}:{}) }, feedback);
+    const saved=await save("/orders/" + order.id + "/action", "POST", { action: value, ...extra, ...(note?{statusNote:note}:{}) }, feedback, onError);
     if(saved&&note)setStatusNote('');
     return saved;
   };
@@ -477,9 +477,7 @@ function OrderCard({ order, admin, busy, save }: { order: Order; admin: boolean;
           setStartingProcess(true);
           setProcessMessage('');
           try {
-            if (!await action("process", "Pesanan mulai diproses.")) {
-              setProcessMessage('Pesanan belum diproses. Lihat pesan di bagian atas ruang kerja.');
-            }
+            await action("process", "Pesanan mulai diproses.", {}, setProcessMessage);
           } finally {
             setStartingProcess(false);
           }
@@ -653,14 +651,17 @@ function Workspace({ user, onChange, shopPage }: WorkspaceProps) {
     window.addEventListener("focus", update);
     return () => { active = false; sequence.current++; window.clearInterval(timer); window.removeEventListener("focus", update); };
   }, [refresh]);
-  const save: Mutation = async (path, method, body, text) => {
+  const save: Mutation = async (path, method, body, text, onError) => {
     // Ref diperiksa sebelum menunggu respons agar dua klik cepat tidak mengirim dua mutasi.
     if (running.current) return false;
     running.current = true; setBusy(true); setNotice(null);
     try {
       await request(path, method, body);
     } catch (error) {
-      setNotice({ error: true, text: messageOf(error) }); return false;
+      const reason = messageOf(error);
+      if (onError) onError(reason);
+      else setNotice({ error: true, text: reason });
+      return false;
     } finally {
       // Keep the form locked through refresh after a successful mutation.
     }
