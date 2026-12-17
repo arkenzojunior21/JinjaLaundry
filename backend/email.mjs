@@ -3,7 +3,37 @@ import {randomBytes,createHash} from 'node:crypto';
 import {fail,cleanText} from './domain.mjs';
 // Pakai sidik token saat perlu mencocokkan kode tanpa menyimpan nilainya secara langsung.
 const digest=value=>createHash('sha256').update(value).digest('hex');
-export const emailEnabled=()=>!!(process.env.SMTP_URL&&process.env.MAIL_FROM);
+const production=()=>process.env.NODE_ENV==='production';
+export const emailEnabled=()=>!!(process.env.MAIL_FROM && (production()
+  ? process.env.GMAIL_CLIENT_ID && process.env.GMAIL_CLIENT_SECRET && process.env.GMAIL_REFRESH_TOKEN
+  : process.env.SMTP_URL));
+
+async function send(to,subject,text,html){
+  const message={from:process.env.MAIL_FROM,to,subject,text,html,disableFileAccess:true,disableUrlAccess:true};
+  if(!production())return nodemailer.createTransport(process.env.SMTP_URL).sendMail(message);
+
+  // Railway Trial hanya mengizinkan pengiriman melalui HTTPS. Buat MIME tanpa koneksi SMTP.
+  const {message:bytes}=await nodemailer.createTransport({streamTransport:true,buffer:true,newline:'windows'}).sendMail(message);
+  const signal=AbortSignal.timeout(15000);
+  try{
+    const token=await fetch('https://oauth2.googleapis.com/token',{
+      method:'POST',signal,redirect:'error',
+      body:new URLSearchParams({grant_type:'refresh_token',client_id:process.env.GMAIL_CLIENT_ID,
+        client_secret:process.env.GMAIL_CLIENT_SECRET,refresh_token:process.env.GMAIL_REFRESH_TOKEN})
+    });
+    if(!token.ok)throw new Error();
+    const {access_token}=await token.json();
+    if(!access_token)throw new Error();
+    const response=await fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send',{
+      method:'POST',signal,redirect:'error',
+      headers:{Authorization:'Bearer '+access_token,'Content-Type':'application/json'},
+      body:JSON.stringify({raw:bytes.toString('base64url')})
+    });
+    if(!response.ok)throw new Error();
+  }catch{
+    fail(503,'Email belum dapat dikirim. Silakan coba lagi nanti.');
+  }
+}
 
 export function normalizeEmail(value){
   const email=cleanText(value,'email',254).toLowerCase();
@@ -12,8 +42,6 @@ export function normalizeEmail(value){
 }
 export async function accountEmail(client,user,action,body,verifyPassword){
   if(!emailEnabled())fail(503,'Email operasional belum diaktifkan.');
-  const transport=nodemailer.createTransport(process.env.SMTP_URL,{disableFileAccess:true,disableUrlAccess:true});
-  const send=(to,subject,text,html)=>transport.sendMail({from:process.env.MAIL_FROM,to,subject,text,html});
   // Nama aksi membedakan permintaan pengiriman email dan pemeriksaan kode yang sudah diterima.
   if(action==='request-recovery'){
     const identifier=cleanText(body.email??body.username,'email',254).toLowerCase();
