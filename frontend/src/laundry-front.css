@@ -270,7 +270,9 @@ html body .work-entry > .staff-card {margin:0;border:0;box-shadow:none}
 .resort-menu-trigger[aria-expanded=true] path:nth-child(2) {opacity:0}
 .resort-menu-trigger[aria-expanded=true] path:last-child {transform:rotate(-45deg) translateY(-7px)}
 
-.staff-layout > .staff-nav {position:sticky;top:76px;max-height:calc(100dvh - 88px);overflow:auto;overscroll-behavior:contain;z-index:4}
+@media (max-width:800px) {
+ .staff-layout > .staff-nav {position:sticky;top:64px;z-index:4}
+}
 .history-filters {display:grid;grid-template-columns:minmax(0,1.5fr) repeat(2,minmax(0,1fr));gap:12px}
 .history-filters :is(input,select) {width:100%;min-width:0}
 .history-day {min-width:0}
@@ -450,10 +452,12 @@ html body .jinja-about h2 { font-size: clamp(1.8rem, 3vw, 2.8rem); margin: 0 0 1
   }
   .scroll-panel:focus-visible {outline: 2px solid #2463b4; outline-offset: 2px}
   .staff-layout > .scroll-panel {
-    max-height: min(78dvh, calc(100dvh - 150px));
+    max-height: none;
+    overflow: visible;
     grid-auto-rows: max-content;
   }
-  .moderation-list {max-height: min(54dvh, 36rem)}
+  .staff .moderation-list {max-height:none;overflow:visible}
+  .staff .sales-scroll {max-height:none}
 }
 .moderation, .moderation-list {
   display: grid;
