@@ -11,7 +11,7 @@ type Props={
 
 export function VisitChange({order,role,config,busy,submit}:Props){
  const d=order.delivery;
- if(!d||order.payment?.status!=='Lunas'||!['Siap dijemput','Terjadwal diantar'].includes(order.status))return null;
+ if(!d||!['Lunas','Menunggu pembayaran tunai'].includes(order.payment?.status??'')||!['Siap dijemput','Terjadwal diantar'].includes(order.status))return null;
  const pickup=order.status==='Siap dijemput';
  const previous=pickup?d.pickupAt:d.returnAt;
  const kind=pickup?'jemput':'antar';

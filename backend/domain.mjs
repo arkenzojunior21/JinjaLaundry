@@ -120,7 +120,7 @@ export function makeOrder(user, shop, body) {
 // Jadwal semula tetap memakai slot sampai pihak lain menyetujui pengganti yang masih tersedia.
 export async function changeVisit(order,user,body,check){
   const d=order.delivery;
-  if(!d||order.payment?.status!=='Lunas'||!['Siap dijemput','Terjadwal diantar'].includes(order.status))
+  if(!d||!['Lunas','Menunggu pembayaran tunai'].includes(order.payment?.status)||!['Siap dijemput','Terjadwal diantar'].includes(order.status))
     fail(409,'Jadwal hanya dapat diubah setelah lunas dan sebelum kurir berangkat.');
   const key=order.status==='Siap dijemput'?'pickupAt':'returnAt';
   const label=key==='pickupAt'?'jemput':'antar';
@@ -280,6 +280,13 @@ export function changeOrder(order, user, body) {
     // Pisahkan penyerahan oleh toko dari konfirmasi penerimaan oleh pelanggan.
     case 'handover':
       if (order.status !== (order.delivery?'Dalam pengantaran':'Siap diambil')) invalid();
+      if(order.payment?.status==='Menunggu pembayaran tunai'){
+        if(body.cashReceived!==order.total)fail(409,'Konfirmasi penerimaan tunai sesuai total akhir.');
+        order.payment.status='Lunas';
+        order.payment.amount=order.total;
+        order.payment.verifiedBy=user.id;
+        order.payment.verifiedAt=new Date().toISOString();
+      }
       order.disputeUntil=new Date(Date.now()+86400000).toISOString();
       order.status='Sudah diserahkan';
       order.handedAt=new Date().toISOString();
@@ -298,5 +305,6 @@ export function changeOrder(order, user, body) {
     default:
       fail(422, 'Tindakan pesanan tidak dikenal.');
   }
+  if(order.payment?.status==='Menunggu pembayaran tunai')order.payment.amount=order.total;
   return order;
 }

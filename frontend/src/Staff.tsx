@@ -429,7 +429,9 @@ function OrderCard({ order, admin, busy, save }: { order: Order; admin: boolean;
       {order.payment.sandbox?<p>Simulasi lokal. Dana tidak dikirim ke bank.</p>:<label>Referensi transfer<input required name="note" maxLength={120}/></label>}<button disabled={busy}>{order.payment.sandbox?'Catat simulasi pencairan':'Catat pencairan'}</button></form>}</section>}
     {!admin&&['Siap diambil','Dalam pengantaran'].includes(order.status)&&<form className="staff-form" onSubmit={e=>{
       e.preventDefault();
-      if(confirm('Cucian sudah diserahkan kepada pelanggan?'))void action('handover','Serah terima tercatat.');
+      const cash=order.payment?.status==='Menunggu pembayaran tunai';
+      const question=cash?'Sudah menerima tunai '+rupiah(order.total)+' dan menyerahkan cucian?':'Cucian sudah diserahkan kepada pelanggan?';
+      if(confirm(question))void action('handover','Serah terima tercatat.',cash?{cashReceived:order.total}:{});
     }}>
     <button className="staff-primary" disabled={busy}>Catat serah terima</button></form>}
     {!admin&&!['Ditolak','Dibatalkan','Sudah diserahkan','Selesai'].includes(order.status)&&
@@ -791,7 +793,7 @@ function Workspace({ user, onChange, shopPage }: WorkspaceProps) {
           <div>Refund dan penyesuaian<strong>{rupiah(data.summary.filter(r=>!payoutStore||r.shop_id===payoutStore).reduce((sum,r)=>sum+r.adjustments,0))}</strong></div></div>
         <FinanceTotals rows={data.summary.filter(r=>!payoutStore||r.shop_id===payoutStore)}/>
         <Field label="Metode pembayaran dalam daftar"><select value={bank} onChange={e=>{setCursor('');setBank(e.target.value)}}>
-          <option value="">Semua metode</option>{['QRIS','GoPay','BNI','BCA','BRI','Mandiri'].map(name=><option key={name}>{name}</option>)}
+          <option value="">Semua metode</option>{['QRIS','GoPay','BNI','BCA','BRI','Mandiri','Bayar di tempat'].map(name=><option key={name}>{name}</option>)}
         </select></Field>
         <Field label="Status pencairan"><select value={payoutFilter} onChange={e=>{setCursor('');setPayoutFilter(e.target.value)}}>
           {["Semua","Siap dicairkan","Belum memenuhi syarat","Sudah ditransfer"].map(state=><option key={state}>{state}</option>)}</select></Field>

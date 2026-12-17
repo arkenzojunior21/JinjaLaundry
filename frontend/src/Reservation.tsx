@@ -141,7 +141,7 @@ export function Reservation({demoMode,storefront,shops,user,login,draft,update}:
  const price=(n:number)=>promo?Math.max(1,Math.round(n*0.9)):n;
  const laundry=cart.reduce((sum,s)=>sum+Math.round(price(s.price)*draft.amounts[s.id]),0);
  const total=laundry+fee;
- const acceptsPayment=!!shop?.automaticQris;
+ const acceptsPayment=!!shop;
  // Langkah identitas juga dicapai setelah login. Gangguan statistik tidak menghalangi pesanan.
  useEffect(()=>{
    if(user?.role==='customer'&&draft.step===2&&cart.length&&acceptsPayment&&total>0&&total<=20000000)
@@ -242,7 +242,6 @@ export function Reservation({demoMode,storefront,shops,user,login,draft,update}:
        {instructions&&<p>{instructions}</p>}
      </details>
    </section>}
-   {shop&&!acceptsPayment&&<p className="booking-notice" role="status">Pembayaran belum tersedia untuk toko ini.</p>}
    {error&&<p role="alert">{error}</p>}
    {/* Gunakan hasil hitung yang sama untuk ringkasan ini dan expectedTotal di permintaan API. */}
    {demoMode&&cart.length>0&&<label><input type="checkbox" checked={!!draft.voucher} onChange={e=>edit({voucher:e.target.checked})}/> JINJA10 · Diskon 10% per unit, kecuali ongkir</label>}
@@ -253,7 +252,7 @@ export function Reservation({demoMode,storefront,shops,user,login,draft,update}:
      {shop&&(!pickup||draft.pickupAt)&&<QueueEstimate key={draft.step} store={shop.id} services={cart.map(s=>s.id).join(',')} pickupAt={pickup?draft.pickupAt:''}/>}
      {draft.step===3&&cart.some(s=>s.unit==='kg')&&<p>Jika total berubah setelah ditimbang, kamu bisa meninjau dan menyetujuinya.</p>}
    </section>}
-   {draft.step===3&&<p>{pickup?'Bayar setelah toko mengonfirmasi jadwal.':'Pembayaran dibuka setelah toko menerima pesanan.'}</p>}
+   {draft.step===3&&<p>{pickup?'Pilih metode pembayaran setelah toko mengonfirmasi jadwal.':'Pembayaran dibuka setelah toko menerima pesanan.'}</p>}
    {/* Tombol kembali mengubah langkah. Tombol submit memicu onSubmit pada form di atas. */}
    <div className="booking-actions">{draft.step>1&&<button type="button" disabled={busy} onClick={()=>edit({step:draft.step-1})}>Kembali</button>}<button disabled={busy||!methodChosen||!acceptsPayment||staff} className="jp-button">{['Lanjut ke identitas','Periksa pesanan',pickup?'Ajukan penjemputan':'Ajukan pesanan'][draft.step-1]}</button></div>
  </form>;

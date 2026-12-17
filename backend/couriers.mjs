@@ -34,6 +34,7 @@ export async function couriers(db,user,method,id,body,recordActivity){
       position:Date.parse(o.delivery.position?.at)>Date.now()-900000?o.delivery.position:undefined,
       contact:o.reservation?.contact,phone:o.reservation?.phone,bags:o.intake?.bags,
       time:o.status.includes('jemput')?o.delivery.pickupAt:o.delivery.returnAt,
+      cashDue:o.status==='Dalam pengantaran'&&o.payment?.status==='Menunggu pembayaran tunai'?o.total:undefined,
       action:visits[o.status]
     })).sort((a,b)=>Date.parse(a.time)-Date.parse(b.time));
   }
@@ -54,7 +55,7 @@ export async function couriers(db,user,method,id,body,recordActivity){
     description='Penugasan kurir · '+driver.name;
   }else{
     if(user.role!=='courier'||o.delivery.assignedId!==user.id)fail(403,'Akses ditolak.');
-    if(o.payment?.status!=='Lunas')fail(409,'Periksa pembayaran di toko.');
+    if(!['Lunas','Menunggu pembayaran tunai'].includes(o.payment?.status))fail(409,'Periksa pembayaran di toko.');
     const travelling=['Dalam pengantaran','Dalam penjemputan'].includes(o.status);
     if(body.action==='stop-location'&&travelling){
       if(!o.delivery.position)return {ok:true};

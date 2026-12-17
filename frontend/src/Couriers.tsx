@@ -4,7 +4,7 @@ import {api,errorText} from './api';
 import './couriers.css';
 
 type Driver={id:string;name:string;phone:string};
-type Task={id:string;status:string;action:string;address:string;contact:string;phone:string;time:string;pin?:Point;position?:Point&{at:string;live?:boolean};arrivedAt?:string;bags?:number};
+type Task={cashDue?:number;id:string;status:string;action:string;address:string;contact:string;phone:string;time:string;pin?:Point;position?:Point&{at:string;live?:boolean};arrivedAt?:string;bags?:number};
 const labels:Record<string,string>={'pickup-dispatch':'Berangkat menjemput','pickup-received':'Cucian tiba di toko','return-dispatch':'Berangkat mengantar',handover:'Serahkan cucian'};
 
 export function CourierFields({initialName='',initialPhone=''}:{initialName?:string;initialPhone?:string}){
@@ -158,7 +158,8 @@ export function CourierDesk({name}:{name:string}){
      </>}
      {travelling&&<button disabled={busy||!!t.arrivedAt} onClick={()=>act(t,'arrive')}>{t.arrivedAt?'Kedatangan tercatat':'Saya tiba di alamat'}</button>}
 
-     <form onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);void act(t,t.action,{proof:f.get('proof')})}}>
+     <form onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);void act(t,t.action,{proof:f.get('proof'),cashReceived:t.cashDue})}}>
+       {t.cashDue!==undefined&&<label><input type="checkbox" required/>Saya sudah menerima tunai Rp{t.cashDue.toLocaleString('id-ID')}.</label>}
        {travelling&&<label>Nama pemberi atau penerima cucian<input required name="proof" maxLength={80}/></label>}
        <button disabled={busy||(travelling&&!t.arrivedAt)}>{labels[t.action]}</button>
      </form>

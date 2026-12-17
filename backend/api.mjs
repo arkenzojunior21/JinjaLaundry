@@ -293,7 +293,7 @@ async function route(client, req, reply, segments, body, demo, gateway) {
     if (user.role === 'customer') {
       const view=publicOrder(order);
       if(order.status==='Menunggu pembayaran' && (!order.payment||order.payment.status==='Kedaluwarsa'))
-        view.paymentMethods=gateway.enabled?sandboxMethods(order.total):[];
+        view.paymentMethods=[...(gateway.enabled&&gateway.sandbox?sandboxMethods(order.total):[]),'Bayar di tempat'];
       return view;
     }
     if(user.role==='partner')return {...order,task:partnerTask(order)};
@@ -788,7 +788,6 @@ async function route(client, req, reply, segments, body, demo, gateway) {
       if(body.voucher)order.voucher=body.voucher;
       if(order.delivery)await checkVisit(client,shop,order.delivery.pickupAt);
       await snapshotCommission(client, order);
-      if (!gateway.enabled) fail(503,'Pembayaran belum tersedia.');
       if(order.total>20000000)fail(422,'Total melebihi batas GoPay Rp20.000.000.');
       if (body.expectedTotal !== undefined && body.expectedTotal !== order.total)
         fail(409,'Harga berubah. Muat ulang untuk memeriksa total terbaru.');
@@ -899,6 +898,16 @@ async function route(client, req, reply, segments, body, demo, gateway) {
           order.reason=cleanText(body.note,'hasil pemeriksaan mutasi',240);
           order.payment.status='Kedaluwarsa';order.status='Dibatalkan';
           await recordActivity(order.shopId,'Tagihan lama ditutup setelah pemeriksaan mutasi',order.id);
+        } else if (body.action==='invoice' && body.bank==='Bayar di tempat') {
+          ensureRole(user,'customer');
+          if(order.payment?.bank!=='Bayar di tempat'){
+            if(order.status!=='Menunggu pembayaran' || (order.payment && order.payment.status!=='Kedaluwarsa'))
+              fail(409,'Pesanan tidak menunggu pilihan pembayaran.');
+            if(order.delivery)await checkVisit(client,await getShop(order.shopId),order.delivery.pickupAt,order.id);
+            order.payment={bank:body.bank,holder:order.shopName,number:'',amount:order.total,status:'Menunggu pembayaran tunai'};
+            order.prepaid=false;
+            order.status=order.delivery?'Siap dijemput':'Diterima';
+          }
         } else if (body.action === 'invoice') {
           ensureRole(user,'customer');
           if (!(order.prepaid && order.status==='Menunggu pembayaran') && !['Diproses','Siap diambil','Sudah diserahkan','Selesai'].includes(order.status)) fail(409,'Tagihan tersedia setelah total akhir ditetapkan.');

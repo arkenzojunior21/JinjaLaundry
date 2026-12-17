@@ -76,7 +76,7 @@ test('akun dan sesi produksi pada database kosong',async t=>{
   assert.equal((await get('orders/'+order.id)).paymentMethods,undefined);
   await post('orders/'+order.id+'/action',{action:'accept'},cookie(store));
   await shopState(false);
-  assert.deepEqual((await get('orders/'+order.id)).paymentMethods,['QRIS','GoPay','BNI','BCA','BRI','Mandiri']);
+  assert.deepEqual((await get('orders/'+order.id)).paymentMethods,['QRIS','GoPay','BNI','BCA','BRI','Mandiri','Bayar di tempat']);
   await shopState(true);
   const action=(name,actor,expected=200,fields={})=>post('orders/'+order.id+'/action',{action:name,...fields},actor,expected);
   await action('invoice',session,409,{bank:'tidak-tersedia'});
@@ -120,6 +120,15 @@ test('akun dan sesi produksi pada database kosong',async t=>{
   await api.inject({method:'DELETE',url:'/api/orders/'+order.id+'/receipt-link',headers:{cookie:session,origin}});
   assert.equal((await api.inject({url:link.path})).statusCode,404);
   assert.ok((await get('orders/'+order.id+'/history')).length>=7);
+  const cashOrder=(await post('orders',{...cart,requestId:'bayar-tunai'},session)).json();
+  const cashAction=(action,actor,fields={},status=200)=>post('orders/'+cashOrder.id+'/action',{action,...fields},actor,status);
+  await cashAction('accept',cookie(store));
+  assert.equal((await cashAction('invoice',session,{bank:'Bayar di tempat'})).json().payment.status,'Menunggu pembayaran tunai');
+  await cashAction('process',cookie(store));
+  await cashAction('finish',cookie(store));
+  await cashAction('handover',cookie(store),{},409);
+  await cashAction('handover',session,{cashReceived:18000},403);
+  assert.equal((await cashAction('handover',cookie(store),{cashReceived:18000})).json().payment.status,'Lunas');
   const oldTransfer=(await post('orders',{...cart,requestId:'manual-lama'},session)).json();
   await post('orders/'+oldTransfer.id+'/action',{action:'accept'},cookie(store));
   await db.legacyInvoice(oldTransfer.id,'BNI');

@@ -5,9 +5,10 @@ const loopback=['localhost','127.0.0.1','[::1]'];
 export const banks = ['BNI','BCA','Mandiri'] as const;
 export type Bank = typeof banks[number];
 export type Destination = {bank:Bank;holder:string;number:string};
-export type Payment = Omit<Destination,"bank"> & {bank:Bank|"BRI"|"QRIS"|"GoPay";qr?:string;qrPayload?:string;demo?:boolean} & {provider?:'midtrans';expiresAt?:string;channel?:'gopay'|'bank_transfer'|'echannel';companyCode?:string;sandbox?:boolean;reference?:string;reviewNote?:string;reportedAt?:string;verifiedAt?:string;status:'Menunggu transfer'|'Menunggu verifikasi'|'Lunas'|'Kedaluwarsa';amount:number};
+export type Payment = Omit<Destination,"bank"> & {bank:Bank|"BRI"|"QRIS"|"GoPay"|"Bayar di tempat";qr?:string;qrPayload?:string;demo?:boolean} & {provider?:'midtrans';expiresAt?:string;channel?:'gopay'|'bank_transfer'|'echannel';companyCode?:string;sandbox?:boolean;reference?:string;reviewNote?:string;reportedAt?:string;verifiedAt?:string;status:'Menunggu pembayaran tunai'|'Menunggu transfer'|'Menunggu verifikasi'|'Lunas'|'Kedaluwarsa';amount:number};
 // Nama metode menentukan nama berkas logo. Cek pemetaan khusus sebelum mengganti aset bank.
 export function PaymentLogo({method}:{method:string}){
+ if(method==='Bayar di tempat')return <span>{method}</span>;
  const assets:Record<string,string>={QRIS:'qris.svg',GoPay:'gopay.png',BRI:'bank-bri.png'};
  const src='/images/'+(assets[method]??'bank-'+method.toLowerCase()+'.svg');
  return <img className="payment-logo" width="76" height="29" src={src} alt={method}/>;

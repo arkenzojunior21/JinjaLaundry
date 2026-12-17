@@ -69,7 +69,7 @@ export function Receipt({id,shops}:{demoMode:boolean;id:string;shops:Shop[]}){
    setBusy(true);setError('');
    try{
      const updated=await api<ReceiptOrder>(path+'/action','POST',{action,bank,proposedTotal,reason:action==='cancel'?reason:undefined});
-     if(action==='invoice'){
+     if(action==='invoice'&&bank!=='Bayar di tempat'){
        setCheckout(true);
        try{sessionStorage.setItem(pendingKey,'1')}catch{/* Tab tanpa penyimpanan. */}
      }
@@ -138,9 +138,9 @@ export function Receipt({id,shops}:{demoMode:boolean;id:string;shops:Shop[]}){
  {automatic&&payment?.status==='Menunggu transfer'&&<p>Setelah membayar, kembali ke halaman ini. Nota diperbarui otomatis setelah pembayaran terverifikasi.</p>}
  {((paying&&!payment)||expired)&&<section className="payment-picker">
    {expired&&<p role="status">Tagihan {payment.bank} kedaluwarsa. Pilih metode untuk membuat tagihan baru.</p>}
-   <h2>Pilih metode pembayaran</h2><p>Gunakan tautan pembayaran pada nota. Jangan transfer dari rekening pribadi.</p>
+   <h2>Pilih metode pembayaran</h2><p>Bayar tunai saat cucian diserahkan atau pilih metode online yang tersedia.</p>
    <div className="receipt-methods">{methods.map(bank=><button disabled={busy} key={bank} onClick={()=>act('invoice',bank)}><PaymentLogo method={bank}/>{['BNI','BCA','BRI','Mandiri'].includes(bank)&&<small>{bank==='Mandiri'?'Mandiri Bill':'Virtual account'}</small>}</button>)}</div>
-   {methods.length>0&&order.total<10000&&<p>Virtual account BCA tersedia mulai Rp10.000.</p>}
+   {methods.includes('BNI')&&order.total<10000&&<p>Virtual account BCA tersedia mulai Rp10.000.</p>}
    {!methods.length&&<p>Metode pembayaran belum tersedia.</p>}
  </section>}
  {order.payment&&!order.payment.sandbox&&order.payment.status==='Menunggu transfer'&&<p>Tagihan lama. Hubungi mitra untuk memeriksa atau menutup tagihan.</p>}

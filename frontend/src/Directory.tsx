@@ -18,7 +18,7 @@ function distance(lat:number,lng:number,s:Shop){
  return 12742*Math.asin(Math.sqrt(a));
 }
 export default function Directory({shops,open,children}:{children:React.ReactNode;shops:Shop[];open:(s:Shop,basket?:BookingSelection)=>void}){
- const [query,setQuery]=useState(''),[filter,setFilter]=useState('Semua layanan'),[map,setMap]=useState(false);
+ const [query,setQuery]=useState(''),[map,setMap]=useState(false);
  const [coords,setCoords]=useState<[number,number]|null>(null),[note,setNote]=useState('');
  const [lines,setLines]=useState<BasketLine[]>([]);
  const [method,setMethod]=useState('all'),[area,setArea]=useState('');
@@ -42,13 +42,13 @@ export default function Directory({shops,open,children}:{children:React.ReactNod
  const invalid=lines.some(line=>!validQuantity(line));
  const comparing=lines.length>0;
  const areas=[...new Set(shops.filter(s=>s.active).flatMap(coverage))].sort((a,b)=>a.localeCompare(b,'id'));
- const matchesOffer=(s:Service)=>s.available&&(filter==='Semua layanan'||s.unit===(filter==='Kiloan'?'kg':'pcs'));
+ const matchesOffer=(s:Service)=>s.available;
  const options=[...new Map(shops.filter(s=>s.active).flatMap(s=>s.services).filter(matchesOffer).map(s=>[serviceKey(s),s])).values()];
  const quotes=useMemo(()=>new Map(shops.map(s=>[s.id,quote(s,lines,pickup,area)])),[shops,lines,pickup,area]);
  const hours=useMemo(()=>new Map(shops.map(shop=>{
    const basket=quotes.get(shop.id);
    return [shop.id,turnaround(basket?.services??shop.services.filter(matchesOffer),!!basket)];
- })),[shops,quotes,filter]);
+ })),[shops,quotes]);
  const results=useMemo(()=>shops.filter(shop=>{
    if(openMinute!==null&&!isOpen(shop.hours,openMinute))return false;
    if(minRating&&(byRating?.get(shop.id)?.average??0)<minRating)return false;
@@ -57,7 +57,7 @@ export default function Directory({shops,open,children}:{children:React.ReactNod
    if(!shop.active||onlySaved&&!favorites.includes(shop.id))return false;
    if(pickup&&(!shop.delivery||area&&!coverage(shop).includes(area)))return false;
    if(method==='dropoff'&&shop.delivery)return false;
-   if(comparing?!quotes.get(shop.id):filter!=='Semua layanan'&&!shop.services.some(matchesOffer))return false;
+   if(comparing&&!quotes.get(shop.id))return false;
    return [shop.name,shop.area,shop.address].join(' ').toLowerCase().includes(query.trim().toLowerCase());
  }).sort((a,b)=>{
    if(sort==='time')return (hours.get(a.id)??Infinity)-(hours.get(b.id)??Infinity);
@@ -66,11 +66,11 @@ export default function Directory({shops,open,children}:{children:React.ReactNod
    if(sort==='distance'&&coords)return distance(...coords,a)-distance(...coords,b);
    if(sort==='name')return a.name.localeCompare(b.name,'id');
    return 0;
- }),[shops,query,filter,coords,method,area,onlySaved,favorites,comparing,quotes,sort,byRating,openMinute,minRating,maxHours,hours,maxCost]);
+ }),[shops,query,coords,method,area,onlySaved,favorites,comparing,quotes,sort,byRating,openMinute,minRating,maxHours,hours,maxCost]);
  const lowest=comparing?results.reduce((min,shop)=>Math.min(min,quotes.get(shop.id)?.total??Infinity),Infinity):Infinity;
  function reset(){
    setOpenOnly(false);setMinRating(0);setMaxHours(0);setMaxCost('');
-   setQuery('');setFilter('Semua layanan');setMethod('all');setArea('');setLines([]);setOnlySaved(false);
+   setQuery('');setMethod('all');setArea('');setLines([]);setOnlySaved(false);
    setSort('default');setNote('');setCoords(null);setPage(1);
  }
  function choose(shop:Shop){open(shop,quotes.get(shop.id)?.selection)}
@@ -95,7 +95,6 @@ export default function Directory({shops,open,children}:{children:React.ReactNod
  return <div className="discovery"><OutletFeature shops={shops}/>
  <section id="toko-jinja" className="directory"><div className="sectionhead"><div><h2>Jelajahi toko</h2><p role="status">{results.length} toko di Surabaya</p></div><div className="switch"><button aria-pressed={!map} onClick={()=>setMap(false)}><List size={16}/>Daftar</button><button aria-pressed={map} onClick={()=>setMap(true)}><MapIcon size={16}/>Peta</button></div></div>
  <div className="directory-search"><div className="search"><Search size={20}/><input aria-label="Cari nama toko atau area" placeholder="Cari nama toko atau area…" value={query} onChange={e=>{setQuery(e.target.value);setPage(1)}}/>{query&&<button aria-label="Hapus pencarian" onClick={()=>{setQuery('');setPage(1)}}>×</button>}</div><button className="locate" onClick={locate}><LocateFixed size={16}/> Gunakan lokasi saya</button>{note&&<small role="status">{note}</small>}</div>
- <div className="store-filters" role="group" aria-label="Filter layanan">{['Semua layanan','Kiloan','Satuan'].map(name=><button type="button" key={name} aria-label={name} aria-pressed={filter===name} onClick={()=>{setFilter(name);setPage(1)}}>{name==='Semua layanan'?<>Semua<span className="filter-extra"> layanan</span></>:name}</button>)}</div>
  <div className="directory-tools">
    <Comparison options={options} lines={lines} change={next=>{
      setLines(next);setPage(1);
