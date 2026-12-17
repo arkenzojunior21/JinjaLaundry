@@ -235,14 +235,6 @@ html body main .staff .work-entry { border-radius: 10px; }
   .sales-report-dialog tr {break-inside:avoid}
 }
 
-html body main .staff[data-role] .staff-hero {
-  min-height:0; padding:clamp(18px,2.4vw,32px); margin-bottom:16px;
-  background:#152d52; color:#fff; border:1px solid #213e63; border-radius:12px; box-shadow:none;
-}
-html body main .staff[data-role] .staff-hero h1 {color:#fff;font-family:"Cormorant Garamond",Georgia,serif;font-size:clamp(2rem,3vw,3rem);line-height:1.08}
-html body main .staff .staff-hero .staff-role,.staff .workspace-stats dt {color:#d0deed}
-.staff .workspace-stats div {border-color:#526883}
-.staff .workspace-stats dd {color:#fff}
 .staff .work-priorities {display:flex;flex-wrap:wrap;gap:8px;background:transparent;border:0}
 .staff .work-priorities button {display:flex;align-items:center;gap:12px;border:1px solid #cbd6e2;border-radius:5px;padding:8px 14px}
 .staff .work-priorities strong {font-size:1.1rem}
