@@ -4,28 +4,20 @@ Jalankan `npm run dev` untuk pengembangan dan presentasi. Keduanya memakai akun,
 
 JINJA LAUNDRY adalah marketplace yang mempertemukan pelanggan dengan toko laundry di Surabaya. **JINJA LAUNDRY** adalah nama platform. Setiap mitra tampil dengan nama, foto, layanan, dan harga tokonya sendiri. Antarmuka menggunakan bahasa Indonesia.
 
-## Ruang lingkup awal
+## Status proyek dan publikasi
 
-| Peran | Kebutuhan |
-| --- | --- |
-| Pelanggan | Menemukan toko melalui peta Surabaya, membandingkan layanan dan harga, memilih toko, serta melakukan pemesanan. |
-| Mitra Laundry | Mengelola profil, foto sampul, layanan, harga, dan pesanan milik tokonya sendiri. Foto yang disimpan ditampilkan kepada pelanggan. |
-| Super Admin | Mengelola mitra dan mengawasi aktivitas platform lintas toko. |
+Versi lokal dipakai untuk presentasi. Pelanggan dapat membandingkan toko, memesan layanan kiloan atau satuan, membayar melalui simulasi Midtrans, dan melacak pesanan. Mitra mengelola katalog serta tahap pengerjaan. Admin mengawasi aktivitas lintas toko.
 
-Rencana demo mencakup **delapan akun mitra untuk delapan toko di Surabaya**. Nama, koordinat, dan data masuk akun akan ditentukan saat menyiapkan data demo.
+Konfigurasi build Vercel dan SEO beranda sudah tersedia. Build frontend dan keluaran SEO untuk Preview dan Production telah diperiksa secara lokal. URL publik, login melalui hosting, dan verifikasi Google Search Console masih menunggu pengujian pada domain tujuan.
 
-## Arah desain
+| Bagian | Pilihan untuk deploy | Data atau konfigurasi |
+| --- | --- | --- |
+| Tampilan React | Vercel | Menyajikan beranda dan meneruskan permintaan /api ke Fastify |
+| Backend Fastify | Web Service Node.js, misalnya Render | Menjalankan API, migrasi dan pekerjaan berkala |
+| Database | Neon Free (PostgreSQL) | Menyimpan akun, toko dan pesanan online |
+| Demo di laptop | Vite, Fastify dan PostgreSQL lokal | Menggunakan konfigurasi .env yang sudah dipakai untuk presentasi |
 
-Pelanggan membandingkan toko, memilih layanan kiloan atau satuan, lalu meninjau keranjang sebelum mengirim pesanan.
-
-Tampilan mitra mengutamakan kenyamanan di ponsel. Arah visual yang diusulkan menggunakan teal dan aqua, aksen kuning, judul membulat, serta ruang yang cukup antarkontrol. Kartu pesanan dengan tindakan utama yang jelas menjadi pilihan awal untuk beranda mitra. Daftar atau tabel dapat dipakai untuk menelusuri riwayat.
-
-## Skenario pertama yang diusulkan
-
-1. Mitra masuk dan mengganti foto sampul tokonya.
-2. Pelanggan membuka peta Surabaya dan memilih pin toko tersebut.
-3. Kartu pada peta dan halaman detail menampilkan nama toko serta foto terbaru.
-4. Pelanggan membuka pin toko lain untuk memastikan foto dan identitasnya tetap sesuai dengan mitra pemiliknya.
+Ikuti [langkah deploy Neon, backend, Vercel dan Google Search Console](deploy/README.md). Untuk presentasi di laptop yang sudah disiapkan, jalankan PostgreSQL lokal lalu gunakan perintah di bawah.
 
 ## Menjalankan proyek
 
@@ -44,7 +36,7 @@ Untuk penggunaan operasional, pilih database khusus aplikasi, jalankan dengan `J
 
 Akun baru memakai kata sandi minimal 8 karakter. Pengguna dapat menggantinya melalui tautan **Ganti kata sandi** di footer. Jika pengguna lupa, operator yang sudah memverifikasi kepemilikan akun dapat menjalankan `npm run account:recovery -- NAMA_PENGGUNA` pada database tujuan dan menyampaikan kode langsung kepada pemilik. Kode berlaku 15 menit, sekali pakai, dan kode baru menggantikan kode sebelumnya. Pengguna memasukkannya melalui **Lupa kata sandi?**. Perubahan dan pemulihan mencabut seluruh sesi akun.
 
-Batas percobaan login dan registrasi disimpan di PostgreSQL. Di belakang reverse proxy, atur `TRUSTED_PROXY_CIDRS` hanya ke IP atau CIDR proxy tepercaya yang mengelola header penerusan. Tanpa konfigurasi ini, pembatasan per IP menggunakan alamat koneksi langsung. Konfirmasi kata sandi mitra diperlukan untuk menyimpan rekening atau QRIS toko.
+Batas percobaan login dan registrasi disimpan di PostgreSQL. Di belakang reverse proxy, atur `TRUSTED_PROXY_CIDRS` hanya ke IP atau CIDR proxy tepercaya yang mengelola header penerusan. Tanpa konfigurasi ini, pembatasan per IP menggunakan alamat koneksi langsung. Konfirmasi kata sandi mitra diperlukan untuk menyimpan rekening pencairan toko.
 
 - `npm test` menguji API melalui HTTP. `npm run test:browser` menguji alur pelanggan, mitra, dan admin dengan Chrome terpasang. Keduanya membuat skema PostgreSQL temporer pada database pengujian dan memerlukan izin CREATE SCHEMA.
 - `npm run build` memeriksa TypeScript dan menghasilkan aset di `frontend/dist/`.
@@ -52,7 +44,7 @@ Batas percobaan login dan registrasi disimpan di PostgreSQL. Di belakang reverse
 - Buat admin awal dengan `npm run admin:create` menggunakan variabel lingkungan `ADMIN_USERNAME` dan `ADMIN_PASSWORD` yang disediakan operator. Simpan kredensial di luar Git.
 - Cadangkan database dengan `npm run db:backup`. Salin file dump ke penyimpanan terpisah dan jadwalkan perintah ini melalui scheduler hosting. Uji pemulihan dengan `pg_restore --no-owner --exit-on-error --single-transaction -d NAMA_DATABASE_KOSONG FILE_DUMP` memakai kredensial PostgreSQL tujuan.
 
-### Staging publik dengan Render dan Neon
+### Alternatif staging satu domain dengan Render Blueprint dan Neon
 
 1. Buat project PostgreSQL terpisah pada paket Neon Free. Salin connection string dengan TLS dari dashboard Neon.
 2. Di Render pilih **New → Blueprint**, hubungkan repositori JinjaLaundry, lalu pilih cabang `main`. Blueprint `render.yaml` menyiapkan satu web service Free. Masukkan connection string Neon sebagai secret `DATABASE_URL` di Render.
