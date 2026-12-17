@@ -27,7 +27,10 @@ export async function matchesPassword(password,row) {
 export async function limitAuth(pool,action,ip,username,reply) {
   const login=action==='login';
   const signup=action==='register' || action==='register-partner';
-  const keys=[[signup?'signup-ip':action+'-ip',ip,signup?15:120]];
+  const sending=action==='signup-code';
+  const keys=[[signup?'signup-ip':action+'-ip',ip,signup?15:sending?10:120]];
+  if((signup||sending)&&typeof username==='string'&&username.trim().length<=254)
+    keys.push([sending?'signup-send':'signup-verify',username.trim().toLowerCase(),sending?3:5]);
   if (login && typeof username==='string' && username.length<=254)
     keys.push(['login-account',username.trim().toLowerCase(),15]);
   await pool.query('DELETE FROM auth_limits WHERE expires_at<=now()');

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {createApi} from './api.mjs';
 import {DEMO_PASSWORD} from './demo-fixtures.mjs';
 import {testDatabase} from './test-database.mjs';
+import nodemailer from 'nodemailer';
 
 // Ikuti skenario dari pembuatan akun sampai pesanan. Bandingkan respons yang diizinkan dengan respons yang harus ditolak.
 test('isolasi toko, foto, transaksi pesanan, penimbangan dan penyimpanan setelah restart', async t => {
@@ -30,12 +31,41 @@ test('isolasi toko, foto, transaksi pesanan, penimbangan dan penyimpanan setelah
   }
   const [customer, otherCustomer, partner1, partner2, admin] = await Promise.all(
     ['pelanggan','pelanggan2','mitra1','mitra2','admin'].map(login));
-  const registered = await request('POST','/register','',{username:'uji_baru',email:'uji_baru@example.test',password:'Sandi Lokal Uji 123!',name:'Ayu Baru'});
+  const env=process.env;
+  process.env={...env,NODE_ENV:'test',SMTP_URL:'smtp://localhost:1025',MAIL_FROM:'test@example.test'};
+  t.after(()=>{process.env=env});
+  let mail;
+  t.mock.method(nodemailer,'createTransport',()=>({sendMail:async message=>{mail=message}}));
+  async function signupCode(email){
+    await request('POST','/signup-code','',{email});
+    assert.equal(mail.to,email);
+    return mail.text.match(/\d{8}/)[0];
+  }
+  const customerForm={username:'uji_baru',email:'uji_baru@example.test',password:'Sandi Lokal Uji 123!',name:'Ayu Baru'};
+  await request('POST','/register','',customerForm,422);
+  const code=await signupCode(customerForm.email);
+  await request('POST','/signup-code','',{email:customerForm.email},429);
+  await request('POST','/register','',{...customerForm,code:code==='00000000'?'11111111':'00000000'},403);
+  const registered = await request('POST','/register','',{...customerForm,code});
   assert.equal(registered.user.role,'customer');
   const partnerForm = {username:'mitra_baru',email:'mitra_baru@example.test',password:'Sandi Lokal Uji 123!',name:'Pemilik',store:'Toko Uji',area:'Surabaya',address:'Alamat uji',hours:'08–17',lat:-7.2,lng:112.7};
+  await request('POST','/register-partner','',partnerForm,422);
+  partnerForm.code=await signupCode(partnerForm.email);
   const newPartner = await request('POST','/register-partner','',partnerForm);
   assert.equal(newPartner.user.role,'partner');
   await request('POST','/register-partner','',partnerForm,409);
+  const blocked={...customerForm,username:'blocked',email:'blocked@example.test'};
+  const expired=await signupCode(blocked.email);
+  const check=db.connect();
+  try{
+    await check.query("UPDATE signup_codes SET expires_at=now()-interval '1 second' WHERE email=$1",[blocked.email]);
+    await request('POST','/register','',{...blocked,code:expired},403);
+    const fresh=await signupCode(blocked.email);
+    const wrong=fresh==='00000000'?'11111111':'00000000';
+    for(let i=0;i<4;i++)await request('POST','/register','',{...blocked,email:' '.repeat(255)+blocked.email,code:wrong},403);
+    await request('POST','/register-partner','',{...partnerForm,...blocked,code:fresh},429);
+    assert.equal((await check.query('SELECT 1 FROM accounts WHERE primary_email=$1',[blocked.email])).rowCount,0);
+  }finally{await check.end()}
   await request('PATCH','/shops/'+newPartner.user.shopId+'/active',admin,{active:false});
   await request('GET','/articles',admin,undefined,404);
   const shops = await request('GET','/shops');

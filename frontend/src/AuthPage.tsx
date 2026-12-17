@@ -57,6 +57,26 @@ export function AuthPage({demo,register,partner,merchant,logged}:{demo:boolean;r
  const [name,setName]=useState('');
  const [username,setUsername]=useState(demo&&partner&&!register?'mitra1':'');
  const [password,setPassword]=useState(demo&&partner&&!register?'JinjaDemo123!':'');
+ const [sentTo,setSentTo]=useState('');
+ const [mailReady,setMailReady]=useState<boolean|null>(null);
+ useEffect(()=>{
+   if(register)void api<{enabled:boolean}>('/api/email-status')
+     .then(status=>setMailReady(status.enabled)).catch(()=>setMailReady(null));
+ },[register]);
+ const [code,setCode]=useState('');
+ const [wait,setWait]=useState(0);
+ useEffect(()=>{
+   if(!wait)return;
+   const timer=setTimeout(()=>setWait(wait-1),1000);
+   return ()=>clearTimeout(timer);
+ },[wait]);
+ async function sendCode(email:string){
+   setBusy(true);setError('');
+   try{
+     await api('/api/signup-code','POST',{email});
+     setSentTo(email);setCode('');setWait(60);
+   }catch(e){setError(errorText(e))}finally{setBusy(false)}
+ }
  const [visible,setVisible]=useState(false);
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState('');
@@ -66,11 +86,19 @@ export function AuthPage({demo,register,partner,merchant,logged}:{demo:boolean;r
    try {
      const fields = new FormData(event.currentTarget as HTMLFormElement);
      if(merchant&&!fields.has('lat'))throw new Error('Konfirmasi titik dan alamat toko sebelum mendaftar.');
+     if(register&&!sentTo){await sendCode(String(fields.get('email')));return}
      const storeFields = merchant ? {...Object.fromEntries(fields),lat:Number(fields.get('lat')),lng:Number(fields.get('lng'))} : {};
-     const result=await api<{user:User}>(merchant?'/api/register-partner':register?'/api/register':'/api/login','POST',{...storeFields,name,username,password,email:register?fields.get('email'):undefined});
+     const result=await api<{user:User}>(merchant?'/api/register-partner':register?'/api/register':'/api/login','POST',{...storeFields,name,username,password,...(register?{email:sentTo,code}:{})});
      logged(result.user,register);
    } catch(e){setError(errorText(e))} finally{setBusy(false)}
  }
+ if(register&&mailReady===false)return <section className="auth-page register-page">
+   <header className="account-intro">
+     <h1>Pendaftaran sementara ditutup</h1>
+     <p role="status">Layanan verifikasi email belum aktif. Silakan coba lagi nanti.</p>
+     <a href="#masuk">Sudah punya akun? Masuk</a>
+   </header>
+ </section>;
  return <section className={register?"auth-page register-page":"auth-page login-page"}>
    <header className="account-intro">
      <h1>{merchant?'Daftarkan toko Anda.':register?'Buat akun pelanggan.':'Masuk ke JINJA.'}</h1>
@@ -79,7 +107,7 @@ export function AuthPage({demo,register,partner,merchant,logged}:{demo:boolean;r
    </header>
    <form onSubmit={submit} aria-label={register?'Formulir pendaftaran':'Formulir masuk'}>
      {register&&<label>Nama lengkap<input autoComplete="name" value={name} maxLength={80} required onChange={e=>setName(e.target.value)}/></label>}
-     {register&&<label>Email (wajib)<input required type="email" name="email" autoComplete="email" maxLength={254}/><small>Gunakan email ini untuk masuk dan memulihkan kata sandi.</small></label>}
+     {register&&<label>Email (wajib)<input required type="email" name="email" autoComplete="email" maxLength={254} readOnly={busy||!!sentTo}/><small>Kami akan mengirim kode verifikasi ke alamat ini.</small></label>}
      <label>{register?'Nama pengguna':'Nama pengguna atau email'}<input autoComplete="username" autoCapitalize="none" value={username} required minLength={register?3:1} maxLength={register?40:254} pattern={register?'[a-zA-Z0-9_]{3,40}':undefined} title={register?'3–40 huruf, angka, atau garis bawah':undefined} onChange={e=>setUsername(e.target.value)}/></label>
      <label htmlFor="account-password">Kata sandi</label><div className="password-field"><input id="account-password" autoComplete={register?'new-password':'current-password'} type={visible?'text':'password'} required minLength={register?8:1} maxLength={200} placeholder={register?'Minimal 8 karakter':undefined} value={password} onChange={e=>setPassword(e.target.value)}/><button type="button" aria-label={visible?'Sembunyikan kata sandi':'Tampilkan kata sandi'} onClick={()=>setVisible(!visible)}>{visible?<EyeOff size={18}/>:<Eye size={18}/>}</button></div>
      {merchant&&<fieldset className="partner-fields"><legend>Profil toko</legend>
@@ -88,7 +116,13 @@ export function AuthPage({demo,register,partner,merchant,logged}:{demo:boolean;r
        <ShopLocation/>
      </fieldset>}
      {error&&<p role="alert">{error}</p>}
-     <button className="primary" disabled={busy}>{busy?'Memproses…':register?'Daftar':'Masuk'}</button>
+     {register&&sentTo&&<>
+       <p role="status">Kode dikirim ke {sentTo}. Berlaku 10 menit. Periksa juga folder spam.</p>
+       <label>Kode verifikasi<input autoFocus required inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{8}" maxLength={8} placeholder="8 digit" value={code} onChange={e=>setCode(e.target.value.replace(/\D/g,''))}/></label>
+       <button type="button" disabled={busy||wait>0} onClick={()=>sendCode(sentTo)}>Kirim ulang{wait?' ('+wait+' detik)':''}</button>
+       <button type="button" disabled={busy} onClick={()=>{setSentTo('');setCode('');setError('')}}>Ubah email</button>
+     </>}
+     <button className="primary" disabled={busy}>{busy?'Memproses…':register?(sentTo?'Verifikasi dan daftar':'Kirim kode verifikasi'):'Masuk'}</button>
      <p>{register?'Sudah punya akun?':'Belum punya akun?'} <a href={register?'#masuk':'#daftar'}>{register?'Masuk':'Daftar sebagai pelanggan'}</a></p>
      {!merchant&&<a href="#daftar-mitra">Daftarkan toko laundry</a>}
      {!register&&<a href="#pulihkan-akun">Lupa kata sandi?</a>}

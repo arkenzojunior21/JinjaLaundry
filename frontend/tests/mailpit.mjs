@@ -35,7 +35,9 @@ try{
   await page.getByLabel('Nama pengguna',{exact:true}).fill(username);
   await page.getByLabel(/^Email\b/).fill(email);
   await page.locator('#account-password').fill(password);
-  await page.getByRole('button',{name:'Daftar',exact:true}).click();
+  await page.getByRole('button',{name:'Kirim kode verifikasi'}).click();
+  await page.getByLabel('Kode verifikasi',{exact:true}).fill((await message('Kode pendaftaran JINJA Laundry')).match(/\d{8}/)[0]);
+  await page.getByRole('button',{name:'Verifikasi dan daftar'}).click();
   await page.waitForURL('**/#pesanan');
   await page.getByRole('link',{name:'Profil',exact:true}).click();
   await page.getByText(email,{exact:true}).waitFor();

@@ -37,7 +37,7 @@ export async function migrate(pool) {
     await client.query('SELECT pg_advisory_xact_lock(9821456)');
     await client.query('CREATE TABLE IF NOT EXISTS schema_migrations(version integer PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())');
     const {rows}=await client.query('SELECT max(version) AS version FROM schema_migrations');
-    if(rows[0].version>14)throw new Error('Skema lebih baru daripada aplikasi. Gunakan versi aplikasi yang sesuai.');
+    if(rows[0].version>15)throw new Error('Skema lebih baru daripada aplikasi. Gunakan versi aplikasi yang sesuai.');
     if(!rows[0].version){
       await client.query(sql);
       await client.query('INSERT INTO schema_migrations(version) VALUES(1)');
@@ -168,6 +168,13 @@ export async function migrate(pool) {
           WHERE doc#>>$1::text[] IS DISTINCT FROM pg_temp.local_mobile(doc#>>$1::text[])`,[path]);
       }
       await client.query('INSERT INTO schema_migrations(version) VALUES(14)');
+    }
+    if((rows[0].version??0)<15){
+      await client.query(`CREATE TABLE IF NOT EXISTS signup_codes(
+        email text PRIMARY KEY, digest text NOT NULL, expires_at timestamptz NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS signup_codes_expiry ON signup_codes(expires_at);
+      INSERT INTO schema_migrations(version) VALUES(15)`);
     }
   });
 }

@@ -1,8 +1,14 @@
 import assert from 'node:assert/strict';
 import {chromium} from '@playwright/test';
+import nodemailer from 'nodemailer';
 
 // URL pengujian harus mengarah ke server terisolasi karena skenario ini mengubah data akun.
 const url=process.env.JINJA_TEST_URL;
+const originalTransport=nodemailer.createTransport;
+const originalEnv=process.env;
+process.env={...originalEnv,NODE_ENV:'test',SMTP_URL:'smtp://localhost:1025',MAIL_FROM:'test@example.test'};
+let signupMessage;
+nodemailer.createTransport=()=>({sendMail:async message=>{signupMessage=message}});
 const browser=await chromium.launch({channel:process.env.JINJA_BROWSER || 'chrome',executablePath:process.env.JINJA_BROWSER_PATH});
 try {
   const page=await browser.newPage();
@@ -17,7 +23,15 @@ try {
   await form.locator('input[type=email]').fill('ayu_baru@example.test');
   await form.getByLabel('Nama pengguna').fill('ayu_baru');
   await form.locator('#account-password').fill('Kata sandi pendaftaran Ayu');
-  await form.getByRole('button',{name:'Daftar',exact:true}).click();
+  async function finishSignup(){
+    await form.getByRole('button',{name:'Kirim kode verifikasi'}).click();
+    const input=form.getByLabel('Kode verifikasi',{exact:true});
+    await input.waitFor();
+    assert.equal(signupMessage.to,await form.locator('input[type=email]').inputValue());
+    await input.fill(signupMessage.text.match(/\d{8}/)[0]);
+    await form.getByRole('button',{name:'Verifikasi dan daftar'}).click();
+  }
+  await finishSignup();
   await page.getByRole('heading',{name:'Privasi pelanggan'}).waitFor();
   await page.getByLabel('Keluar dari akun').waitFor();
   await page.getByRole('link',{name:'Profil',exact:true}).click();
@@ -108,7 +122,7 @@ try {
   assert.equal(await form.locator('[name=lat]').count(),0);
   await form.getByRole('button',{name:'Konfirmasi lokasi toko'}).click();
   const registered=page.waitForResponse(r=>r.url().endsWith('/api/register-partner'));
-  await form.getByRole('button',{name:'Daftar',exact:true}).click();
+  await finishSignup();
   assert.ok((await registered).ok());
   const stores=await (await page.request.get(new URL('/api/shops',url).href)).json();
   const store=stores.find(s=>s.name==='Laundry Ratna');
@@ -121,4 +135,8 @@ try {
   assert.equal(await page.locator('#akun-alamat').count(),0);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   console.log('PASS: registrasi tanpa data demo, ganti kata sandi, login ulang dan logout.');
-} finally {await browser.close()}
+} finally {
+  nodemailer.createTransport=originalTransport;
+  process.env=originalEnv;
+  await browser.close();
+}

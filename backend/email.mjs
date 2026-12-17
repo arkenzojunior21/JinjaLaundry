@@ -1,5 +1,5 @@
 import nodemailer from 'nodemailer';
-import {randomBytes,createHash} from 'node:crypto';
+import {randomBytes,randomInt,createHash} from 'node:crypto';
 import {fail,cleanText} from './domain.mjs';
 // Pakai sidik token saat perlu mencocokkan kode tanpa menyimpan nilainya secara langsung.
 const digest=value=>createHash('sha256').update(value).digest('hex');
@@ -40,6 +40,28 @@ export function normalizeEmail(value){
   if(!/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,63}$/i.test(email))fail(422,'Periksa alamat email.');
   return email;
 }
+export async function signupEmail(client,email,code,issue=false){
+  if((await client.query('SELECT 1 FROM accounts WHERE lower(primary_email)=$1 OR lower(verified_email)=$1',[email])).rowCount)
+    fail(409,'Email sudah digunakan.');
+  if(issue){
+    if(!emailEnabled())fail(409,'Pendaftaran belum tersedia karena layanan email belum aktif.');
+    await client.query('DELETE FROM signup_codes WHERE expires_at<=now()');
+    const otp=String(randomInt(100000000)).padStart(8,'0');
+    const result=await client.query(`INSERT INTO signup_codes VALUES ($1,$2,now()+interval '10 minutes')
+      ON CONFLICT(email) DO UPDATE SET digest=excluded.digest,expires_at=excluded.expires_at
+      WHERE signup_codes.expires_at<=now()+interval '9 minutes'`,[email,digest(email+'|'+otp)]);
+    if(!result.rowCount)fail(429,'Tunggu satu menit sebelum meminta kode baru.');
+    await send(email,'Kode pendaftaran JINJA Laundry',
+      'Kode pendaftaran Anda: '+otp+'\nBerlaku 10 menit. Jangan bagikan kode ini. Abaikan pesan jika Anda tidak mendaftar.');
+    return {ok:true};
+  }
+  if(typeof code!=='string'||!/^\d{8}$/.test(code))fail(422,'Masukkan 8 digit kode dari email Anda.');
+  // Konsumsi kode dan pembuatan akun berada dalam satu transaksi.
+  const result=await client.query('DELETE FROM signup_codes WHERE email=$1 AND digest=$2 AND expires_at>now()',
+    [email,digest(email+'|'+code)]);
+  if(!result.rowCount)fail(403,'Kode salah atau kedaluwarsa. Gunakan kode terbaru dari email Anda.');
+}
+
 export async function accountEmail(client,user,action,body,verifyPassword){
   if(!emailEnabled())fail(503,'Email operasional belum diaktifkan.');
   // Nama aksi membedakan permintaan pengiriman email dan pemeriksaan kode yang sudah diterima.

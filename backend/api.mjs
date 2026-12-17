@@ -14,7 +14,7 @@ import {settings, snapshotCommission, updateCommission, publicOrder} from './com
 import {midtrans,sandboxMethods} from './midtrans.mjs';
 import {maintainOrders} from './maintenance.mjs';
 import {orderList} from './order-list.mjs';
-import {accountEmail,emailEnabled,normalizeEmail} from './email.mjs';
+import {accountEmail,emailEnabled,normalizeEmail,signupEmail} from './email.mjs';
 import {pushKey,validSubscription,deliverPush} from './push.mjs';
 import {renderReceipt,renderSimulator,renderPaymentSuccess} from './public-receipt.mjs';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
@@ -332,6 +332,8 @@ async function route(client, req, reply, segments, body, demo, gateway) {
       return {ok:true};
     }
   }
+  if(collection==='signup-code'&&segments.length===1&&method==='POST')
+    return signupEmail(client,normalizeEmail(body.email),null,true);
   if(collection==='email-status'&&method==='GET'){
     const row=user&&await one('SELECT primary_email,(SELECT email FROM email_challenges WHERE account_id=$1 AND expires_at>now()) AS pending_email FROM accounts WHERE id=$1',user.id);
     return {enabled:emailEnabled(),mailpit:process.env.NODE_ENV!=='production'&&process.env.SMTP_URL==='smtp://127.0.0.1:1025',email:row?.primary_email||null,pending:row?.pending_email||null};
@@ -447,6 +449,7 @@ async function route(client, req, reply, segments, body, demo, gateway) {
       const name = cleanText(body.name,'nama lengkap',80);
       if (!/^[a-z0-9_]{3,40}$/.test(username) || password.trim().length < 8) fail(422,'Gunakan nama pengguna yang valid dan kata sandi minimal 8 karakter.');
       const email = normalizeEmail(body.email);
+      await signupEmail(client,email,body.code);
       let shopId = null;
       // Pendaftaran mitra juga memerlukan identitas toko yang akan dihubungkan ke akunnya.
       if (collection === 'register-partner') {
@@ -460,11 +463,11 @@ async function route(client, req, reply, segments, body, demo, gateway) {
       }
       const {salt,hash}=await passwordFields(password);
       try {
-        const saved = await query('INSERT INTO accounts(id,username,name,role,shop_id,salt,hash,primary_email) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT(username) DO NOTHING RETURNING *', randomUUID(),username,name,shopId?'partner':'customer',shopId,salt,hash,email);
+        const saved = await query('INSERT INTO accounts(id,username,name,role,shop_id,salt,hash,primary_email,verified_email) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$8) ON CONFLICT(username) DO NOTHING RETURNING *', randomUUID(),username,name,shopId?'partner':'customer',shopId,salt,hash,email);
         if (!saved.rowCount) fail(409,'Nama pengguna sudah digunakan.');
         row=saved.rows[0];
       } catch(error) {
-        if(error.constraint==='accounts_primary_email_unique') fail(409,'Email sudah digunakan.');
+        if(['accounts_primary_email_unique','accounts_verified_email_unique'].includes(error.constraint)) fail(409,'Email sudah digunakan.');
         throw error;
       }
     } else {
@@ -1104,7 +1107,8 @@ export function createApi({pool, demo = false, logger = false, gateway = configu
       const changesDestination=req.method==='PATCH' && segments[0]==='shops' && segments.length===2 &&
         body.account!==undefined;
       if (changesDestination) await limitAuth(pool,'payment-settings',req.ip,null,reply);
-      const reservation=authRequest && await limitAuth(pool,segments[0],req.ip,body.username,reply);
+      const signup=req.method==='POST' && segments.length===1 && ['signup-code','register','register-partner'].includes(segments[0]);
+      const reservation=(authRequest||signup) && await limitAuth(pool,segments[0],req.ip,signup?body.email:body.username,reply);
       const handle = async client => {
         const result=await route(client,req,reply,segments,body,demo,gateway);
         if (reservation) await client.query('UPDATE auth_limits SET attempts=GREATEST(0,attempts-1) WHERE bucket=$1 AND expires_at=$2',[reservation.key,reservation.expiry]);
