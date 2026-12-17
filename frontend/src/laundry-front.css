@@ -270,9 +270,7 @@ html body .work-entry > .staff-card {margin:0;border:0;box-shadow:none}
 .resort-menu-trigger[aria-expanded=true] path:nth-child(2) {opacity:0}
 .resort-menu-trigger[aria-expanded=true] path:last-child {transform:rotate(-45deg) translateY(-7px)}
 
-@media (max-width:800px) {
- .staff-layout > .staff-nav {position:sticky;top:64px;z-index:4}
-}
+.staff-layout > .staff-nav {position:sticky;top:var(--nav-height,64px);align-self:start;z-index:4}
 .history-filters {display:grid;grid-template-columns:minmax(0,1.5fr) repeat(2,minmax(0,1fr));gap:12px}
 .history-filters :is(input,select) {width:100%;min-width:0}
 .history-day {min-width:0}
@@ -280,7 +278,7 @@ html body .staff .history-day > h3 {margin:16px 0 8px;font-size:.92rem;color:#44
 .history-day .work-entry + .work-entry {border-top:0}
 .history-day .work-entry {border-radius:0}
 @media(max-width:800px){
- html body .staff .staff-layout > .staff-nav {top:64px;display:flex;flex-wrap:nowrap;max-width:100%;padding:4px;scroll-padding:4px}
+ html body .staff .staff-layout > .staff-nav {display:flex;flex-wrap:nowrap;max-width:100%;padding:4px;scroll-padding:4px}
  .staff .staff-nav button {white-space:nowrap;flex:none}
  .staff-layout {grid-template-columns:minmax(0,1fr)}
 }
