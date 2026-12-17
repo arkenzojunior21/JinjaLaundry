@@ -76,6 +76,7 @@ export default function Directory({shops,open,children}:{children:React.ReactNod
  function choose(shop:Shop){open(shop,quotes.get(shop.id)?.selection)}
  const pageCount=Math.ceil(results.length/shopsPerPage);
  const currentPage=Math.min(page,Math.max(1,pageCount));
+ const firstPage=Math.max(1,Math.min(currentPage-2,pageCount-4));
  const start=(currentPage-1)*shopsPerPage;
  const visibleShops=results.slice(start,start+shopsPerPage);
  const cards=useRef<HTMLDivElement>(null);
@@ -83,7 +84,6 @@ export default function Directory({shops,open,children}:{children:React.ReactNod
  function changePage(next:number){
    setPage(next);
    const grid=cards.current;
-   grid?.scrollTo({top:0});
    grid?.focus({preventScroll:true});
    grid?.scrollIntoView({block:'start',behavior:motionPaused()?'instant':'smooth'});
  }
@@ -158,7 +158,7 @@ export default function Directory({shops,open,children}:{children:React.ReactNod
    'Hanya toko yang menyediakan seluruh pilihanmu. '+(pickup?'Total termasuk ongkir pulang-pergi.':'Total untuk antar sendiri.')+' Berat akhir mengikuti hasil timbang.'}</p>}
  {map&&<ShopMap coords={coords} shops={results} onOpen={choose}/>}
  {!invalid&&results.length===0&&<div className="empty"><Store/><h3>{shops.some(s=>s.active)?"Toko belum ditemukan":"Belum ada mitra aktif"}</h3><p>{shops.some(s=>s.active)?"Coba kata kunci lain atau atur ulang filter.":"Pemesanan dibuka setelah mitra pertama siap."}</p><button hidden={!shops.some(s=>s.active)} onClick={reset}>Tampilkan semua toko</button></div>}
- <div className="cards scroll-panel" ref={cards} tabIndex={0} role="group" aria-label={'Daftar toko, halaman '+currentPage}>{visibleShops.map(s=>{
+ <div className="cards" ref={cards} tabIndex={-1} role="group" aria-label={'Daftar toko, halaman '+currentPage}>{visibleShops.map(s=>{
  const estimate=quotes.get(s.id);
  const offer=s.services.filter(matchesOffer).sort((a,b)=>(byTime?durationHours(a)-durationHours(b):0)||a.price-b.price)[0];
  const opened=isOpen(s.hours,minute);
@@ -194,7 +194,7 @@ export default function Directory({shops,open,children}:{children:React.ReactNod
  </article>})}</div>
  {pageCount>1&&<nav className="directory-pages" aria-label="Halaman daftar toko">
    <button aria-label="Sebelumnya" disabled={currentPage===1} onClick={()=>changePage(currentPage-1)}><ChevronLeft aria-hidden="true"/><span>Sebelumnya</span></button>
-   {Array.from({length:pageCount},(_,i)=>i+1).map(n=><button key={n} aria-current={currentPage===n?'page':undefined} aria-label={'Halaman '+n} onClick={()=>changePage(n)}>{n}</button>)}
+   {Array.from({length:Math.min(5,pageCount)},(_,i)=>firstPage+i).map(n=><button key={n} aria-current={currentPage===n?'page':undefined} aria-label={'Halaman '+n} onClick={()=>changePage(n)}>{n}</button>)}
    <button aria-label="Selanjutnya" disabled={currentPage===pageCount} onClick={()=>changePage(currentPage+1)}><span>Selanjutnya</span><ChevronRight aria-hidden="true"/></button>
  </nav>}
  </section><LaundryGuide/>{children}</div>
