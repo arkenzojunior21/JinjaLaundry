@@ -7,6 +7,7 @@ const createdDate=new Intl.DateTimeFormat('id-ID',{timeZone:'Asia/Jakarta',dateS
 export function CustomerOrderHeader({order}:{order:Order}){
  const [copyState,setCopyState]=useState<'idle'|'copied'|'failed'>('idle');
  const {status,id}=order;
+ const step=status==='Diproses' ? order.production?.at(-1)?.step : undefined;
  const closed=status==='Ditolak'||status==='Dibatalkan';
  const waiting=status==='Menunggu pembayaran';
  const Icon=closed?CircleX:status==='Selesai'?CircleCheck:waiting?Wallet:status==='Diproses'?Loader:
@@ -20,7 +21,7 @@ export function CustomerOrderHeader({order}:{order:Order}){
     <h2 id={'order-title-'+id}>{order.shopName}</h2>
     <div className="order-stage"><span>Status</span>
      <strong className="ordered-status pill" data-tone={closed?'cancelled':status==='Selesai'?'done':waiting?'payment':'active'}>
-       <Icon size={18} aria-hidden="true"/>{status}
+       <Icon size={18} aria-hidden="true"/>{step ? status+' · '+step : status}
      </strong>
     </div>
     {order.statusNote?.status===status&&<p className="order-status-note"><strong>Catatan toko</strong> {order.statusNote.text}</p>}

@@ -152,9 +152,8 @@ export function CustomerOrders({user,login,orderId,repeat,shops}:{repeat:(shop:S
          }}>Pesan ulang</button>}
        </div>
      </div>
-     {(o.dueAt&&['Diterima','Diproses'].includes(o.status)||o.status==='Diproses'&&!!o.production?.length)&&<div className="ordered-progress">
-       {o.dueAt&&<span>Target selesai · {orderDate.format(new Date(o.dueAt))} WIB</span>}
-       {o.status==='Diproses'&&!!o.production?.length&&<span>Tahap terbaru · {o.production.at(-1)?.step}</span>}
+     {o.dueAt&&['Diterima','Diproses'].includes(o.status)&&<div className="ordered-progress">
+       <span>Target selesai · {orderDate.format(new Date(o.dueAt))} WIB</span>
      </div>}
      {pending&&adjustment}
      {o.status==='Sudah diserahkan'&&<div className="completion-confirm">
