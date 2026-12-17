@@ -15,8 +15,10 @@ function httpsOrigin(value, name) {
 }
 
 const backend = httpsOrigin(process.env.JINJA_API_ORIGIN, 'JINJA_API_ORIGIN');
-const origin = production ? httpsOrigin(process.env.JINJA_SITE_ORIGIN, 'JINJA_SITE_ORIGIN') : null;
-if (backend === origin) throw new Error('Alamat backend harus berbeda dari domain frontend.');
+const site = production ? httpsOrigin(process.env.JINJA_SITE_ORIGIN, 'JINJA_SITE_ORIGIN') : null;
+// Vercel mengalihkan domain utama ke www dengan HTTP 308.
+const origin = site === 'https://jinja-laundry-surabaya.my.id' ? 'https://www.jinja-laundry-surabaya.my.id' : site;
+if (backend === site || backend === origin) throw new Error('Alamat backend harus berbeda dari domain frontend.');
 const head = [];
 if (production) {
   const url = origin + '/';
