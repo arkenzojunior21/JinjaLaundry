@@ -251,3 +251,5 @@ html body main .staff .work-entry { border-radius: 10px; }
 .staff [aria-label="Sumber daya toko"] .staff-card {padding:16px}
 .staff [aria-label="Sumber daya toko"] article.staff-card {display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px}
 .staff [aria-label="Sumber daya toko"] article .staff-row {margin-inline-start:auto;gap:8px}
+
+.work-entry .partner-task { display:block; color:#a32920; font-size:.85rem; line-height:1.35; overflow-wrap:anywhere; }

@@ -34,6 +34,7 @@ type Shop = { pendingReview?:boolean; delivery?:DeliveryOption; payoutSandbox?:b
 };
 type Line = { serviceId: string; name: string; unit: "kg" | "pcs"; price: number; quantity: number };
 type Order = {
+  task?:string;
   commissionRate?:number; grossAmount:number; commissionAmount:number; netAmount:number;
   adjustmentAmount:number; availableAmount:number; recoveryAmount:number;
   production?:{step:string;at:string;rack?:string;machine?:string}[];disputeUntil?:string;dueAt?:string;intake?:{bags:number;label:string;condition:string}; support?:{open:boolean}; delivery?:Delivery; balance?:Balance;payout?:Payout; prepaid?:boolean; payment?:Payment;reservation?:{contact:string;phone:string;note:string};
@@ -508,7 +509,7 @@ function OrderEntry({queue,...props}: Parameters<typeof OrderCard>[0] & {queue?:
   return <details className="work-entry">
     <summary><span className="order-customer">{!admin && <span className="order-avatar" aria-hidden="true">{order.customerName.trim().split(/\s+/).slice(0,2).map(word=>word[0]).join('')}{order.customerPhoto && <img src={order.customerPhoto} alt="" loading="lazy" onError={e=>{e.currentTarget.hidden=true}}/>}</span>}<span className="entry-person"><strong>{order.customerName}</strong><small>{order.id}{admin && ' · '+order.shopName} · {order.delivery?'Antar-jemput':'Antar sendiri'}</small>
       {delivery && <small>{time?(order.status==="Menunggu jadwal"?"Usulan · ":"")+dateFormat.format(new Date(time))+" WIB":"Belum dijadwalkan"} · {courier||"Belum ada kurir"}</small>}</span></span>
-      <span className="entry-state"><Badge value={payment?.status ?? order.status}/>{payment?<small>{payment.bank}</small>:order.payment?.status==='Menunggu verifikasi' && <small>{admin?"Menunggu verifikasi mitra":"Periksa pembayaran"}</small>}</span>
+      <span className="entry-state"><Badge value={payment?.status ?? order.status}/>{!admin && order.task && <strong className="partner-task">Perlu tindakan · {order.task}</strong>}{!admin && order.weightStatus==="pending" && order.status==="Diterima" && <small>Menunggu persetujuan pelanggan</small>}{payment?<small>{payment.bank}</small>:order.payment?.status==='Menunggu verifikasi' && <small>{admin?"Menunggu verifikasi mitra":"Periksa pembayaran"}</small>}</span>
       <strong className="entry-total">{rupiah(payment?.amount ?? order.total ?? order.estimatedTotal)}</strong><ChevronDown aria-hidden="true" size={16}/>
     </summary>
     <OrderCard {...props}/>

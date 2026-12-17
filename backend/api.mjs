@@ -30,9 +30,36 @@ const digest = value => createHash('sha256').update(value).digest('hex');
 // Notifications are newest first. Keep the history, but only highlight the
 // current request for each order. Support conversations have a separate lifecycle.
 // Susun pemberitahuan dari riwayat pesanan. Tugas yang masih relevan berbeda bagi pelanggan dan mitra.
+function partnerTask(order) {
+  if (['Selesai','Ditolak','Dibatalkan'].includes(order.status)) return '';
+  if (order.delivery?.proposal) return order.delivery.proposal.by === 'customer' ? 'Tanggapi usulan jadwal' : '';
+  if (order.payment?.status === 'Menunggu verifikasi') return 'Periksa transfer pelanggan';
+  if (order.status === 'Menunggu konfirmasi') {
+    if (order.prepaid && order.payment?.status !== 'Lunas' && (order.delivery || order.payment)) return '';
+    return 'Konfirmasi pesanan';
+  }
+  if (order.status === 'Diterima') {
+    if (order.weightStatus === 'pending') return '';
+    if (order.items.some(item => item.unit === 'kg') && order.weightStatus !== 'approved') {
+      return order.weightStatus === 'declined' ? 'Periksa ulang timbangan' : 'Isi hasil timbangan';
+    }
+    return 'Mulai proses';
+  }
+  const tasks = {
+    'Menunggu jadwal':'Konfirmasi jadwal jemput',
+    'Siap dijemput':'Mulai penjemputan',
+    'Dalam penjemputan':'Catat cucian tiba',
+    'Siap diantar':'Jadwalkan pengantaran',
+    'Terjadwal diantar':'Mulai pengantaran',
+    'Dalam pengantaran':'Catat serah terima',
+    'Siap diambil':'Catat serah terima'
+  };
+  return tasks[order.status] || '';
+}
+
 function orderNotices(rows, partner) {
   const seen = new Set();
-  return rows.map(({payment,weight,supportOpen,proposer,...event})=>{
+  return rows.map(({payment,weight,supportOpen,proposer,taskOrder,recent,latest:rank,...event})=>{
     const {orderStatus:status,description,orderId}=event;
     const support=/^(Laporan pelanggan|Tanggapan) · /.test(description);
     const key=orderId+(support?'/support':'/order');
@@ -43,17 +70,14 @@ function orderNotices(rows, partner) {
       needsAttention=partner?supportOpen:description.startsWith('Tanggapan · ');
     } else if(!['Selesai','Ditolak','Dibatalkan'].includes(status)) {
       if(partner) {
-        needsAttention=payment==='Menunggu verifikasi' ||
-          ['Menunggu jadwal','Menunggu konfirmasi'].includes(status) ||
-          (['Siap dijemput','Diterima'].includes(status) && /terverifikasi|^Lunas$/.test(description)) ||
-          (status==='Diterima' && ['approved','declined'].includes(weight) && !description.includes('Hasil timbang disimpan'));
+        needsAttention=!!partnerTask(taskOrder);
       } else {
         needsAttention=(status==='Menunggu pembayaran' && !['Lunas','Menunggu verifikasi'].includes(payment)) ||
           (status==='Diterima' && weight==='pending') || ['Siap diambil','Sudah diserahkan'].includes(status);
       }
     }
     if(!support&&proposer)needsAttention=proposer===(partner?'customer':'partner');
-    return {...event,needsAttention:latest && !!needsAttention};
+    return {...event,needsAttention:latest && !!needsAttention,task:latest && partner && !support ? partnerTask(taskOrder) : ''};
   });
 }
 
@@ -272,6 +296,7 @@ async function route(client, req, reply, segments, body, demo, gateway) {
         view.paymentMethods=gateway.enabled?sandboxMethods(order.total):[];
       return view;
     }
+    if(user.role==='partner')return {...order,task:partnerTask(order)};
     if(user?.role!=='admin'||!user.scopes)return order;
     const view={...order};
     if(!user.scopes.includes('support')){
@@ -395,12 +420,13 @@ async function route(client, req, reply, segments, body, demo, gateway) {
     if (!['customer','partner'].includes(user.role)) fail(403,'Akses ditolak.');
     const partner = user.role === 'partner';
     const owner = partner ? 'o.shop_id' : 'o.customer_id';
-    const events=await all(`SELECT e.id,e.order_id AS "orderId",e.at,e.description,o.doc->>'status' AS "orderStatus",
+    const events=await all(`WITH ranked AS (SELECT e.id,e.order_id AS "orderId",e.at,e.description,o.doc AS "taskOrder", row_number() OVER (ORDER BY e.id DESC) AS recent,
+        row_number() OVER (PARTITION BY e.order_id,(e.description ~ '^(Laporan pelanggan|Tanggapan) · ') ORDER BY e.id DESC) AS latest, o.doc->>'status' AS "orderStatus",
         o.doc->'payment'->>'status' AS payment, o.doc->>'weightStatus' AS weight,
         (o.doc->'support'->>'open')='true' AS "supportOpen",o.doc->'delivery'->'proposal'->>'by' AS proposer
       FROM order_events e JOIN orders o ON o.id=e.order_id
-      WHERE ${owner}=$1 AND notification_enabled($2,e.description) ORDER BY e.id DESC LIMIT 20`,partner ? user.shopId : user.id,user.id);
-    return orderNotices(events,partner);
+      WHERE ${owner}=$1 AND notification_enabled($2,e.description)) SELECT * FROM ranked WHERE recent<=20 OR latest=1 ORDER BY id DESC`,partner ? user.shopId : user.id,user.id);
+    return orderNotices(events,partner).filter((notice,index)=>index<20 || notice.needsAttention);
   }
   // Saat halaman dimuat ulang, frontend memeriksa sesi lewat /api/me.
   if (segments.length === 1 && collection === 'me' && method === 'GET') return { user: user || null, demo };

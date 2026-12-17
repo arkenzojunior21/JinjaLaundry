@@ -148,7 +148,8 @@ test('isolasi toko, foto, transaksi pesanan, penimbangan dan penyimpanan setelah
   await action(customer,{action:'verify-transfer'},403);
   assert.equal((await action(partner1,{action:'verify-transfer',reference:'ref-order'})).status,'Diterima');
   await checkBell(customer,0);
-  await checkBell(partner1,0);
+  await checkBell(partner1,1);
+  assert.equal((await request('GET',detail,partner1)).task,'Isi hasil timbangan');
   const updatedNotices=await request('GET','/notifications',customer);
   assert.ok(updatedNotices.filter(event=>event.orderId===order.id).every(event=>event.orderStatus==='Diterima'));
   await action(partner1,{action:'verify-transfer',reference:'ref-order'},409);
